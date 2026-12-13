@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminConfig, allowAdminLogin, sameOrigin, adminCookie, openAdminSession, closeAdminSession } from "../../../server/admin-auth";
 import { verifyAdminPassword } from "../../../server/admin-credentials.mjs";
-import { identity, openMemberSession, closeMemberSession, memberCookie } from "../../../server/member-auth";
+import { identity, openMemberSession, closeMemberSession, memberCookie, deviceCookie, touchMemberDevice } from "../../../server/member-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,9 @@ const invalid = () => reply({ error: "Username atau kata sandi salah, atau akses
 
 export async function GET(request: NextRequest) {
   try {
-    return reply({ user: await identity(request) });
+    const user = await identity(request);
+    if (user?.role === "member") await touchMemberDevice(request).catch(() => {});
+    return reply({ user });
   } catch {
     return reply({ error: "Sesi belum dapat diperiksa." }, 503);
   }
@@ -46,9 +48,10 @@ export async function POST(request: NextRequest) {
       const token = await openAdminSession(config);
       return adminCookie(memberCookie(reply({ user: { username, role: "admin" } })), token);
     }
-    const token = await openMemberSession(config.sql, username, hash);
-    if (!token) return invalid();
-    return memberCookie(adminCookie(reply({ user: { username, role: "member" } })), token);
+    const result = await openMemberSession(config.sql, username, hash, request);
+    if (result.status === "limit") return deviceCookie(memberCookie(adminCookie(reply({ error: "Batas perangkat terlampaui. Semua perangkat telah dikeluarkan. Silakan masuk kembali." }, 409))), result.device);
+    if (result.status !== "ok") return invalid();
+    return deviceCookie(memberCookie(adminCookie(reply({ user: { username, role: "member" } })), result.token), result.device);
   } catch {
     return reply({ error: "Login sedang tidak tersedia. Periksa koneksi dan skema database." }, 503);
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
 import { Brand, ThemeToggle, siteRequest, type User } from "./sc-shared";
 
@@ -20,6 +20,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  useEffect(()=>{if(new URLSearchParams(location.search).get("session")==="ended")setMessage("Sesi berakhir. Silakan masuk kembali.");},[]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -30,7 +31,7 @@ export default function Login() {
       const { user } = await siteRequest<{ user: User }>("/api/session", Object.fromEntries(form));
       const next = new URLSearchParams(location.search).get("next");
       const chart = next && /^\/chart(?:\?[^\r\n#]*)?$/.test(next) ? next : null;
-      location.assign(user.role === "admin" ? "/admin" : (chart || "/chart"));
+      location.assign(user.role === "admin" ? "/admin" : (chart || "/portal/beranda"));
     } catch (error) {
       setMessage((error as Error).message);
       setBusy(false);

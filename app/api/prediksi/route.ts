@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { database, identity } from "../../../server/member-auth";
 import { adminAccess, clean, fail, privateJson, readInput, validId } from "../../../server/editorial";
+import { economicCalendar } from "../../../lib/public-market.mjs";
+import { todayHighImpactUsd } from "../../../lib/high-impact-news.mjs";
 
 const biases = ["usd_up", "usd_down", "mixed"];
 export const dynamic = "force-dynamic";
@@ -61,9 +63,15 @@ export async function POST(request: NextRequest) {
       return privateJson({ ok: true });
     }
 
-    const title = clean(data.title, 100);
+    const eventId = typeof data.eventId === 'string' ? data.eventId : '';
+    if (!eventId) return fail('Pilih rilis USD high impact hari ini.',400);
+    const now=Date.now();
+    const feed=await economicCalendar((url,init)=>fetch(url,{...init,next:{revalidate:120}}),now);
+    const selected=todayHighImpactUsd(feed,now).find(e=>e.id===eventId);
+    if(!selected) return fail('Rilis tidak lagi tersedia untuk hari ini. Segarkan kalender.',409);
+    const title = selected.title.trim().slice(0,100);
     const analysis = clean(data.analysis, 4000);
-    const releaseAt = typeof data.releaseAt === "string" ? Date.parse(data.releaseAt) : NaN;
+    const releaseAt = selected.scheduledAt*1000;
     const revealAt = typeof data.revealAt === "string" ? Date.parse(data.revealAt) : NaN;
     const { audience, bias } = data;
     if (!title || !Number.isFinite(releaseAt) || !Number.isFinite(revealAt) ||

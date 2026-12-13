@@ -1,24 +1,42 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { ChartNoAxesCombined, LogOut, Radio, Users } from "lucide-react";
-import { Brand, PredictionContent, PredictionCounts, biasLabels, SignalContent, ThemeToggle, siteRequest, type Signal, type Prediction, type PredictionFeed } from "./sc-shared";
+import { ChartNoAxesCombined, Radio, Users, MonitorSmartphone, RefreshCw, ChevronDown } from "lucide-react";
+import PortalShell from "./sc-portal-shell";
+import { wibInputTime } from "../lib/high-impact-news.mjs";
+import { PredictionContent, PredictionCounts, biasLabels, SignalContent, siteRequest, type User, type Signal, type Prediction, type PredictionFeed } from "./sc-shared";
 
 const tabs = [{ id: "signals", label: "Sinyal gratis", icon: Radio }, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }] as const;
 type Tab = typeof tabs[number]["id"];
-type Member = { username: string; slot: number | null };
+type Device = {id:string;label:string;location:string;first_seen_at:string;last_login_at:string|null;last_seen_at:string;active:boolean};
+type Member = { username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
+type NewsEvent = {id:string;title:string;scheduledAt:number};
+const deviceTime=(value:string)=>new Date(value).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB';
 
-export default function Admin({ initialTab = "signals" }: { initialTab?: Tab }) {
-  const [tab, setTab] = useState<Tab>(initialTab);
-  return <div className="sc sc-admin"><header><div className="wrap row"><Brand/>
-    <div className="row"><a className="outline" href="/chart">Chart</a><ThemeToggle/><button title="Keluar" aria-label="Keluar" className="sc-theme" onClick={() => siteRequest("/api/session", undefined, "DELETE").finally(() => location.assign("/"))}><LogOut size={18}/></button></div>
-  </div></header><main className="wrap">
-    <h1>Panel Admin</h1>
-    <div className="row filters sc-tabs" aria-label="Menu admin">{tabs.map(({id,label,icon: Icon}) =>
-      <button className="row" key={id} aria-pressed={tab===id} onClick={() => setTab(id)}><Icon size={18}/>{label}</button>
-    )}</div>
-    <Editor key={tab} tab={tab}/>
-  </main></div>;
+export default function Admin({ initialTab = "signals", user }: { initialTab?: Tab; user:User }) {
+  return <PortalShell user={user} section={initialTab} admin>
+    <div className="sc-portal-title"><div><p>ADMINISTRASI</p><h1>{tabs.find(t=>t.id===initialTab)?.label}</h1></div><a href="/portal/beranda" className="outline">Portal member</a></div>
+    <Editor key={initialTab} tab={initialTab}/>
+  </PortalShell>;
+}
+
+function DeviceDetails({member,busy,save}:{member:Member;busy:boolean;save:(data:object)=>Promise<boolean>}) {
+ const [limit,setLimit]=useState(String(member.device_limit));
+ useEffect(()=>setLimit(String(member.device_limit)),[member.device_limit]);
+ return <details className="sc-device-details">
+  <summary><MonitorSmartphone size={18}/><b>{member.active_devices} / {member.device_limit} perangkat aktif</b><ChevronDown size={16}/></summary>
+  <div className="sc-device-body">
+   <form className="sc-device-limit" onSubmit={e=>{e.preventDefault();if(Number(limit)<member.active_devices&&!confirm('Batas baru akan mengeluarkan seluruh perangkat. Lanjutkan?'))return;void save({action:'device_limit',username:member.username,limit:Number(limit)});}}>
+    <label>Batas perangkat<input type="number" min={1} max={20} required value={limit} onChange={e=>setLimit(e.target.value)}/></label><button className="outline" disabled={busy}>Simpan batas</button>
+    <button className="outline sc-danger" type="button" disabled={busy||!member.active_devices} onClick={()=>{if(confirm('Keluarkan semua perangkat akun ini?'))void save({action:'logout_all',username:member.username});}}>Logout semua</button>
+   </form>
+   <div className="sc-device-list">{member.devices?.length?member.devices.map(d=><div className="sc-device-entry" key={d.id}>
+    <div className="sc-device-label"><MonitorSmartphone size={21}/><div><b>{d.label}</b><small>{d.location||'Tidak tersedia'}</small></div><span className={d.active?'sc-device-status active':'sc-device-status'}>{d.active?'Aktif':'Nonaktif'}</span></div>
+    <div className="sc-device-times"><div><small>Login terakhir</small><b>{d.last_login_at?deviceTime(d.last_login_at):'Belum berhasil'}</b></div><div><small>Aktivitas terakhir</small><b>{deviceTime(d.last_seen_at)}</b></div><div><small>Terdaftar</small><b>{deviceTime(d.first_seen_at)}</b></div></div>
+   </div>):<p className="empty">Belum ada perangkat tercatat.</p>}</div>
+   <small>Lokasi perkiraan dari koneksi internet. Perangkat dibedakan berdasarkan browser dan cookie.</small>
+  </div>
+ </details>;
 }
 
 function SignalResultForm({ signal, busy, save }: {
@@ -43,6 +61,16 @@ function Editor({ tab }: { tab: Tab }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [resetUser, chooseReset] = useState("");
+  const [news, setNews] = useState<NewsEvent[] | null>(null);
+  const [newsId, setNewsId] = useState("");
+  const [newsError, setNewsError] = useState("");
+  const selectedNews = news?.find(event=>event.id===newsId);
+  async function refreshNews() {
+    setNewsError("");
+    try {const result=await siteRequest<{events:NewsEvent[]}>("/api/admin/news-today");setNews(result.events);setNewsId(old=>result.events.some(e=>e.id===old)?old:result.events[0]?.id||"");}
+    catch(e){setNews(null);setNewsId("");setNewsError((e as Error).message);}
+  }
+  useEffect(()=>{if(tab!=="prediksi")return;void refreshNews();const timer=setInterval(refreshNews,120000);return()=>clearInterval(timer);},[tab]);
   const endpoint = "/api/" + tab;
   const restoring = (items as Member[]).some(member => member.username === resetUser && member.slot === null);
   async function refresh() {
@@ -57,8 +85,8 @@ function Editor({ tab }: { tab: Tab }) {
   }
   useEffect(() => {
     refresh().catch(e => setError(e.message));
-    if (tab !== "prediksi") return;
-    const timer = setInterval(() => { void refresh().catch(() => {}); }, 15000);
+    if (tab !== "prediksi" && tab !== "members") return;
+    const timer = setInterval(() => { void refresh().catch(() => {}); }, tab === "members" ? 30000 : 15000);
     return () => clearInterval(timer);
   }, [endpoint]);
 
@@ -82,7 +110,9 @@ function Editor({ tab }: { tab: Tab }) {
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     if (tab === "prediksi") {
-      data.releaseAt = String(data.releaseAt) + "+07:00";
+      if (!selectedNews) {setError("Pilih rilis USD high impact hari ini.");return;}
+      data.eventId = selectedNews.id;
+      data.releaseAt = new Date(selectedNews.scheduledAt*1000).toISOString();
       data.revealAt = String(data.revealAt) + "+07:00";
     }
     if (tab === "members") data.action = restoring ? "restore" : resetUser ? "reset" : "create";
@@ -103,9 +133,11 @@ function Editor({ tab }: { tab: Tab }) {
         <label>Catatan<textarea name="note" maxLength={1600} rows={3}/></label>
       </>}
       {tab === "prediksi" && <>
-        <label>Nama rilis<input name="title" maxLength={100} placeholder="CPI Amerika Serikat" required/></label>
+        <div className="sc-news-auto"><div className="row sc-news-auto-head"><div><b>USD · High impact</b><small>Rilis hari ini (WIB)</small></div><button type="button" className="outline" onClick={()=>void refreshNews()}><RefreshCw size={15}/> Segarkan</button></div>
+          {newsError?<p role="alert" className="sc-error">{newsError}</p>:news===null?<p>Memuat agenda…</p>:!news.length?<p>Tidak ada rilis USD high impact dengan jadwal pasti hari ini.</p>:<label>Nama rilis<select name="eventId" value={newsId} onChange={e=>setNewsId(e.target.value)} required>{news.map(e=><option key={e.id} value={e.id}>{e.title} · {wibInputTime(e.scheduledAt).slice(11)} WIB</option>)}</select></label>}
+        </div>
         <div className="fields">
-          <label>Jadwal rilis data (WIB)<input type="datetime-local" name="releaseAt" required/></label>
+          <label>Jadwal rilis data (WIB)<input type="datetime-local" name="releaseAt" value={selectedNews?wibInputTime(selectedNews.scheduledAt):""} readOnly required/></label>
           <label>Jam tayang prediksi (WIB)<input type="datetime-local" name="revealAt" required/></label>
           <label>Arah prediksi<select name="bias" required><option value="">Pilih arah</option>{Object.entries(biasLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
           <label>Akses<select name="audience"><option value="public">Publik</option><option value="member">Khusus member</option></select></label>
@@ -120,7 +152,7 @@ function Editor({ tab }: { tab: Tab }) {
           <label>Kata sandi<input type="password" name="password" autoComplete="new-password" minLength={10} maxLength={128} required/></label>
         </div>
       </>}
-      <div className="row"><button className="solid" disabled={busy}>{tab==="members" ? "Simpan akun" : "Terbitkan"}</button>
+      <div className="row"><button className="solid" disabled={busy || (tab==="prediksi"&&!selectedNews)}>{tab==="members" ? "Simpan akun" : "Terbitkan"}</button>
       {resetUser && <button className="outline" type="button" onClick={() => chooseReset("")}>Batal</button>}</div>
     </form>
     <p className="sc-feedback" role="status">{message}</p>
@@ -143,12 +175,13 @@ function Editor({ tab }: { tab: Tab }) {
           </div>
         </article>;
       })}
-      {members.map(member => <article className="sc-member-row" key={member.username}>
+      {members.map(member => <article className="sc-member-card" key={member.username}><div className="sc-member-row">
         <div><b>{member.username}</b><p>{member.slot ? "Slot " + member.slot : "Akses dicabut"}</p></div>
         {member.slot ? <div className="row">
           <button className="outline" disabled={busy} onClick={() => { chooseReset(member.username); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Ganti sandi</button>
           <button className="outline" disabled={busy} onClick={() => { if (confirm("Cabut akses " + member.username + "?")) void mutate({ username: member.username, action: "revoke" }); }}>Cabut</button>
         </div> : <button className="outline" disabled={busy} onClick={() => { chooseReset(member.username); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Aktifkan</button>}
+      </div><DeviceDetails member={member} busy={busy} save={mutate}/>
       </article>)}
     </div>
   </>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, CalendarDays, CandlestickChart, Eye, EyeOff, LoaderCircle, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
 import { Brand, ThemeToggle, siteRequest, type User } from "./sc-shared";
 
 function MarketIllustration() {
@@ -30,7 +30,7 @@ export default function Login() {
       const { user } = await siteRequest<{ user: User }>("/api/session", Object.fromEntries(form));
       const next = new URLSearchParams(location.search).get("next");
       const chart = next && /^\/chart(?:\?[^\r\n#]*)?$/.test(next) ? next : null;
-      location.assign(chart || (user.role === "admin" ? "/admin" : "/chart"));
+      location.assign(user.role === "admin" ? "/admin" : (chart || "/chart"));
     } catch (error) {
       setMessage((error as Error).message);
       setBusy(false);
@@ -41,17 +41,13 @@ export default function Login() {
     <header><div className="wrap row"><Brand/><div className="row sc-login-nav"><a href="/" className="sc-back"><ArrowLeft size={17}/> Beranda</a><ThemeToggle/></div></div></header>
     <main className="wrap sc-login-main">
       <div className="sc-login-shell">
-        <aside className="sc-login-visual" aria-label="Tentang SimpleCuan">
-          <span className="sc-login-kicker"><span/> WORKSPACE TRADING</span>
-          <h2>Lebih siap<br/> membaca <em>pasar.</em></h2>
-          <p>Pantau pergerakan harga, sinyal trading, dan agenda ekonomi dalam satu tempat.</p>
-          <div className="sc-login-chart-art"><div className="sc-login-chart-label"><CandlestickChart size={17}/> Analisis pasar <span>Ilustrasi</span></div><MarketIllustration/></div>
-          <div className="sc-login-features"><span><CandlestickChart size={17}/> Chart &amp; sinyal</span><span><CalendarDays size={17}/> Kalender ekonomi</span></div>
+        <aside className="sc-login-visual" aria-hidden="true">
+          <div className="sc-login-art-brand"><img src="/simplecuan.svg" width="42" alt=""/>SimpleCuan</div>
+          <div className="sc-login-chart-art"><MarketIllustration/></div>
         </aside>
         <div className="sc-login-card">
-          <div className="sc-login-welcome"><div className="sc-icon"><LockKeyhole size={22}/></div><span>AKSES MEMBER</span></div>
-          <h1>Selamat datang!</h1>
-          <p>Masuk dengan akun SimpleCuan untuk melanjutkan.</p>
+          <div className="sc-login-welcome"><div className="sc-icon"><LockKeyhole size={22}/></div></div>
+          <h1>Masuk</h1>
           <form method="post" onSubmit={submit} aria-busy={busy}>
             <label htmlFor="sc-username">Username</label>
             <div className="sc-login-field"><UserRound size={18}/><input id="sc-username" name="username" autoComplete="username" placeholder="Masukkan username" required maxLength={32} autoCapitalize="none" spellCheck={false}/></div>
@@ -60,11 +56,9 @@ export default function Login() {
             {message && <p role="alert" className="sc-error">{message}</p>}
             <button className="solid" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="sc-login-spinner" size={18}/> Memeriksa akun…</> : <>Masuk <ArrowRight size={19}/></>}</button>
           </form>
-          <div className="sc-login-member"><span>Belum memiliki akun?</span><a href="/#member">Lihat akses member <ArrowRight size={15}/></a></div>
-          <div className="sc-login-security"><ShieldCheck size={16}/> Login untuk member dan admin</div>
+          <div className="sc-login-member"><a href="/#member">Lihat akses member <ArrowRight size={15}/></a></div>
         </div>
       </div>
-      <div className="sc-login-footer"><span>© {new Date().getFullYear()} SimpleCuan</span><a href="/">Kembali ke beranda</a></div>
     </main>
   </div>;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useSiteTheme } from "./use-site-theme";
 import { displayFeed } from "../lib/feed-presentation";
 
 import dynamic from "next/dynamic";
@@ -70,6 +71,7 @@ function IconButton({ title, children, onClick, active = false, danger = false, 
 }
 
 export default function Terminal() {
+  const [theme, setTheme] = useSiteTheme();
   const [prefs, setPrefs, ready, stateError] = usePersisted("workspace-v1", initial);
   const [savedLayouts, setSavedLayouts] = usePersisted<Record<string, { preferences: Preferences; indicators: Indicator[] }>>("layouts-v1", {});
   const [savedIndicators, setIndicators] = usePersisted<Indicator[]>("indicator-config-v1", DEFAULT_INDICATORS);
@@ -296,15 +298,8 @@ export default function Terminal() {
     }
     if(q.has("library")) setDialog("indicators");
     if(q.has("editor")) setLower("editor");
-    const theme = document.documentElement.dataset.scTheme;
-    if (theme === "light" || theme === "dark") set({theme});
     if(q.has("signals")) {set({side:true});setRight("signals");if(innerWidth<850)setDialog("golden")}
   },[ready]);
-  const setTheme = (theme: string) => {
-    set({ theme });
-    document.documentElement.dataset.scTheme = theme;
-    try { localStorage.setItem("simplecuan:theme", theme); } catch {}
-  };
   const updateIndicator = (uid: string, patch: Partial<Indicator>) => {
     if (patch.visible === true && activeCount >= MAX_ACTIVE) { tell("Jeda indikator lain untuk membuka slot aktif."); return; }
     setIndicators(items => items.map(item => item.uid === uid ? { ...item, ...patch } : item));
@@ -430,7 +425,7 @@ export default function Terminal() {
   const timezoneName = timezones.find(zone => zone[0] === prefs.tz)?.[1] ?? "WIB";
   const shortIndicators = indicators.slice(0, 8);
 
-  return <div className={"terminal theme-" + prefs.theme + (wide ? " chart-only" : "")} style={backdrop}>
+  return <div className={"terminal theme-" + theme + (wide ? " chart-only" : "")} style={backdrop}>
     <MarketTabFeeds tabs={marketTabs} provider={prefs.provider} store={marketFeedStore} enabled={ready}/>
     <GoldenTabWorkers tabs={marketTabs} provider={prefs.provider} feedStore={marketFeedStore} store={goldenStore} enabled={goldenRunning} costs={goldenCosts} profiles={forexProfiles} onInitialCosts={initGoldenCosts}/>
     <header className="topbar">
@@ -442,7 +437,7 @@ export default function Terminal() {
         <button className="top-action" aria-label="Tambah indikator" onClick={() => setDialog("indicators")}><Activity size={17}/><span>Indikator</span></button>
         <button className="top-action" aria-label="Alerts" onClick={() => setDialog("alerts")}><Bell size={16}/><span>Alerts</span>{alerts.some(alert => !alert.fired) && <i/>}</button>
         <button className="top-action" onClick={() => setDialog("settings")}><LayoutPanelLeft size={17}/><span>Layout</span></button>
-        <IconButton title={prefs.theme === "light" ? "Tema gelap" : "Tema terang"} onClick={() => setTheme(prefs.theme === "light" ? "dark" : "light")}>{prefs.theme === "light" ? <Moon size={17}/> : <Sun size={17}/>}</IconButton>
+        <IconButton title={theme === "light" ? "Tema gelap" : "Tema terang"} onClick={() => setTheme(theme === "light" ? "dark" : "light")}>{theme === "light" ? <Moon size={17}/> : <Sun size={17}/>}</IconButton>
         <span className="top-divider compact"/>
         <IconButton title="Pengaturan workspace" onClick={() => setDialog("settings")}><Settings2 size={18}/></IconButton>
         <IconButton title={prefs.side ? "Sembunyikan sidebar" : "Tampilkan sidebar"} onClick={() => set({ side: !prefs.side })} active={prefs.side}><PanelRight size={18}/></IconButton>
@@ -488,7 +483,7 @@ export default function Terminal() {
             <IconButton title="Muat riwayat lebih lama" onClick={() => void marketState.loadOlder()} disabled={!last || marketState.loadingHistory}><ScanLine size={17}/></IconButton>
           </aside>
           <div className="plot-wrap">
-            <Chart ref={chart} market={market} period={frames[frame as keyof typeof frames]} scene={chartKey} bars={marketState.bars} theme={prefs.theme} timezone={prefs.tz} type={prefs.view} bull={prefs.bull} bear={prefs.bear} indicators={hideAllIndicators ? [] : chartIndicators} drawings={hideAllDrawings ? [] : listed} tool={tool} onDraw={addDrawing} onChangeDrawing={changeDrawing} onHover={setHoverBar}/>
+            <Chart ref={chart} market={market} period={frames[frame as keyof typeof frames]} scene={chartKey} bars={marketState.bars} theme={theme} timezone={prefs.tz} type={prefs.view} bull={prefs.bull} bear={prefs.bear} indicators={hideAllIndicators ? [] : chartIndicators} drawings={hideAllDrawings ? [] : listed} tool={tool} onDraw={addDrawing} onChangeDrawing={changeDrawing} onHover={setHoverBar}/>
             <div className="chart-caption">
               <div className="chart-caption-title"><strong>{market.id}</strong><span>·</span><span>{frame}</span><span>·</span><span>{displayFeed(marketState.source || market.category)}</span>
                 <span className={"feed-badge feed-" + marketState.status} title={displayFeed(marketState.message || labels[marketState.status])}>{live && <span className="status-dot"/>}{labels[marketState.status]}</span>
@@ -537,7 +532,7 @@ export default function Terminal() {
             {tool !== "cursor" && last && <div className="chart-toast">{["horizontal","vertical"].includes(tool) ? "Klik untuk menempatkan garis." : "Klik dua titik atau tahan lalu geser."}</div>}
             {last && <button className="live-jump icon-btn" aria-label="Ke candle terbaru" title="Ke candle terbaru" onClick={() => chart.current?.live()}><Activity size={15}/></button>}
           </div>
-          {prefs.compare && !wide && <ComparisonChart {...prefs.compare} theme={prefs.theme} timezone={prefs.tz} provider={prefs.provider} type={prefs.view} bull={prefs.bull || "#39c89b"} bear={prefs.bear || "#ed7b89"}
+          {prefs.compare && !wide && <ComparisonChart {...prefs.compare} theme={theme} timezone={prefs.tz} provider={prefs.provider} type={prefs.view} bull={prefs.bull || "#39c89b"} bear={prefs.bear || "#ed7b89"}
             onChange={(symbol, frame) => set({ compare: { symbol, frame } })} onClose={() => set({ compare: undefined })}/>}
         </div>
         <div className="lower-dock">
@@ -662,7 +657,7 @@ export default function Terminal() {
             {admin.session?.user && <span className="secondary">Masuk sebagai admin</span>}
           </div>
           <div className="settings-form">
-            <label>Tema<select value={prefs.theme} onChange={event => setTheme(event.target.value)}><option value="dark">Gelap</option><option value="light">Terang</option></select></label>
+            <label>Tema<select value={theme} onChange={event => setTheme(event.target.value)}><option value="dark">Gelap</option><option value="light">Terang</option></select></label>
             <label>Zona waktu<select value={prefs.tz} onChange={event => set({ tz: event.target.value })}>{timezones.map(([value, title]) => <option key={value} value={value}>{title}</option>)}</select></label>
             <label>Penyedia kripto<select value={prefs.provider} onChange={event => set({ provider: event.target.value as Preferences["provider"] })}><option value="auto">Otomatis</option><option value="binance">Binance Spot</option><option value="okx">OKX Spot</option></select></label>
             <label>Candle naik<input type="color" value={prefs.bull || "#39c89b"} onChange={event => set({ bull: event.target.value })}/></label>

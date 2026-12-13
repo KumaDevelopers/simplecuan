@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./portal.css";
+import { themeBootstrap } from "../lib/site-theme.mjs";
 
 export const metadata: Metadata = {
   title: "SimpleCuan — Sinyal, chart dan kalender ekonomi",
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="id" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: `try { const saved = localStorage.getItem("simplecuan:theme"); document.documentElement.dataset.scTheme = saved === "dark" || (!saved && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light"; } catch {}` }}/></head><body>{children}</body></html>;
+  return <html lang="id" data-sc-theme="light" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }}/></head><body>{children}</body></html>;
 }

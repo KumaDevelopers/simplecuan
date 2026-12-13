@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSiteTheme } from "./use-site-theme";
 import { Moon, Sun } from "lucide-react";
 
 export type User = { username: string; role: "admin" | "member" };
@@ -22,15 +22,9 @@ export function Brand({ href = "/" }: { href?: string }) {
 }
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-  useEffect(() => { setDark(document.documentElement.dataset.scTheme === "dark"); }, []);
-  function toggle() {
-    const next = !dark;
-    const theme = next ? "dark" : "light";
-    document.documentElement.dataset.scTheme = theme;
-    try { localStorage.setItem("simplecuan:theme", theme); } catch {}
-    setDark(next);
-  }
+  const [theme, setTheme] = useSiteTheme();
+  const dark = theme === "dark";
+  function toggle() { setTheme(dark ? "light" : "dark"); }
   return <button className="sc-theme" type="button" aria-label={dark ? "Tema terang" : "Tema gelap"} aria-pressed={dark} onClick={toggle}>
     {dark ? <Sun size={19}/> : <Moon size={19}/>}
   </button>;

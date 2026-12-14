@@ -18,3 +18,38 @@ export function publisherPreview(value:string,title:string):string|null{
  $('p,div,br,li').each((_,el)=>{$(el).append(' ');});
  return extendedPreviewText($.root().text(),title);
 }
+
+// Publisher-specific article containers also cover Indonesian outlets that use divs,
+// rather than a semantic <article>. Do not use whole-page text or hidden data.
+export function publicArticleParagraphs(html:string):string[]{
+ const $=load(html);
+ let paywalled=false;
+ function visit(value:unknown,depth=0){
+  if(depth>6||!value||typeof value!=='object')return;
+  if(Array.isArray(value)){for(const item of value.slice(0,40))visit(item,depth+1);return;}
+  const record=value as Record<string,unknown>;
+  if(record.isAccessibleForFree===false||record.isAccessibleForFree==='false')paywalled=true;
+  for(const field of ['@graph','hasPart','mainEntity'])if(record[field])visit(record[field],depth+1);
+ }
+ $('script[type="application/ld+json"]').each((_,el)=>{try{visit(JSON.parse($(el).text()));}catch{}});
+ if(paywalled||$('[class*="paywall"],[id*="paywall"],[class*="subscriber-only"],[data-paywall],[class*="premium-content"],[data-testid*="paywall"]').length)return [];
+ $('script,style,noscript,iframe,nav,aside,footer,form,figure,header,[hidden],[aria-hidden="true"],[style*="display:none"],[style*="display: none"],[style*="visibility:hidden"],.related,.related-articles,.read__related,.baca-juga,.advertisement,.ads,.social-share,.share,.comments,[class*="recommended"],[class*="related-news"]').remove();
+ const selectors=['.read__content','.read__content__text','.detail__body-text','.detail__body','.article__body','.article-body','.article-content','.article__content','.article-text','.article__text','.entry-content','.post-content','.post-body','.content-article','.news-content','.story-body','.story-content','[itemprop="articleBody"]','[data-testid="article-body"]','[data-testid="article-content"]','[data-module="ArticleBody"]','article'];
+ let best:string[]=[];let bestScore=0;
+ for(const selector of selectors){
+  $(selector).slice(0,4).each((_,container)=>{
+   const found:string[]=[],seen=new Set<string>();
+   $(container).find('p,li,tr').each((_,el)=>{
+    if($(el).parents('li,tr').length||$(el).find('p,li,tr').length)return;
+    const raw=$(el).is('tr')?$(el).find('th,td').map((_,cell)=>$(cell).text()).get().join(' · '):$(el).text();
+    const text=raw.replace(/\s+/g,' ').trim();
+    if(text.length<($(el).is('li,tr')?12:25)||text.length>3500||seen.has(text)||/^(?:baca juga|read also|advertisement|iklan|related|simak juga|baca selengkapnya|subscribe|sign up|daftar sekarang)/i.test(text))return;
+    if($(el).find('a').text().length>text.length*.65)return;
+    seen.add(text);found.push(text);
+   });
+   const limited=found.slice(0,35),score=limited.reduce((n,p)=>n+Math.min(p.length,700),0);
+   if(score>bestScore){bestScore=score;best=limited;}
+  });
+ }
+ return best;
+}

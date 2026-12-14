@@ -3,7 +3,8 @@ import type {NextRequest} from 'next/server';
 import {memberDenied} from '../../../../server/member-auth';
 import {privateJson} from '../../../../server/editorial';
 import {generatedSummary} from '../../../../server/news-summary';
-import {readNewsBody,publisherPreview} from '../../../../server/news-preview';
+import {readNewsBody,publisherPreview,publicArticleParagraphs} from '../../../../server/news-preview';
+import {articleHighlights,articlePriceFacts} from '../../../../lib/news-context.mjs';
 import {newsSources,detailFetchUrl,isGoogleNewsLink,safeNewsLink,type NewsSource} from '../../../../lib/market-news.mjs';
 
 export const runtime='nodejs';
@@ -11,10 +12,10 @@ export const maxDuration=30;
 
 // Google wrappers may return a direct HTTP redirect. Never follow arbitrary targets,
 // execute Google scripts, decode private redirect protocols, or bypass publisher paywalls.
-async function metadata(url:string,source:NewsSource,title:string):Promise<{summary:string|null;url:string;kind?:string}>{
+async function metadata(url:string,source:NewsSource,title:string):Promise<{summary:string|null;url:string;kind?:string;highlights?:string[];priceFacts?:string[];articleRead?:boolean}>{
  const initial=url;let current:string|null=detailFetchUrl(url,source)||(isGoogleNewsLink(url)?url:null);
  if(!current)return {summary:null,url:initial};
- const signal=AbortSignal.timeout(6500);
+ const signal=AbortSignal.timeout(8000);
  try{
   for(let hop=0;hop<4;hop++){
    const response:Response=await fetch(current,{redirect:'manual',signal,next:{revalidate:3600},headers:{Accept:'text/html,application/xhtml+xml'}});
@@ -28,7 +29,7 @@ async function metadata(url:string,source:NewsSource,title:string):Promise<{summ
    }
    if(isGoogleNewsLink(current)){await response.body?.cancel().catch(()=>{});break;}
    if(!response.ok||!(response.headers.get('content-type')||'').includes('html')){await response.body?.cancel().catch(()=>{});break;}
-   const html=await readNewsBody(response,1_500_000);if(!html)break;
+   const html=await readNewsBody(response,3_000_000);if(!html)break;
    const $=load(html);
    const candidates=['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]','meta[itemprop="description"]'];
    const descriptions=candidates.map(selector=>$(selector).first().attr('content')||'');
@@ -46,15 +47,14 @@ async function metadata(url:string,source:NewsSource,title:string):Promise<{summ
    $('script[type="application/ld+json"]').each((_,el)=>{try{visit(JSON.parse($(el).text()));}catch{}});
    const previews=descriptions.map(d=>publisherPreview(d,title)).filter((d):d is string=>!!d).sort((a,b)=>b.length-a.length);
    const summary=previews[0]||null;
-   // For an optional AI paraphrase, use visible, public article paragraphs only. No paywall bypass.
-   if(!paywalled&&!$('[class*="paywall"],[id*="paywall"],[class*="subscriber-only"],[data-paywall]').length){
-    $('script,style,noscript,iframe,nav,aside,footer,form,figure,[hidden],[aria-hidden="true"],[style*="display:none"],[style*="display: none"]').remove();
-    const article=$('article').first();
-    const context=article.find('p').map((_,el)=>$(el).text().replace(/\s+/g,' ').trim()).get().filter(p=>p.length>50).slice(0,14).join('\n').slice(0,8000);
-    const generated=await generatedSummary(current,title,source.name,context.length>=(summary?.length||0)?context:summary||'');
-    if(generated)return {summary:generated,url:current,kind:'generated'};
-   }
-   return {summary,url:current,kind:'publisher'};
+   // Prefer a real paraphrase of publicly accessible article text. If AI is
+   // not configured, return only a few short evidence snippets and context in UI.
+   const paragraphs=paywalled?[]:publicArticleParagraphs(html);
+   const context=paragraphs.join('\n').slice(0,14000);
+   const generated=context.length>=300?await generatedSummary(current,title,source.name,context):null;
+   if(generated)return {summary:generated,url:current,kind:'generated',articleRead:true};
+   const priceFacts=articlePriceFacts(paragraphs);
+   return {summary,url:current,kind:'publisher',priceFacts,highlights:priceFacts.length?[]:articleHighlights(paragraphs,summary||''),articleRead:context.length>=150||priceFacts.length>0};
   }
  }catch{/* Missing metadata is not a fabricated article. */}
  return {summary:null,url:initial};

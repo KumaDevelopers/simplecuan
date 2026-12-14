@@ -1,11 +1,12 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
 import {ArrowUpRight,ChevronLeft,ChevronRight,Newspaper,RefreshCw,Search,X} from 'lucide-react';
+import {newsContext} from '../lib/news-context.mjs';
 import type {NewsArticle} from '../lib/market-news.mjs';
 import {formatDate,siteRequest} from './sc-shared';
 
 type Feed={articles:NewsArticle[];sources:{name:string;url:string;count:number}[];updatedAt:string};
-type Detail={summary:string|null;url:string|null;kind?:string};
+type Detail={summary:string|null;url:string|null;kind?:string;highlights?:string[];priceFacts?:string[];articleRead?:boolean};
 const categories=['Semua','Emas','Forex','Kripto','Makro'];
 
 function ArticlePreview({article,onClose}:{article:NewsArticle;onClose:()=>void}){
@@ -23,7 +24,7 @@ function ArticlePreview({article,onClose}:{article:NewsArticle;onClose:()=>void}
   let active=true;
   const params=new URLSearchParams({source:article.source,url:article.url,title:article.title});
   siteRequest<Detail>('/api/kabar/detail?'+params.toString(),undefined,'GET',28000)
-   .then(data=>{if(active)setDetail(previous=>data.kind==='generated'||(data.summary?.length||0)>(previous.summary?.length||0)?data:{...previous,url:data.url||previous.url});})
+   .then(data=>{if(active)setDetail(previous=>data.kind==='generated'?data:{...previous,...data,summary:(data.summary?.length||0)>(previous.summary?.length||0)?data.summary:previous.summary,url:data.url||previous.url});})
    .catch(()=>{})
    .finally(()=>{if(active)setBusy(false);});
   return()=>{active=false;};
@@ -38,9 +39,14 @@ function ArticlePreview({article,onClose}:{article:NewsArticle;onClose:()=>void}
        <div className="sc-news-dialog-meta"><b>{article.source}</b><span>{article.category}</span>{article.publishedAt&&<time dateTime={article.publishedAt}>{formatDate(article.publishedAt)} WIB</time>}</div>
        <h2 id="sc-news-dialog-title">{article.title}</h2>
        <div className="sc-news-preview-box" aria-live="polite">
-         <h3>Ringkasan</h3>
-         {detail.summary?<><div className="sc-news-summary-text">{detail.summary.split(/\n+/).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div><small>{detail.kind==='generated'?'Ringkasan AI berdasarkan teks publik penerbit; periksa sumber untuk konteks lengkap.':'Ringkasan atau deskripsi yang disediakan penerbit. Baca sumber untuk konteks lengkap.'}</small></>:!busy?<p>Ringkasan belum tersedia dari media ini. Buka sumber untuk membaca isi beritanya.</p>:null}{busy&&<p className="sc-news-loading"><RefreshCw size={16} className="sc-news-spin"/> Mencari ringkasan lebih lengkap…</p>}
+         <h3>{detail.kind==='generated'?'Ringkasan dan penjelasan':'Inti berita'}</h3>
+         {detail.summary?<><div className="sc-news-summary-text">{detail.summary.split(/\n+/).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div><small>{detail.kind==='generated'?'Ringkasan AI berdasarkan teks publik penerbit; periksa sumber untuk konteks lengkap.':'Deskripsi penerbit; bukan rangkuman lengkap jika isi artikel tidak tersedia.'}</small></>:!busy?<p>Ringkasan belum tersedia dari media ini. Buka sumber untuk membaca isi beritanya.</p>:null}{busy&&<p className="sc-news-loading"><RefreshCw size={16} className="sc-news-spin"/> Mencari ringkasan lebih lengkap…</p>}
        </div>
+       {!busy&&detail.kind!=='generated'&&<>
+        {!!detail.priceFacts?.length&&<div className="sc-news-context"><h3>Daftar harga yang disebut artikel</h3><ul>{detail.priceFacts.map(point=><li key={point}>{point}</li>)}</ul><small>Angka yang ditemukan pada artikel. Daftar mungkin tidak lengkap; cek sumber untuk merek, satuan dan harga lainnya.</small></div>}
+        {!!detail.highlights?.length&&<div className="sc-news-context"><h3>Data penting dari artikel</h3><ul>{detail.highlights.map((point,index)=><li key={index}><q>{point}</q></li>)}</ul><small>Cuplikan singkat dari artikel penerbit.</small></div>}
+        <div className="sc-news-context"><h3>Konteks dan penjelasan</h3>{newsContext(article.title,article.category).map((paragraph,index)=><p key={index}>{paragraph}</p>)}<small>Penjelasan umum untuk memahami topik, bukan informasi tambahan yang diklaim berasal dari artikel. {detail.articleRead?'Baca artikel asli untuk konteks angka dan kutipan.':'Isi artikel lengkap belum dapat diakses; buka sumber untuk membaca detail yang dilaporkan.'}</small></div>
+       </>}
      </div>
      <footer className="sc-news-dialog-foot"><button type="button" className="outline" onClick={close}>Tutup</button><a className="solid" href={sourceUrl} target="_blank" rel="noopener noreferrer">Baca di sumber <ArrowUpRight size={17}/></a>{viaGoogle&&<small>Tautan artikel dibuka melalui Google News.</small>}</footer>
    </div>

@@ -55,3 +55,7 @@ Click a headline for a short publisher-provided preview and the source link. 36 
 
 ### Membership, promo packages and session reasons
 Latest existing deployments must apply `db/membership.sql` before pushing the new version, then run `db/membership-verify.sql`. See [membership update](docs/MEMBERSHIP-UPDATE.md) for optional Midtrans and AI news summary environment variables and the test-branch integration checks. Existing accounts remain non-expiring until admin sets their duration.
+
+
+### News and promo display refinement
+See [docs/NEWS-PROMO-REFINEMENT.md](docs/NEWS-PROMO-REFINEMENT.md) for article extraction, optional AI summaries, theme-aware scrollbars and exact savings. No additional SQL migration is required after membership migration.

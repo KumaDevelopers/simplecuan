@@ -1,0 +1,9 @@
+# News, package and scrollbar refinement
+
+- Public /paket header: logo, theme toggle, login/logout only. Logo still links back; member dashboard remains available in the portal sidebar.
+- Discount percentage derived from (original - promo) / original, formatted to two decimal places. Also show exact rupiah saved. All three plans have the same 66.67% rounded discount. No checkout prices or access durations changed.
+- Scrollbar colors follow light/dark theme on portal pages. Sidebar compacted; scrolling retained when needed.
+- News detail: read public article paragraphs from multiple publisher-specific containers (including Kompas-style read__content), plus list/table rows. Never bypass paywalls or use hidden article text. Keep source links. Gold weight/price facts must be explicitly paired in source; other figures are represented by up to three short, attributed snippets.
+- Without paid AI, show publisher description, factual details where available, and separate educational context matched to topic. This is not a substitute for a complete article paraphrase. With OPENAI_API_KEY and OPENAI_NEWS_MODEL configured, the existing summary service attempts 160–250 words in Indonesian, explaining facts and article-supported implications in 3–5 paragraphs when enough public text is available. Cache namespace updated to v2; same existing DB tables and 30 uncached calls per UTC day cap. No automatic payment or API activation.
+- 36 news sources, Biquote, trading rules, membership pricing/durations, device/session behavior, database schema, and payment integration unchanged. Existing membership migration must already be applied; no new migration.
+- Tests: node --test tests/news-promo-refinement.test.mjs tests/membership.test.mjs tests/access-duration.test.mjs tests/market-news.test.mjs. Full Next.js build required before deployment. Live source access/AI calls not verified here.

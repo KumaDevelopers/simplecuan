@@ -1,19 +1,42 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
 import {ArrowUpRight,ChevronLeft,ChevronRight,Newspaper,RefreshCw,Search,X} from 'lucide-react';
+import {newsCache} from '../lib/news-cache';
 import {newsContext} from '../lib/news-context.mjs';
 import type {NewsArticle} from '../lib/market-news.mjs';
 import {isRecentNews,NEWS_PAGE_SIZE,NEWS_CATEGORIES} from '../lib/news-retention.mjs';
 import {formatDate,siteRequest} from './sc-shared';
 
 type Feed={articles:NewsArticle[];sources:{name:string;url:string;count:number}[];updatedAt:string|null;total:number;totalArticles:number;page:number;pageSize:number;refreshing:boolean;refreshError:boolean};
-type Detail={summary:string|null;url:string|null;kind?:string;highlights?:string[];priceFacts?:string[];articleRead?:boolean};
+type Detail={summary:string|null;url:string|null;kind?:string;highlights?:string[];priceFacts?:string[];articleRead?:boolean;canGenerate?:boolean};
 const categories=NEWS_CATEGORIES;
+
+const pages=newsCache<Feed>(12,v=>v.refreshing?3000:60000);
+const previews=newsCache<Detail>(80,v=>v.summary||v.articleRead?600000:30000);
+const summaries=newsCache<Detail>(80,v=>v.kind==='generated'?600000:60000);
+function endpoint(article:NewsArticle){
+ const params=new URLSearchParams({source:article.source,url:article.url,title:article.title});
+ return '/api/kabar/detail?'+params.toString();
+}
+function preview(article:NewsArticle){
+ const key=endpoint(article);
+ return previews.load(key,()=>siteRequest<Detail>(key+'&preview=1',undefined,'GET',12000));
+}
+function warm(article:NewsArticle){
+ if(!summaries.peek(endpoint(article)))void preview(article).catch(()=>{});
+}
+function displayDetail(article:NewsArticle,data?:Detail):Detail{
+ const summary=article.summary??null;
+ if(data?.kind==='generated')return data;
+ return {...data,summary:(data?.summary?.length??0)>(summary?.length??0)?data!.summary:summary,url:data?.url||article.url};
+}
 
 function ArticlePreview({article,onClose}:{article:NewsArticle;onClose:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null);
- const [detail,setDetail]=useState<Detail>({summary:article.summary??null,url:article.url});
- const [busy,setBusy]=useState(true);
+ const key=endpoint(article);
+ const cached=summaries.peek(key)??previews.peek(key);
+ const [detail,setDetail]=useState<Detail>(()=>displayDetail(article,cached));
+ const [busy,setBusy]=useState(!cached);
  useEffect(()=>{
   const el=dialog.current;if(!el)return;
   if(!el.open)el.showModal();
@@ -23,15 +46,22 @@ function ArticlePreview({article,onClose}:{article:NewsArticle;onClose:()=>void}
  },[]);
  useEffect(()=>{
   let active=true;
-  const params=new URLSearchParams({source:article.source,url:article.url,title:article.title});
-  siteRequest<Detail>('/api/kabar/detail?'+params.toString(),undefined,'GET',28000)
-   .then(data=>{if(active)setDetail(previous=>data.kind==='generated'?data:{...previous,...data,summary:(data.summary?.length||0)>(previous.summary?.length||0)?data.summary:previous.summary,url:data.url||previous.url});})
-   .catch(()=>{})
-   .finally(()=>{if(active)setBusy(false);});
+  async function read(){
+   const full=summaries.peek(key);
+   if(full){setDetail(displayDetail(article,full));setBusy(false);return;}
+   const data=await preview(article);
+   if(!active)return;
+   setDetail(displayDetail(article,data));
+   setBusy(false);
+   if(data.canGenerate){
+    const enriched=await summaries.load(key,()=>siteRequest<Detail>(key,undefined,'GET',28000));
+    if(active&&enriched.kind==='generated')setDetail(enriched);
+   }
+  }
+  void read().catch(()=>{if(active)setBusy(false);});
   return()=>{active=false;};
- },[article]);
+ },[article,key]);
  const sourceUrl=detail.url||article.url;
- const viaGoogle=new URL(sourceUrl).hostname==='news.google.com';
  const close=()=>dialog.current?.close();
  return <dialog ref={dialog} className="sc-news-dialog" aria-labelledby="sc-news-dialog-title" onClose={onClose} onClick={e=>{if(e.target===e.currentTarget)close()}}>
    <div className="sc-news-dialog-shell">
@@ -41,15 +71,15 @@ function ArticlePreview({article,onClose}:{article:NewsArticle;onClose:()=>void}
        <h2 id="sc-news-dialog-title">{article.title}</h2>
        <div className="sc-news-preview-box" aria-live="polite">
          <h3>{detail.kind==='generated'?'Ringkasan dan penjelasan':'Inti berita'}</h3>
-         {detail.summary?<><div className="sc-news-summary-text">{detail.summary.split(/\n+/).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div><small>{detail.kind==='generated'?'Ringkasan AI berdasarkan teks publik penerbit; periksa sumber untuk konteks lengkap.':'Deskripsi penerbit; bukan rangkuman lengkap jika isi artikel tidak tersedia.'}</small></>:!busy?<p>Ringkasan belum tersedia dari media ini. Buka sumber untuk membaca isi beritanya.</p>:null}{busy&&<p className="sc-news-loading"><RefreshCw size={16} className="sc-news-spin"/> Mencari ringkasan lebih lengkap…</p>}
+         {detail.summary?<><div className="sc-news-summary-text">{detail.summary.split(/\n+/).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div><small>{detail.kind==='generated'?'Ringkasan AI berdasarkan teks publik penerbit; periksa sumber untuk konteks lengkap.':'Deskripsi penerbit; bukan rangkuman lengkap jika isi artikel tidak tersedia.'}</small></>:!busy?<p>Ringkasan belum tersedia dari media ini. Buka sumber untuk membaca isi beritanya.</p>:null}{busy&&!detail.summary&&<p className="sc-news-loading"><RefreshCw size={16} className="sc-news-spin"/> Mengambil cuplikan penerbit…</p>}
        </div>
-       {!busy&&detail.kind!=='generated'&&<>
+       {detail.kind!=='generated'&&<>
         {!!detail.priceFacts?.length&&<div className="sc-news-context"><h3>Daftar harga yang disebut artikel</h3><ul>{detail.priceFacts.map(point=><li key={point}>{point}</li>)}</ul><small>Angka yang ditemukan pada artikel. Daftar mungkin tidak lengkap; cek sumber untuk merek, satuan dan harga lainnya.</small></div>}
         {!!detail.highlights?.length&&<div className="sc-news-context"><h3>Data penting dari artikel</h3><ul>{detail.highlights.map((point,index)=><li key={index}><q>{point}</q></li>)}</ul><small>Cuplikan singkat dari artikel penerbit.</small></div>}
         <div className="sc-news-context"><h3>Konteks umum dan penjelasan</h3>{newsContext(article.title,article.category).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div>
        </>}
      </div>
-     <footer className="sc-news-dialog-foot"><button type="button" className="outline" onClick={close}>Tutup</button><a className="solid" href={sourceUrl} target="_blank" rel="noopener noreferrer">Baca di sumber <ArrowUpRight size={17}/></a>{viaGoogle&&<small>Tautan artikel dibuka melalui Google News.</small>}</footer>
+     <footer className="sc-news-dialog-foot"><button type="button" className="outline" onClick={close}>Tutup</button><a className="solid" href={sourceUrl} target="_blank" rel="noopener noreferrer">Baca di sumber <ArrowUpRight size={17}/></a></footer>
    </div>
  </dialog>;
 }
@@ -59,23 +89,36 @@ export default function MarketNews(){
  const [selected,setSelected]=useState<NewsArticle|null>(null);
  // Fetch one filtered page, debounce text input, and keep an open tab current.
  useEffect(()=>{
-  let current=true,running=false;
-  async function load(showLoading=false){
+  let current=true,running=false,retry:ReturnType<typeof setTimeout>|undefined;
+  const params=new URLSearchParams({source,category,q:query,page:String(page)});
+  const key='/api/kabar?'+params.toString();
+  const cached=pages.peek(key);
+  setFeed(cached??null);setBusy(!cached);setError('');
+  async function load(){
    if(running||!current)return;
    running=true;
-   if(showLoading){setBusy(true);setError('');}
-   const params=new URLSearchParams({source,category,q:query,page:String(page)});
-   try{const data=await siteRequest<Feed>('/api/kabar?'+params.toString(),undefined,'GET',45000);if(current){setFeed(data);setError('');}}
-   catch(e){if(current)setError((e as Error).message||'Berita belum dapat dimuat. Coba muat ulang.');}
+   clearTimeout(retry);
+   try{
+    const data=await pages.load(key,()=>siteRequest<Feed>(key,undefined,'GET',12000),true);
+    if(current){
+     setFeed(data);setError('');
+     if(data.refreshing)retry=setTimeout(()=>{if(document.visibilityState==='visible')void load();},data.totalArticles?8000:2500);
+    }
+   }catch(e){if(current)setError((e as Error).message||'Berita belum dapat dimuat. Coba muat ulang.');}
    finally{running=false;if(current)setBusy(false);}
   }
-  setBusy(true);
-  const debounce=setTimeout(()=>void load(true),250);
+  const debounce=query?setTimeout(()=>void load(),200):undefined;
+  if(!query)void load();
   const timer=setInterval(()=>{if(document.visibilityState==='visible')void load();},60000);
   const visible=()=>{if(document.visibilityState==='visible')void load();};
   document.addEventListener('visibilitychange',visible);
-  return()=>{current=false;clearTimeout(debounce);clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
+  return()=>{current=false;clearTimeout(retry);clearTimeout(debounce);clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
  },[source,category,query,page,revision]);
+ useEffect(()=>{
+  if(!feed||document.visibilityState!=='visible'||(navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData)return;
+  const timers=feed.articles.filter(a=>isRecentNews(a)&&!a.summary).slice(0,2).map((a,i)=>setTimeout(()=>warm(a),250+i*500));
+  return()=>timers.forEach(clearTimeout);
+ },[feed]);
  // Server enforces the seven-day boundary; the local check also hides an article
  // that expires while a tab is open, even if the refresh request is still pending.
  const rows=(feed?.articles??[]).filter(a=>isRecentNews(a));
@@ -85,10 +128,10 @@ export default function MarketNews(){
  <div className="sc-news-controls"><div className="sc-news-search"><Search size={17}/><input aria-label="Cari berita" placeholder="Cari berita..." value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/></div><select aria-label="Sumber berita" value={source} onChange={e=>{setSource(e.target.value);setPage(0)}}><option value="">Semua sumber{feed?` (${feed.sources.length})`:''}</option>{sources.map(s=><option key={s.name} value={s.name}>{s.name} ({s.count})</option>)}</select></div>
  <div className="sc-chip-row" aria-label="Kategori berita">{categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);setPage(0)}}>{c}</button>)}</div>
  {error&&<p className="sc-feed-notice" role="alert">{error}</p>}
- {feed?.refreshing&&<p className="sc-feed-notice">Sumber berita sedang diperbarui. Arsip yang tersedia tetap dapat dibaca.</p>}
+ {feed?.refreshing&&<p className="sc-feed-notice">{feed.totalArticles?'Sumber berita sedang diperbarui. Arsip yang tersedia tetap dapat dibaca.':'Mengumpulkan berita dari seluruh sumber…'}</p>}
  {!feed?.refreshing&&feed?.refreshError&&<p className="sc-feed-notice">Sumber belum mengirim berita baru. Artikel yang masih tersimpan tetap ditampilkan.</p>}
- <div className="sc-news-list" aria-busy={busy}>{!busy&&rows.map(a=><button type="button" className="sc-news-item" key={a.source+'|'+a.url} onClick={()=>setSelected(a)} aria-haspopup="dialog"><div className="sc-news-glyph"><Newspaper size={19}/></div><div className="sc-news-copy"><div className="sc-news-meta"><b>{a.source}</b><span>{a.category}</span>{a.publishedAt&&<time dateTime={a.publishedAt}>{formatDate(a.publishedAt)} WIB</time>}</div><h3>{a.title}</h3><span className="sc-news-read">Baca ringkasan</span></div><ChevronRight size={19} className="sc-news-arrow"/></button>)}</div>
- {(busy||!rows.length)&&<div className="panel sc-feed-empty">{busy?'Memuat berita pasar…':feed?'Tidak ada artikel pada filter ini.':'Berita belum tersedia.'}{!busy&&source&&feed?.sources.find(s=>s.name===source)&&<a className="sc-news-source-link" href={feed.sources.find(s=>s.name===source)!.url} target="_blank" rel="noopener noreferrer">Buka situs sumber <ArrowUpRight size={15}/></a>}</div>}
+ <div className="sc-news-list" aria-busy={busy}>{!busy&&rows.map(a=><button type="button" className="sc-news-item" key={a.source+'|'+a.url} onPointerEnter={()=>warm(a)} onPointerDown={()=>warm(a)} onFocus={()=>warm(a)} onClick={()=>setSelected(a)} aria-haspopup="dialog"><div className="sc-news-glyph"><Newspaper size={19}/></div><div className="sc-news-copy"><div className="sc-news-meta"><b>{a.source}</b><span>{a.category}</span>{a.publishedAt&&<time dateTime={a.publishedAt}>{formatDate(a.publishedAt)} WIB</time>}</div><h3>{a.title}</h3><span className="sc-news-read">Baca ringkasan</span></div><ChevronRight size={19} className="sc-news-arrow"/></button>)}</div>
+ {(busy||!rows.length)&&<div className="panel sc-feed-empty">{busy||feed?.refreshing?'Memuat berita pasar…':feed?'Tidak ada artikel pada filter ini.':'Berita belum tersedia.'}{!busy&&source&&feed?.sources.find(s=>s.name===source)&&<a className="sc-news-source-link" href={feed.sources.find(s=>s.name===source)!.url} target="_blank" rel="noopener noreferrer">Buka situs sumber <ArrowUpRight size={15}/></a>}</div>}
  {!!feed?.total&&<div className="sc-list-pagination"><small>{current*size+1}–{Math.min(feed.total,(current+1)*size)} dari {feed.total.toLocaleString('id-ID')}</small><div><button aria-label="Halaman sebelumnya" disabled={busy||current===0} onClick={()=>setPage(current-1)}><ChevronLeft size={19}/></button><span>{current+1} / {total}</span><button aria-label="Halaman berikutnya" disabled={busy||current+1>=total} onClick={()=>setPage(current+1)}><ChevronRight size={19}/></button></div></div>}
  {feed?.updatedAt&&<small className="sc-feed-updated">Diperbarui {formatDate(feed.updatedAt)} WIB · Berita dalam tujuh hari terakhir.</small>}
  {selected&&isRecentNews(selected)&&<ArticlePreview key={selected.url} article={selected} onClose={()=>setSelected(null)}/>}

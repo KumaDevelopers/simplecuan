@@ -117,3 +117,76 @@ test('an early conflict exit in profit uses CUT PROFIT even without trailing', (
     conflictExit: { timeframe: '30m', side: 'sell' } });
   assert.match(goldenResultLabel(signal, market), /CUT PROFIT[\s\S]+Exit: 3794.00 \| Lawan M30 SELL/);
 });
+
+test('Gold trend trail uses confirmed high only from next bar, with modeled costs',()=>{
+  let s=trade({goldTrendTrail:true});
+  for(const b of [bar(0,3790,3793,3789,3792),bar(1,3792,3795,3791,3794),bar(2,3794,3798.3,3793,3797.5)]) s=advanceGoldenSignal(s,b);
+  assert.equal(s.status,'active');
+  assert.equal(s.trailingStop.reference,'high');
+  assert.equal(s.trailingStop.price,3795.5);
+  const result=advanceGoldenSignal(s,bar(3,3797.5,3798,3795,3796));
+  assert.equal(result.exit,3795.4);
+  assert.equal(result.status,'cut');
+});
+
+test('Gold ignores a pre-fill wick and conflicting M5 pressure',()=>{
+  const p=trade({goldTrendTrail:true,status:'pending',filledAt:null,fillObservedAt:null});
+  const s=advanceGoldenSignal(p,{...bar(0,3791,3799,3789,3792),goldDirectionPressure:1});
+  assert.equal(s.status,'active');
+  assert.equal(s.trailingStop,undefined);
+  const a=advanceGoldenSignal(s,bar(1,3792,3794,3791,3793));
+  const b=advanceGoldenSignal(a,bar(2,3793,3795,3792,3794));
+  const c=advanceGoldenSignal(b,{...bar(3,3794,3799,3793,3796),goldDirectionPressure:-1});
+  assert.equal(c.trailingStop,undefined);
+  const d=advanceGoldenSignal(b,bar(3,3794,3799,3793,3796));
+  assert.equal(d.trailingStop,undefined,'impossible lock beyond the close must not execute');
+});
+
+test('Gold SELL on 14 Dec M1: two lower closes and low confirm 80%, then exit at next retracement',()=>{
+  let s=trade({side:'sell',timeframe:'5m',executionTimeframe:'1m',entry:3677.1,sl:3686.15,tp:3662.37,goldTrendTrail:true});
+  const candles=[
+    [3670.634,3671.119,3668.138,3669.081],
+    [3669.081,3669.941,3668.288,3668.503],
+    [3668.503,3669.646,3664.983,3665.518],
+    [3665.518,3666.995,3665.279,3666.763],
+    [3666.763,3668.685,3666.179,3668.412],
+    [3668.412,3668.784,3667.187,3668.086],
+    [3668.086,3668.858,3666.536,3667.93],
+    [3667.93,3671.155,3667.824,3668.905]];
+  for(const [i,row] of candles.entries()){
+    assert.equal(s.status,'active');
+    s=advanceGoldenSignal(s,bar(i,...row,60));
+    if(i===2)assert.equal(s.trailingStop.price,3669.23);
+  }
+  assert.equal(s.trailingStop.reference,'low');
+  assert.equal(s.status,'cut');
+  assert.equal(s.exit,3669.33);
+});
+
+for(const side of ['buy','sell']) test('Gold '+side+' allows one pullback, tightens after two and never loosens',()=>{
+  const d=side==='buy'?1:-1;
+  const price=x=>3790+d*x;
+  const candle=(i,low,high,close)=>{
+    const a=price(low),b=price(high);
+    return bar(i,price(close),Math.max(a,b),Math.min(a,b),price(close));
+  };
+  let s=trade({side,sl:price(-5),tp:price(10),goldTrendTrail:true,goldTrendRoom:true});
+  for(const b of [candle(0,0,3,2),candle(1,2,6,5),candle(2,4,8.5,8)])
+    s=advanceGoldenSignal(s,b);
+  assert.equal(s.trailingStop.price,price(3));
+  const first=advanceGoldenSignal(s,candle(3,4,8,7));
+  assert.equal(first.status,'active');
+  assert.equal(first.trailingStop.price,price(3));
+  const resume=advanceGoldenSignal(first,candle(4,4,10.1,9.9));
+  assert.equal(resume.status,'tp');
+  const fresh=advanceGoldenSignal(first,candle(4,4,8.8,6.5));
+  assert.equal(fresh.goldTrailTrend.adverse,0);
+  assert.equal(fresh.trailingStop.price,price(3));
+  const second=advanceGoldenSignal(first,candle(4,4,7,6.5));
+  assert.equal(second.status,'active');
+  assert.equal(second.trailingStop.price,price(5.5));
+  assert.equal(second.trailingStop.phase,'pullback');
+  const rebound=advanceGoldenSignal(second,candle(5,6,8.6,8));
+  assert.equal(rebound.trailingStop.price,price(5.5));
+  assert.equal(advanceGoldenSignal(rebound,candle(6,4,8,5)).status,'cut');
+});

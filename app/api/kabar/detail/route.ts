@@ -1,3 +1,4 @@
+import {newsCache} from '../../../../lib/news-cache';
 import {load} from 'cheerio';
 import type {NextRequest} from 'next/server';
 import {memberDenied} from '../../../../server/member-auth';
@@ -12,7 +13,7 @@ export const maxDuration=30;
 
 // Google wrappers may return a direct HTTP redirect. Never follow arbitrary targets,
 // execute Google scripts, decode private redirect protocols, or bypass publisher paywalls.
-async function metadata(url:string,source:NewsSource,title:string):Promise<{summary:string|null;url:string;kind?:string;highlights?:string[];priceFacts?:string[];articleRead?:boolean}>{
+async function metadata(url:string,source:NewsSource,title:string):Promise<{summary:string|null;url:string;kind?:string;highlights?:string[];priceFacts?:string[];articleRead?:boolean;context?:string}>{
  const initial=url;let current:string|null=detailFetchUrl(url,source)||(isGoogleNewsLink(url)?url:null);
  if(!current)return {summary:null,url:initial};
  const signal=AbortSignal.timeout(8000);
@@ -51,19 +52,30 @@ async function metadata(url:string,source:NewsSource,title:string):Promise<{summ
    // not configured, return only a few short evidence snippets and context in UI.
    const paragraphs=paywalled?[]:publicArticleParagraphs(html);
    const context=paragraphs.join('\n').slice(0,14000);
-   const generated=context.length>=300?await generatedSummary(current,title,source.name,context):null;
-   if(generated)return {summary:generated,url:current,kind:'generated',articleRead:true};
+
    const priceFacts=articlePriceFacts(paragraphs);
-   return {summary,url:current,kind:'publisher',priceFacts,highlights:priceFacts.length?[]:articleHighlights(paragraphs,summary||''),articleRead:context.length>=150||priceFacts.length>0};
+   return {context,summary,url:current,kind:'publisher',priceFacts,highlights:priceFacts.length?[]:articleHighlights(paragraphs,summary||''),articleRead:context.length>=150||priceFacts.length>0};
   }
  }catch{/* Missing metadata is not a fabricated article. */}
  return {summary:null,url:initial};
 }
+const previews=newsCache<Awaited<ReturnType<typeof metadata>>>(128,v=>v.summary||v.articleRead?600000:30000);
+const summaries=newsCache<string|null>(128,v=>v?600000:60000);
 export async function GET(request:NextRequest){
  const denied=await memberDenied(request);if(denied)return denied;
  const params=request.nextUrl.searchParams;
  const source=newsSources.find(s=>s.name===params.get('source'));
  const url=params.get('url')||'',title=(params.get('title')||'').slice(0,240);
  if(!source||!url||url.length>2048||!safeNewsLink(url,source,true)||(!detailFetchUrl(url,source)&&!isGoogleNewsLink(url)))return privateJson({summary:null,url:null},400);
- return privateJson(await metadata(url,source,title));
+ const key=JSON.stringify([source.name,url,title]);
+ const {context='',...preview}=await previews.load(key,()=>metadata(url,source,title));
+ const canGenerate=!!(context.length>=300&&process.env.OPENAI_API_KEY?.trim()&&process.env.OPENAI_NEWS_MODEL?.trim());
+ // Prefetches must never consume the AI budget or send article text to the client.
+ if(params.get('preview')==='1')return privateJson({...preview,canGenerate});
+ if(canGenerate){
+  const current=preview.url;
+  const generated=await summaries.load(key,()=>generatedSummary(current,title,source.name,context));
+  if(generated)return privateJson({summary:generated,url:current,kind:'generated',articleRead:true});
+ }
+ return privateJson(preview);
 }

@@ -1,5 +1,5 @@
 import { load } from "cheerio";
-import type { NextRequest } from "next/server";
+import { after,type NextRequest } from "next/server";
 import { database,memberDenied } from "../../../server/member-auth";
 import { privateJson,fail } from "../../../server/editorial";
 import { readNewsBody, publisherPreview } from "../../../server/news-preview";
@@ -75,7 +75,12 @@ export async function GET(request:NextRequest){
   const denied=await memberDenied(request);if(denied)return denied;
   const sql=database();if(!sql)return fail('Koneksi arsip berita belum tersedia.');
   try{
-    await refreshNewsArchive(sql,async()=> (await mapLimited(newsSources,12,collect)).flat());
-    return privateJson(await archiveFeed(sql,newsQuery(request.nextUrl.searchParams,newsSources)));
+    const {due,...feed}=await archiveFeed(sql,newsQuery(request.nextUrl.searchParams,newsSources));
+    // Send the archive first. The DB lease serializes refreshes across instances.
+    if(due)after(async()=>{
+      try{await refreshNewsArchive(sql,async()=> (await mapLimited(newsSources,12,collect)).flat());}
+      catch{console.error('News background refresh failed');}
+    });
+    return privateJson({...feed,refreshing:feed.refreshing||due});
   }catch(error){console.error('Market news archive unavailable',error instanceof Error?error.name:'Unknown error');return fail('Arsip berita belum tersedia. Periksa migrasi database atau coba lagi.');}
 }

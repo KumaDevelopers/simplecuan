@@ -61,9 +61,9 @@ export async function archiveFeed(sql:Sql,{source,category,query,page}:NewsQuery
    (SELECT count(*)::int FROM fresh) AS article_count,
    coalesce((SELECT jsonb_agg(jsonb_build_object('title',title,'url',url,'source',source,'category',category,'publishedAt',published_at,'summary',summary) ORDER BY published_at DESC,article_key) FROM page_rows),'[]'::jsonb) AS articles,
    coalesce((SELECT jsonb_object_agg(source,total) FROM (SELECT source,count(*)::int AS total FROM fresh GROUP BY source) AS per_source),'{}'::jsonb) AS source_counts,
-   r.last_success_at,r.last_error,r.lease_until>now() AS refreshing
+   r.last_success_at,r.last_error,r.lease_until>now() AS refreshing, (r.next_refresh_at<=now() AND r.lease_until<=now()) AS due
  FROM bounds CROSS JOIN sc_market_news_refresh r WHERE r.id=1`;
  if(!row)throw Error('News archive migration required');
  const counts=(row.source_counts||{}) as Record<string,number>;
- return {articles:(Array.isArray(row.articles)?row.articles:[]) as NewsArticle[],total:Number(row.total),totalArticles:Number(row.article_count),page:Number(row.page),pageSize:NEWS_PAGE_SIZE,sources:newsSources.map(s=>({name:s.name,url:s.url,count:Number(counts[s.name]||0)})),updatedAt:row.last_success_at?new Date(row.last_success_at).toISOString():null,refreshing:!!row.refreshing,refreshError:!!row.last_error};
+ return {due:!!row.due,articles:(Array.isArray(row.articles)?row.articles:[]) as NewsArticle[],total:Number(row.total),totalArticles:Number(row.article_count),page:Number(row.page),pageSize:NEWS_PAGE_SIZE,sources:newsSources.map(s=>({name:s.name,url:s.url,count:Number(counts[s.name]||0)})),updatedAt:row.last_success_at?new Date(row.last_success_at).toISOString():null,refreshing:!!row.refreshing,refreshError:!!row.last_error};
 }

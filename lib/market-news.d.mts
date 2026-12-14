@@ -1,5 +1,5 @@
 export type NewsSource = {name:string;domain:string;topic:string;url:string;query?:string;rss?:string[];filter?:boolean;english?:boolean};
-export type NewsArticle = {title:string;url:string;source:string;category:string;publishedAt:string|null};
+export type NewsArticle = {title:string;url:string;source:string;category:string;publishedAt:string|null;summary?:string|null};
 export const newsSources: NewsSource[];
 export function classifyNews(title:string,fallback?:string):string;
 export function relevantNews(title:string):boolean;
@@ -8,3 +8,8 @@ export function safeNewsLink(value:string,source:NewsSource,allowGoogle?:boolean
 export function normalizeHeadline(value:unknown):string;
 export function articleDate(value:string,now?:number):string|null;
 export function mergeNews(items:NewsArticle[],limit?:number):NewsArticle[];
+export function previewText(value:unknown,title?:string):string|null;
+export function detailFetchUrl(value:string,source:NewsSource):string|null;
+export function isGoogleNewsLink(value:string):boolean;
+export function mapLimited<T,R>(items:readonly T[],concurrency:number,fn:(item:T)=>Promise<R>):Promise<R[]>;
+export function extendedPreviewText(value:unknown,title?:string):string|null;

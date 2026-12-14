@@ -5,7 +5,7 @@ import "./portal.css";
 import { themeBootstrap } from "../lib/site-theme.mjs";
 
 export const metadata: Metadata = {
-  title: "SimpleCuan — Sinyal, chart dan kalender ekonomi",
+  title: "SimpleCuan | Trading Jadi Lebih Simpel",
   description: "Analisis pasar, pantau berita ekonomi, dan uji indikator dalam satu workspace.",
   icons: { icon: "/simplecuan.svg" },
 };

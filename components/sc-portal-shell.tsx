@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, type ReactNode } from 'react';
-import { LayoutDashboard, Radio, CalendarDays, ChartNoAxesCombined, Calculator, Sparkles, Newspaper, Activity, Users, CandlestickChart, LogOut, Menu, X, ChevronRight, ArrowLeftRight } from 'lucide-react';
-import { Brand, ThemeToggle, siteRequest, type User } from './sc-shared';
+import { LayoutDashboard, Radio, CalendarDays, ChartNoAxesCombined, Calculator, Sparkles, Newspaper, Activity, Users, CandlestickChart, LogOut, Menu, X, ChevronRight, ArrowLeftRight, CreditCard } from 'lucide-react';
+import { logoutAnimated } from "./sc-session-watch";
+import { Brand, ThemeToggle, type User } from './sc-shared';
 export const portalSections = [
  {id:'beranda',label:'Beranda',Icon:LayoutDashboard},
  {id:'sinyal',label:'Sinyal gratis',Icon:Radio},
@@ -25,7 +26,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
  const quickLinks=admin?adminSections:portalSections.filter(l=>['beranda','golden','berita'].includes(l.id));
  const label=links.find(l=>l.id===section)?.label||'Beranda';
  const href=(id:string)=>admin?'/admin?tab='+id:'/portal/'+id;
- async function logout(){try{await siteRequest('/api/session',undefined,'DELETE');location.assign('/');}catch(e){setError((e as Error).message);}}
+ async function logout(){try{await logoutAnimated();}catch(e){setError((e as Error).message);}}
  return <div className="sc sc-portal">
   {open&&<button className="sc-portal-overlay" aria-label="Tutup menu" onClick={()=>setOpen(false)}/>}
   <aside className={'sc-portal-sidebar'+(open?' is-open':'')}>
@@ -33,6 +34,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
    <small className="sc-portal-nav-label">{admin?'ADMINISTRASI':'WORKSPACE'}</small>
    <nav aria-label={admin?'Menu admin':'Menu member'} className="sc-portal-nav">
     {links.map(({id,label,Icon})=><a href={href(id)} key={id} aria-current={section===id?'page':undefined} onClick={()=>setOpen(false)}><Icon size={18}/><span>{label}</span>{section===id&&<ChevronRight size={15} className="sc-portal-chevron"/>}</a>)}
+    {!admin&&<a href="/paket"><CreditCard size={18}/><span>Paket member</span></a>}
     <a href="/chart"><CandlestickChart size={18}/><span>Buka chart</span></a>
    </nav>
    <div className="sc-portal-bottom">

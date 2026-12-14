@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { ChartNoAxesCombined, Radio, Users, MonitorSmartphone, RefreshCw, ChevronDown } from "lucide-react";
+import RenewalAdmin from "./sc-renewal-admin";
+import { accessDurations, getAccessDuration, type AccessDurationId } from "../lib/membership.mjs";
 import PortalShell from "./sc-portal-shell";
 import { wibInputTime } from "../lib/high-impact-news.mjs";
 import { PredictionContent, PredictionCounts, biasLabels, SignalContent, siteRequest, type User, type Signal, type Prediction, type PredictionFeed } from "./sc-shared";
@@ -9,14 +11,14 @@ import { PredictionContent, PredictionCounts, biasLabels, SignalContent, siteReq
 const tabs = [{ id: "signals", label: "Sinyal gratis", icon: Radio }, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }] as const;
 type Tab = typeof tabs[number]["id"];
 type Device = {id:string;label:string;location:string;first_seen_at:string;last_login_at:string|null;last_seen_at:string;active:boolean};
-type Member = { username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
+type Member = { membership_plan:string; membership_expires_at:string|null; expired:boolean; username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
 type NewsEvent = {id:string;title:string;scheduledAt:number};
 const deviceTime=(value:string)=>new Date(value).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB';
 
 export default function Admin({ initialTab = "signals", user }: { initialTab?: Tab; user:User }) {
   return <PortalShell user={user} section={initialTab} admin>
     <div className="sc-portal-title"><div><p>ADMINISTRASI</p><h1>{tabs.find(t=>t.id===initialTab)?.label}</h1></div><a href="/portal/beranda" className="outline">Portal member</a></div>
-    <Editor key={initialTab} tab={initialTab}/>
+    <Editor key={initialTab} tab={initialTab}/>{initialTab==="members"&&<RenewalAdmin/>}
   </PortalShell>;
 }
 
@@ -37,6 +39,13 @@ function DeviceDetails({member,busy,save}:{member:Member;busy:boolean;save:(data
    <small>Lokasi perkiraan dari koneksi internet. Perangkat dibedakan berdasarkan browser dan cookie.</small>
   </div>
  </details>;
+}
+
+function MembershipDuration({member,busy,save}:{member:Member;busy:boolean;save:(data:object)=>Promise<boolean>}){
+ const currentDuration=getAccessDuration(member.membership_plan);
+ const [plan,setPlan]=useState<AccessDurationId>(currentDuration?.id??(member.membership_expires_at?'quarter':'lifetime'));
+ useEffect(()=>{setPlan(getAccessDuration(member.membership_plan)?.id??(member.membership_expires_at?'quarter':'lifetime'));},[member.membership_plan,member.membership_expires_at]);
+ return <div className="sc-admin-duration"><div><b>{member.expired?'Masa aktif habis':member.membership_expires_at?'Masa aktif berjalan':member.membership_plan==='legacy'?'Akun lama · tanpa batas':'Selamanya'}</b><small>{currentDuration&&member.membership_expires_at?currentDuration.name+' · ':''}{member.membership_expires_at?deviceTime(member.membership_expires_at):'Tidak ada tanggal kedaluwarsa'}</small></div><div className="row"><select aria-label="Durasi baru" value={plan} onChange={e=>setPlan(e.target.value as typeof plan)}>{accessDurations.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><button className="outline" disabled={busy||member.slot===null} onClick={()=>{if(confirm('Atur ulang masa aktif akun mulai hari ini? Sisa durasi lama akan diganti.'))void save({action:'set_plan',username:member.username,plan});}}>Atur durasi</button></div></div>;
 }
 
 function SignalResultForm({ signal, busy, save }: {
@@ -150,6 +159,7 @@ function Editor({ tab }: { tab: Tab }) {
         <div className="fields">
           <label>Username<input name="username" autoComplete="off" defaultValue={resetUser} readOnly={!!resetUser} pattern="[A-Za-z0-9_.\-]{3,32}" required/></label>
           <label>Kata sandi<input type="password" name="password" autoComplete="new-password" minLength={10} maxLength={128} required/></label>
+          {(!resetUser||restoring)&&<label>Durasi akses<select name="plan" defaultValue="quarter" required>{accessDurations.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
         </div>
       </>}
       <div className="row"><button className="solid" disabled={busy || (tab==="prediksi"&&!selectedNews)}>{tab==="members" ? "Simpan akun" : "Terbitkan"}</button>
@@ -181,7 +191,7 @@ function Editor({ tab }: { tab: Tab }) {
           <button className="outline" disabled={busy} onClick={() => { chooseReset(member.username); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Ganti sandi</button>
           <button className="outline" disabled={busy} onClick={() => { if (confirm("Cabut akses " + member.username + "?")) void mutate({ username: member.username, action: "revoke" }); }}>Cabut</button>
         </div> : <button className="outline" disabled={busy} onClick={() => { chooseReset(member.username); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Aktifkan</button>}
-      </div><DeviceDetails member={member} busy={busy} save={mutate}/>
+      </div><MembershipDuration member={member} busy={busy} save={mutate}/><DeviceDetails member={member} busy={busy} save={mutate}/>
       </article>)}
     </div>
   </>;

@@ -48,3 +48,10 @@ Kalkulator **Profit & risiko** memakai harga tengah terakhir dari biquote, denga
 Untuk instalasi SimpleCuan yang sudah ada, jalankan `db/signal-results.sql` di Neon. Pada panel **Sinyal gratis**, isi hasil sinyal yang telah selesai. Nilai positif tampil hijau, nilai negatif tampil merah, dan 0 menandakan break-even. Simpan kolom kosong untuk menghapus label hasil. Azusa Golden mengisi label hasil berdasarkan entry dan exit yang tercatat. Instrumen yang memakai satuan harga menampilkan hasil berdasarkan mata uang kuotasinya.
 
 Filter **Minggu ini** mencakup Senin sampai Minggu berdasarkan WIB.
+
+
+### Market news preview
+Click a headline for a short publisher-provided preview and the source link. 36 configured sources, with real availability counts. See [News preview update](docs/NEWS-PREVIEW-UPDATE.md). No database migration required.
+
+### Membership, promo packages and session reasons
+Latest existing deployments must apply `db/membership.sql` before pushing the new version, then run `db/membership-verify.sql`. See [membership update](docs/MEMBERSHIP-UPDATE.md) for optional Midtrans and AI news summary environment variables and the test-branch integration checks. Existing accounts remain non-expiring until admin sets their duration.

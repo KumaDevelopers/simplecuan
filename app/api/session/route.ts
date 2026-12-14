@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminConfig, allowAdminLogin, sameOrigin, adminCookie, openAdminSession, closeAdminSession } from "../../../server/admin-auth";
 import { verifyAdminPassword } from "../../../server/admin-credentials.mjs";
-import { identity, openMemberSession, closeMemberSession, memberCookie, deviceCookie, touchMemberDevice } from "../../../server/member-auth";
+import { sessionState, openMemberSession, closeMemberSession, memberCookie, deviceCookie, touchMemberDevice } from "../../../server/member-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +12,9 @@ const invalid = () => reply({ error: "Username atau kata sandi salah, atau akses
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await identity(request);
-    if (user?.role === "member") await touchMemberDevice(request).catch(() => {});
-    return reply({ user });
+    const state = await sessionState(request);
+    if (state.user?.role === "member" && !state.reason) await touchMemberDevice(request).catch(() => {});
+    return reply(state);
   } catch {
     return reply({ error: "Sesi belum dapat diperiksa." }, 503);
   }
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
   }
   try {
     if (!await allowAdminLogin(request, config, username)) return reply({ error: "Terlalu banyak percobaan. Coba lagi beberapa menit." }, 429);
-    const [member] = username === "admin" ? [] : await config.sql`SELECT password_hash FROM sc_members WHERE username=${username} AND slot IS NOT NULL`;
+    const [member] = username === "admin" ? [] : await config.sql`SELECT password_hash, (membership_expires_at IS NOT NULL AND membership_expires_at<=now()) AS expired FROM sc_members WHERE username=${username} AND slot IS NOT NULL`;
     const hash = member?.password_hash ?? config.passwordHash;
     if (!await verifyAdminPassword(password, hash)) return invalid();
     if (username !== "admin" && !member) return invalid();
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     const result = await openMemberSession(config.sql, username, hash, request);
     if (result.status === "limit") return deviceCookie(memberCookie(adminCookie(reply({ error: "Batas perangkat terlampaui. Semua perangkat telah dikeluarkan. Silakan masuk kembali." }, 409))), result.device);
     if (result.status !== "ok") return invalid();
-    return deviceCookie(memberCookie(adminCookie(reply({ user: { username, role: "member" } })), result.token), result.device);
+    return deviceCookie(memberCookie(adminCookie(reply({ user: { username, role: "member" }, reason: member?.expired ? "expired" : null })), result.token), result.device);
   } catch {
     return reply({ error: "Login sedang tidak tersedia. Periksa koneksi dan skema database." }, 503);
   }

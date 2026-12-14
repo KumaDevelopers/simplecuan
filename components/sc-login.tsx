@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
+import { reasonMessage } from "../lib/membership.mjs";
 import { Brand, ThemeToggle, siteRequest, type User } from "./sc-shared";
 
 function MarketIllustration() {
@@ -20,7 +21,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  useEffect(()=>{if(new URLSearchParams(location.search).get("session")==="ended")setMessage("Sesi berakhir. Silakan masuk kembali.");},[]);
+  useEffect(()=>{const reason=new URLSearchParams(location.search).get("session");if(reason)setMessage(reasonMessage(reason));},[]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -28,10 +29,11 @@ export default function Login() {
     setMessage("");
     const form = new FormData(event.currentTarget);
     try {
-      const { user } = await siteRequest<{ user: User }>("/api/session", Object.fromEntries(form));
+      const { user, reason } = await siteRequest<{ user: User; reason?:string }>("/api/session", Object.fromEntries(form));
       const next = new URLSearchParams(location.search).get("next");
       const chart = next && /^\/chart(?:\?[^\r\n#]*)?$/.test(next) ? next : null;
-      location.assign(user.role === "admin" ? "/admin" : (chart || "/portal/beranda"));
+      const packagePage=next && /^\/paket(?:\?plan=(quarter|year|lifetime))?$/.test(next)?next:null;
+      location.assign(user.role === "admin" ? "/admin" : reason==="expired" ? (packagePage ? packagePage+(packagePage.includes("?")?"&":"?")+"reason=expired" : "/paket?reason=expired") : (packagePage||chart||"/portal/beranda"));
     } catch (error) {
       setMessage((error as Error).message);
       setBusy(false);
@@ -57,7 +59,7 @@ export default function Login() {
             {message && <p role="alert" className="sc-error">{message}</p>}
             <button className="solid" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="sc-login-spinner" size={18}/> Memeriksa akun…</> : <>Masuk <ArrowRight size={19}/></>}</button>
           </form>
-          <div className="sc-login-member"><a href="/#member">Lihat akses member <ArrowRight size={15}/></a></div>
+          <div className="sc-login-member"><a href="/paket">Lihat paket member <ArrowRight size={15}/></a></div>
         </div>
       </div>
     </main>

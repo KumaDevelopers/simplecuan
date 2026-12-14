@@ -191,22 +191,22 @@ const benefits = [
 function MemberOffer() {
  return <div className="sc-offer">
    <div className="row sc-offer-head"><span className="sc-icon"><LockKeyhole size={22}/></span><b>SimpleCuan Member</b><span>10 orang</span></div>
-   <div className="sc-price"><small>Mulai</small><strong>Rp100 ribuan</strong></div>
+   <div className="sc-price"><small>Mulai</small><strong>Rp100.000</strong><small> / 3 bulan · Promo</small></div>
    <div className="sc-benefits">{benefits.map(({ label, detail, Icon }) => <div className="row" key={label}>
      <Icon size={20}/><div><b>{label}</b><p>{detail}</p></div><Check size={17}/>
    </div>)}</div>
-   <a className="solid" href="https://t.me/simplecuanfx" target="_blank" rel="noopener noreferrer">Hubungi SimpleCuan <ArrowUpRight size={17}/></a>
+   <a className="solid" href="/paket">Lihat paket promo <ArrowUpRight size={17}/></a>
  </div>;
 }
 
 export default function Home() {
  const [open,toggle] = useState(false);
  useEffect(() => {
-   siteRequest<{user: User | null}>("/api/session").then(data => {if(data.user) location.replace(data.user.role==="admin"?"/admin":"/portal/beranda");}).catch(() => {});
+   siteRequest<{user: User | null;reason?:string}>("/api/session").then(data => {if(data.reason==="expired")location.replace("/paket?reason=expired");else if(data.user) location.replace(data.user.role==="admin"?"/admin":"/portal/beranda");}).catch(() => {});
  }, []);
  return <div className="sc" id="home">
  <header><div className="wrap row"><Brand href="#home"/><nav className={open?"shown":""}>
-   {nav.map(([id,label]) => <a key={id} onClick={() => toggle(false)} href={"#"+id}>{label}</a>)}
+   {nav.map(([id,label]) => <a key={id} onClick={() => toggle(false)} href={id==="member"?"/paket":"#"+id}>{label}</a>)}
  </nav><div className="row sc-nav-actions"><ThemeToggle/>
    <a className="solid" href="/masuk"><UserRound size={17}/> Masuk</a>
    <button className="hamb" aria-label="Menu" aria-expanded={open} onClick={() => toggle(!open)}>{open?<X/>:<Menu/>}</button>
@@ -214,13 +214,13 @@ export default function Home() {
  <main><div className="hero"><div className="wrap split"><div className="copy">
    <h1>Trading jadi<br/>lebih <em>simpel.</em></h1>
    <p>Pantau sinyal gratis, prediksi admin, dan jadwal rilis ekonomi.</p>
-   <div className="row"><a className="solid" href="#member"><LockKeyhole size={18}/> Lihat Akses Member</a>
+   <div className="row"><a className="solid" href="/paket"><LockKeyhole size={18}/> Lihat Akses Member</a>
    <a className="outline" href="#sinyal">Sinyal gratis <ArrowRight size={17}/></a></div>
  </div><MemberOffer/></div></div>
  <div className="wrap body"><FreeSignals admin={false}/><Calendar/><Predictions user={null}/><ForexCalculator/>
  <section id="member" className="sc-join">
-   <div><h2>Akses member</h2><p>Mulai 100 ribuan untuk 10 orang.</p></div>
-   <div className="row"><a className="outline" href="/masuk">Sudah punya akun</a><a className="solid" href="https://t.me/simplecuanfx" target="_blank" rel="noopener noreferrer">Hubungi SimpleCuan <ArrowUpRight size={17}/></a></div>
+   <div><h2>Akses member</h2><p>Promo mulai Rp100.000 untuk 3 bulan.</p></div>
+   <div className="row"><a className="outline" href="/masuk">Sudah punya akun</a><a className="solid" href="/paket">Lihat paket promo <ArrowUpRight size={17}/></a></div>
  </section></div></main>
  <footer><div className="wrap row"><Brand href="#home"/><small>Yuk, pantau pasar bareng SimpleCuan!</small></div></footer></div>;
 }

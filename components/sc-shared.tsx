@@ -7,10 +7,10 @@ export const formatDate = (value: string | number) => new Date(value).toLocaleSt
   timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
 });
 
-export async function siteRequest<T>(url: string, body?: object, method = body ? "POST" : "GET"): Promise<T> {
+export async function siteRequest<T>(url: string, body?: object, method = body ? "POST" : "GET", timeout = 17000): Promise<T> {
   const response = await fetch(url, {
     method, body: body ? JSON.stringify(body) : undefined, cache: "no-store",
-    headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(17000),
+    headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(timeout),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Error(data.error || "Layanan belum tersedia.");

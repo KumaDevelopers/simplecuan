@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { logoutAnimated } from "./sc-session-watch";
 import { CloudDownload, Eye, EyeOff, LogIn, LogOut, RefreshCw } from "lucide-react";
 
 type Session = { enabled: boolean; user: "admin" | null };
@@ -168,7 +169,7 @@ export function useAdminWorkspace<T extends object>(snapshot: T, onRestore: (sna
     setSessionError("");
     try {
       await syncNow.current("save");
-      setSession(await request<Session>(sessionUrl, { method: "DELETE" }));
+      await logoutAnimated();
     } catch (error) {
       setSessionError(error instanceof Error ? error.message : "Logout gagal.");
     } finally { setSessionBusy(false); }

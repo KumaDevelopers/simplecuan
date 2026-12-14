@@ -1,4 +1,5 @@
 "use client";
+import { logoutAnimated } from "./sc-session-watch";
 import { useSiteTheme } from "./use-site-theme";
 import { supportsGoldenMarket, isGoldenCompanion, marketIndicatorConfigs } from "../lib/golden-market-access.mjs";
 import { displayFeed } from "../lib/feed-presentation";
@@ -6,7 +7,7 @@ import { displayFeed } from "../lib/feed-presentation";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { Activity, Bell, CandlestickChart, Camera, ChevronDown, CircleHelp, Code2, Crosshair, Eye, EyeOff, Trash2, FlaskConical, Globe2, GripHorizontal, Layers3, LayoutPanelLeft, List, Moon, Sun, Maximize, Minus, MoveHorizontal, MoveUpRight, Newspaper, PanelBottom, PanelRight, Plus, RectangleHorizontal, RotateCcw, Ruler, ScanLine, Search, Settings2, SlidersHorizontal, Sparkles, Star, Terminal as TerminalIcon, TrendingUp, Undo2, UserRound, Wifi, X } from "lucide-react";
+import { Activity, Bell, CandlestickChart, Camera, ChevronDown, CircleHelp, Code2, Crosshair, Eye, EyeOff, Trash2, FlaskConical, Globe2, GripHorizontal, Layers3, LayoutPanelLeft, List, LogOut, Moon, Sun, Maximize, Minus, MoveHorizontal, MoveUpRight, Newspaper, PanelBottom, PanelRight, Plus, RectangleHorizontal, RotateCcw, Ruler, ScanLine, Search, Settings2, SlidersHorizontal, Sparkles, Star, Terminal as TerminalIcon, TrendingUp, Undo2, UserRound, Wifi, X } from "lucide-react";
 import Chart from "./chart";
 import WorkspaceBackup from "./workspace-backup";
 import { AdminPanel, useAdminWorkspace } from "./admin-workspace";
@@ -663,6 +664,7 @@ export default function Terminal() {
           <div className="settings-actions admin-settings-action">
             <button className="subtle-button" onClick={() => setDialog("admin")}><UserRound size={15}/>Akun admin</button>
             {admin.session?.user && <span className="secondary">Masuk sebagai admin</span>}
+            <button className="subtle-button" onClick={()=>void logoutAnimated().catch(error=>tell((error as Error).message))}><LogOut size={15}/>Keluar akun</button>
           </div>
           <div className="settings-form">
             <label>Tema<select value={theme} onChange={event => setTheme(event.target.value)}><option value="dark">Gelap</option><option value="light">Terang</option></select></label>

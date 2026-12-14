@@ -1,0 +1,4482 @@
+[
+  {
+    "market": "BTCUSDT",
+    "from": 1796144400,
+    "asOf": 1797058586.436,
+    "mode": "technical-replay",
+    "checkpoints": [
+      1796805740.079,
+      1797058586.436
+    ],
+    "original": {
+      "totalSignals": 23,
+      "closed": 10,
+      "wins": 9,
+      "losses": 1,
+      "flat": 0,
+      "winRate": 90,
+      "netR": 11.15151443,
+      "takeProfits": 9,
+      "stopLosses": 1,
+      "cutLosses": 0,
+      "cutProfits": 0,
+      "cancelled": 13,
+      "unresolved": 0,
+      "active": 0,
+      "pending": 0,
+      "expired": 0,
+      "daily": {
+        "2026-12-02": {
+          "issued": 2,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-03": {
+          "issued": 1,
+          "closed": 2,
+          "wins": 2,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 2.69998694
+        },
+        "2026-12-04": {
+          "issued": 3,
+          "closed": 1,
+          "wins": 1,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 1.3499963
+        },
+        "2026-12-05": {
+          "issued": 2,
+          "closed": 1,
+          "wins": 1,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 1.34999823
+        },
+        "2026-12-06": {
+          "issued": 1,
+          "closed": 1,
+          "wins": 1,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 1.35156472
+        },
+        "2026-12-07": {
+          "issued": 2,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-08": {
+          "issued": 3,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-09": {
+          "issued": 1,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-10": {
+          "issued": 4,
+          "closed": 2,
+          "wins": 2,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 2.69999416
+        },
+        "2026-12-11": {
+          "issued": 4,
+          "closed": 3,
+          "wins": 2,
+          "losses": 1,
+          "flat": 0,
+          "winRate": 66.66666667,
+          "netR": 1.69997408
+        },
+        "2026-12-12": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        }
+      },
+      "signals": [
+        {
+          "id": "gm3-sim:BTCUSDT:4h:1796169600:sell:btc-flex-range",
+          "timeframe": "4h",
+          "createdAt": 1796169600,
+          "resolvedAt": 1796227200,
+          "side": "sell",
+          "entry": 60866.33,
+          "sl": 61969.14,
+          "tp": 59053.58,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 60666.33,
+            "baseSL": 61769.14,
+            "baseTP": 58853.58,
+            "shiftedTarget": 59053.58,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: range edge teruji terpisah, rejection/reclaim tertutup",
+            "TP dibatasi dinding range",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796221800:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796221800,
+          "resolvedAt": 1796254200,
+          "side": "sell",
+          "entry": 59798.94,
+          "sl": 60259.21,
+          "tp": 58859.3,
+          "status": "tp",
+          "r": 1.34999275,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 59598.94,
+            "baseSL": 60059.21,
+            "baseTP": 58659.3,
+            "shiftedTarget": 58859.3,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:1h:1796256000:sell:btc-flex-pullback",
+          "timeframe": "1h",
+          "createdAt": 1796256000,
+          "resolvedAt": 1796277600,
+          "side": "sell",
+          "entry": 59333.84,
+          "sl": 60032.07,
+          "tp": 58075.43,
+          "status": "tp",
+          "r": 1.34999419,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 59133.840000000004,
+            "baseSL": 59832.07,
+            "baseTP": 57875.43,
+            "shiftedTarget": 58075.43,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796360400:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796360400,
+          "resolvedAt": 1796367600,
+          "side": "sell",
+          "entry": 52943.31,
+          "sl": 53992.72,
+          "tp": 51288.46,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 52743.31,
+            "baseSL": 53792.72,
+            "baseTP": 51088.46,
+            "shiftedTarget": 51288.46,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.31",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796371200:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796371200,
+          "resolvedAt": 1796416200,
+          "side": "sell",
+          "entry": 51181.86,
+          "sl": 53013.34,
+          "tp": 48436.95,
+          "status": "tp",
+          "r": 1.34999823,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 50981.86,
+            "baseSL": 52813.340000000004,
+            "baseTP": 48236.950000000004,
+            "shiftedTarget": 48436.950000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796389200:sell:btc-flex-range",
+          "timeframe": "30m",
+          "createdAt": 1796389200,
+          "resolvedAt": 1796396400,
+          "side": "sell",
+          "entry": 52367.51,
+          "sl": 52939.3,
+          "tp": 51316.87,
+          "status": "tp",
+          "r": 1.3499963,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 52167.51,
+            "baseSL": 52739.3,
+            "baseTP": 51116.87,
+            "shiftedTarget": 51316.87,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: range edge teruji terpisah, rejection/reclaim tertutup",
+            "TP dibatasi dinding range",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796466600:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796466600,
+          "resolvedAt": 1796468400,
+          "side": "sell",
+          "entry": 44974.31,
+          "sl": 45800.82,
+          "tp": 43619.15,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 44774.31,
+            "baseSL": 45600.82,
+            "baseTP": 43419.15,
+            "shiftedTarget": 43619.15,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796481000:buy:crypto-v429-sweep-reclaim",
+          "timeframe": "30m",
+          "createdAt": 1796481000,
+          "resolvedAt": 1796486400,
+          "side": "buy",
+          "entry": 41890.63,
+          "sl": 40018.75,
+          "tp": 44641.69,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 42090.63,
+            "baseSL": 40218.75,
+            "baseTP": 44841.69,
+            "shiftedTarget": 44641.69,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Crypto false breakout: sweep batas range dan reclaim tertutup",
+            "SL di luar ekstrem sweep; bukan reversal tanpa konfirmasi",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 200 USD sebelum publikasi (20 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796568300:buy:crypto-v429-continuation",
+          "timeframe": "15m",
+          "createdAt": 1796568300,
+          "resolvedAt": 1796571900,
+          "side": "buy",
+          "entry": 45854.84,
+          "sl": 45284.45,
+          "tp": 46869.99,
+          "status": "tp",
+          "r": 1.35156472,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 46054.84,
+            "baseSL": 45484.45,
+            "baseTP": 47069.99,
+            "shiftedTarget": 46869.99,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Crypto tren: impuls dan koreksi 6 candle menuju area nilai, reclaim tertutup",
+            "SL di luar swing koreksi aktual; limit pada retracement",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 200 USD sebelum publikasi (20 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796619600:buy:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796619600,
+          "resolvedAt": 1796626800,
+          "side": "buy",
+          "entry": 47084.28,
+          "sl": 45642.93,
+          "tp": 49280.7,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 47284.28,
+            "baseSL": 45842.93,
+            "baseTP": 49480.700000000004,
+            "shiftedTarget": 49280.700000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796620500:buy:btc-flex-pullback",
+          "timeframe": "15m",
+          "createdAt": 1796620500,
+          "resolvedAt": 1796625900,
+          "side": "buy",
+          "entry": 47297.21,
+          "sl": 46633.81,
+          "tp": 48444.53,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 47497.21,
+            "baseSL": 46833.81,
+            "baseTP": 48644.53,
+            "shiftedTarget": 48444.53,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796700600:buy:btc-flex-range",
+          "timeframe": "15m",
+          "createdAt": 1796700600,
+          "resolvedAt": 1796706000,
+          "side": "buy",
+          "entry": 46730.4,
+          "sl": 46419.23,
+          "tp": 47399.2,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 46930.4,
+            "baseSL": 46619.23,
+            "baseTP": 47599.200000000004,
+            "shiftedTarget": 47399.200000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: range edge teruji terpisah, rejection/reclaim tertutup",
+            "TP dibatasi dinding range",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:5m:1796709000:buy:btc-flex-swing-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796709000,
+          "resolvedAt": 1796710800,
+          "side": "buy",
+          "entry": 47395.89,
+          "sl": 46924.43,
+          "tp": 48284.62,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 47595.89,
+            "baseSL": 47124.43,
+            "baseTP": 48484.62,
+            "shiftedTarget": 48284.62,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: swing koreksi lebih luas dan break struktur mikro terkonfirmasi",
+            "Entry offset berada di dalam struktur; SL tidak diperlebar demi biaya",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:1h:1796734800:sell:crypto-v429-range-rejection",
+          "timeframe": "1h",
+          "createdAt": 1796734800,
+          "resolvedAt": 1796735400,
+          "side": "sell",
+          "entry": 48209.07,
+          "sl": 48586.33,
+          "tp": 47444.25,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48009.07,
+            "baseSL": 48386.33,
+            "baseTP": 47244.25,
+            "shiftedTarget": 47444.25,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Crypto range: dua pengujian batas terpisah dan rejection",
+            "TP dibatasi sisi lawan range",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 200 USD sebelum publikasi (20 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796815800:buy:btc-flex-pullback",
+          "timeframe": "15m",
+          "createdAt": 1796815800,
+          "resolvedAt": 1796820300,
+          "side": "buy",
+          "entry": 48372.28,
+          "sl": 48013.1,
+          "tp": 49114.63,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48572.28,
+            "baseSL": 48213.1,
+            "baseTP": 49314.630000000005,
+            "shiftedTarget": 49114.630000000005,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796880600:sell:btc-flex-pullback",
+          "timeframe": "15m",
+          "createdAt": 1796880600,
+          "resolvedAt": 1796886000,
+          "side": "sell",
+          "entry": 48967.41,
+          "sl": 49274.09,
+          "tp": 48292.77,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48767.41,
+            "baseSL": 49074.090000000004,
+            "baseTP": 48092.770000000004,
+            "shiftedTarget": 48292.770000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796880600:sell:btc-flex-retest",
+          "timeframe": "30m",
+          "createdAt": 1796880600,
+          "resolvedAt": 1796893200,
+          "side": "sell",
+          "entry": 48870.52,
+          "sl": 49421.97,
+          "tp": 47865.95,
+          "status": "tp",
+          "r": 1.34999874,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48670.520000000004,
+            "baseSL": 49221.97,
+            "baseTP": 47665.950000000004,
+            "shiftedTarget": 47865.950000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: breakout close, retest terpisah dan reclaim",
+            "Tidak mengejar candle impuls pertama",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796892300:sell:btc-flex-retest",
+          "timeframe": "15m",
+          "createdAt": 1796892300,
+          "resolvedAt": 1796893200,
+          "side": "sell",
+          "entry": 48229.86,
+          "sl": 48523.37,
+          "tp": 47576.92,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48029.86,
+            "baseSL": 48323.37,
+            "baseTP": 47376.92,
+            "shiftedTarget": 47576.92,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: breakout close, retest terpisah dan reclaim",
+            "Tidak mengejar candle impuls pertama",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796911200:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796911200,
+          "resolvedAt": 1796916600,
+          "side": "sell",
+          "entry": 48510.58,
+          "sl": 48955.68,
+          "tp": 47651.5,
+          "status": "tp",
+          "r": 1.34999542,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48310.58,
+            "baseSL": 48755.68,
+            "baseTP": 47451.5,
+            "shiftedTarget": 47651.5,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:4h:1796947200:sell:btc-flex-pullback",
+          "timeframe": "4h",
+          "createdAt": 1796947200,
+          "resolvedAt": 1796947800,
+          "side": "sell",
+          "entry": 48494.63,
+          "sl": 49524.7,
+          "tp": 46845.93,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48294.63,
+            "baseSL": 49324.700000000004,
+            "baseTP": 46645.93,
+            "shiftedTarget": 46845.93,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:1h:1796976000:sell:btc-flex-pullback",
+          "timeframe": "1h",
+          "createdAt": 1796976000,
+          "resolvedAt": 1797000900,
+          "side": "sell",
+          "entry": 46733.41,
+          "sl": 47240.08,
+          "tp": 45800.67,
+          "status": "tp",
+          "r": 1.34999501,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 46533.41,
+            "baseSL": 47040.08,
+            "baseTP": 45600.67,
+            "shiftedTarget": 45800.67,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796976000:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796976000,
+          "resolvedAt": 1796983500,
+          "side": "sell",
+          "entry": 46652,
+          "sl": 47079.79,
+          "tp": 45826.18,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 46452,
+            "baseSL": 46879.79,
+            "baseTP": 45626.18,
+            "shiftedTarget": 45826.18,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:5m:1796998200:sell:btc-flex-swing-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796998200,
+          "resolvedAt": 1797000300,
+          "side": "sell",
+          "entry": 46600.84,
+          "sl": 46920,
+          "tp": 45921.95,
+          "status": "tp",
+          "r": 1.34997907,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 46400.840000000004,
+            "baseSL": 46720,
+            "baseTP": 45721.950000000004,
+            "shiftedTarget": 45921.950000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: swing koreksi lebih luas dan break struktur mikro terkonfirmasi",
+            "Entry offset berada di dalam struktur; SL tidak diperlebar demi biaya",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir."
+          ]
+        }
+      ]
+    },
+    "revised": {
+      "totalSignals": 19,
+      "closed": 9,
+      "wins": 9,
+      "losses": 0,
+      "flat": 0,
+      "winRate": 100,
+      "netR": 12.15151443,
+      "takeProfits": 9,
+      "stopLosses": 0,
+      "cutLosses": 0,
+      "cutProfits": 0,
+      "cancelled": 10,
+      "unresolved": 0,
+      "active": 0,
+      "pending": 0,
+      "expired": 0,
+      "daily": {
+        "2026-12-02": {
+          "issued": 2,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-03": {
+          "issued": 1,
+          "closed": 2,
+          "wins": 2,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 2.69998694
+        },
+        "2026-12-04": {
+          "issued": 3,
+          "closed": 1,
+          "wins": 1,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 1.3499963
+        },
+        "2026-12-05": {
+          "issued": 1,
+          "closed": 1,
+          "wins": 1,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 1.34999823
+        },
+        "2026-12-06": {
+          "issued": 1,
+          "closed": 1,
+          "wins": 1,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 1.35156472
+        },
+        "2026-12-07": {
+          "issued": 2,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-08": {
+          "issued": 2,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-09": {
+          "issued": 1,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-10": {
+          "issued": 3,
+          "closed": 2,
+          "wins": 2,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 2.69999416
+        },
+        "2026-12-11": {
+          "issued": 3,
+          "closed": 2,
+          "wins": 2,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 2.69997408
+        },
+        "2026-12-12": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        }
+      },
+      "signals": [
+        {
+          "id": "gm3-sim:BTCUSDT:4h:1796169600:sell:btc-flex-range",
+          "timeframe": "4h",
+          "createdAt": 1796169600,
+          "resolvedAt": 1796227200,
+          "side": "sell",
+          "entry": 60866.33,
+          "sl": 61969.14,
+          "tp": 59053.58,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 60666.33,
+            "baseSL": 61769.14,
+            "baseTP": 58853.58,
+            "shiftedTarget": 59053.58,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: range edge teruji terpisah, rejection/reclaim tertutup",
+            "TP dibatasi dinding range",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "4h netral (close 59696.32, EMA20 60069.88) · 1d turun (close 59696.32, EMA20 63197.21) · 1w turun (close 60013.02, EMA20 72882.62)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796221800:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796221800,
+          "resolvedAt": 1796254200,
+          "side": "sell",
+          "entry": 59798.94,
+          "sl": 60259.21,
+          "tp": 58859.3,
+          "status": "tp",
+          "r": 1.34999275,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 59598.94,
+            "baseSL": 60059.21,
+            "baseTP": 58659.3,
+            "shiftedTarget": 58859.3,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "1h turun (close 59846.77, EMA20 60031.79) · 4h netral (close 60026.04, EMA20 60059.71)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:1h:1796256000:sell:btc-flex-pullback",
+          "timeframe": "1h",
+          "createdAt": 1796256000,
+          "resolvedAt": 1796277600,
+          "side": "sell",
+          "entry": 59333.84,
+          "sl": 60032.07,
+          "tp": 58075.43,
+          "status": "tp",
+          "r": 1.34999419,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 59133.840000000004,
+            "baseSL": 59832.07,
+            "baseTP": 57875.43,
+            "shiftedTarget": 58075.43,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "1h turun (close 58934.83, EMA20 59644.70) · 4h turun (close 58934.83, EMA20 59903.07)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796360400:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796360400,
+          "resolvedAt": 1796367600,
+          "side": "sell",
+          "entry": 52943.31,
+          "sl": 53992.72,
+          "tp": 51288.46,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 52743.31,
+            "baseSL": 53792.72,
+            "baseTP": 51088.46,
+            "shiftedTarget": 51288.46,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.31",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "1h turun (close 51668.59, EMA20 53369.19) · 4h turun (close 52050.00, EMA20 56798.65)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796371200:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796371200,
+          "resolvedAt": 1796416200,
+          "side": "sell",
+          "entry": 51181.86,
+          "sl": 53013.34,
+          "tp": 48436.95,
+          "status": "tp",
+          "r": 1.34999823,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 50981.86,
+            "baseSL": 52813.340000000004,
+            "baseTP": 48236.950000000004,
+            "shiftedTarget": 48436.950000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "1h turun (close 50624.86, EMA20 52801.86) · 4h turun (close 50624.86, EMA20 56210.67)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796389200:sell:btc-flex-range",
+          "timeframe": "30m",
+          "createdAt": 1796389200,
+          "resolvedAt": 1796396400,
+          "side": "sell",
+          "entry": 52367.51,
+          "sl": 52939.3,
+          "tp": 51316.87,
+          "status": "tp",
+          "r": 1.3499963,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 52167.51,
+            "baseSL": 52739.3,
+            "baseTP": 51116.87,
+            "shiftedTarget": 51316.87,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: range edge teruji terpisah, rejection/reclaim tertutup",
+            "TP dibatasi dinding range",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "1h turun (close 51984.19, EMA20 52192.03) · 4h turun (close 51118.59, EMA20 55725.71)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796466600:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796466600,
+          "resolvedAt": 1796468400,
+          "side": "sell",
+          "entry": 44974.31,
+          "sl": 45800.82,
+          "tp": 43619.15,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 44774.31,
+            "baseSL": 45600.82,
+            "baseTP": 43419.15,
+            "shiftedTarget": 43619.15,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "1h turun (close 44347.66, EMA20 46435.95) · 4h turun (close 44838.61, EMA20 52110.85)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796568300:buy:crypto-v429-continuation",
+          "timeframe": "15m",
+          "createdAt": 1796568300,
+          "resolvedAt": 1796571900,
+          "side": "buy",
+          "entry": 45854.84,
+          "sl": 45284.45,
+          "tp": 46869.99,
+          "status": "tp",
+          "r": 1.35156472,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 46054.84,
+            "baseSL": 45484.45,
+            "baseTP": 47069.99,
+            "shiftedTarget": 46869.99,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Crypto tren: impuls dan koreksi 6 candle menuju area nilai, reclaim tertutup",
+            "SL di luar swing koreksi aktual; limit pada retracement",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 200 USD sebelum publikasi (20 pip menurut konfigurasi).",
+            "15m naik (close 46289.56, EMA20 45646.71) · 1h naik (close 46057.31, EMA20 44532.84) · 4h turun (close 44983.76, EMA20 47888.15)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796619600:buy:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796619600,
+          "resolvedAt": 1796626800,
+          "side": "buy",
+          "entry": 47084.28,
+          "sl": 45642.93,
+          "tp": 49280.7,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 47284.28,
+            "baseSL": 45842.93,
+            "baseTP": 49480.700000000004,
+            "shiftedTarget": 49280.700000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "15m naik (close 47517.21, EMA20 46944.07) · 1h naik (close 47517.21, EMA20 46220.94) · 4h turun (close 47201.60, EMA20 47499.79)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796620500:buy:btc-flex-pullback",
+          "timeframe": "15m",
+          "createdAt": 1796620500,
+          "resolvedAt": 1796625900,
+          "side": "buy",
+          "entry": 47297.21,
+          "sl": 46633.81,
+          "tp": 48444.53,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 47497.21,
+            "baseSL": 46833.81,
+            "baseTP": 48644.53,
+            "shiftedTarget": 48444.53,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "15m naik (close 47647.87, EMA20 47011.10) · 1h naik (close 47517.21, EMA20 46220.94) · 4h turun (close 47201.60, EMA20 47499.79)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:5m:1796709000:buy:btc-flex-swing-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796709000,
+          "resolvedAt": 1796710800,
+          "side": "buy",
+          "entry": 47395.89,
+          "sl": 46924.43,
+          "tp": 48284.62,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 47595.89,
+            "baseSL": 47124.43,
+            "baseTP": 48484.62,
+            "shiftedTarget": 48284.62,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: swing koreksi lebih luas dan break struktur mikro terkonfirmasi",
+            "Entry offset berada di dalam struktur; SL tidak diperlebar demi biaya",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "5m naik (close 47608.47, EMA20 47288.65) · 15m naik (close 47406.98, EMA20 47208.27) · 1h netral (close 47311.64, EMA20 47208.05) · 4h netral (close 47060.99, EMA20 47500.12)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:1h:1796734800:sell:crypto-v429-range-rejection",
+          "timeframe": "1h",
+          "createdAt": 1796734800,
+          "resolvedAt": 1796735400,
+          "side": "sell",
+          "entry": 48209.07,
+          "sl": 48586.33,
+          "tp": 47444.25,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48009.07,
+            "baseSL": 48386.33,
+            "baseTP": 47244.25,
+            "shiftedTarget": 47444.25,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Crypto range: dua pengujian batas terpisah dan rejection",
+            "TP dibatasi sisi lawan range",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 200 USD sebelum publikasi (20 pip menurut konfigurasi).",
+            "5m turun (close 47632.37, EMA20 47778.84) · 15m netral (close 47632.37, EMA20 47700.39) · 1h naik (close 47632.37, EMA20 47455.32) · 4h netral (close 47874.96, EMA20 47545.67)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796815800:buy:btc-flex-pullback",
+          "timeframe": "15m",
+          "createdAt": 1796815800,
+          "resolvedAt": 1796820300,
+          "side": "buy",
+          "entry": 48372.28,
+          "sl": 48013.1,
+          "tp": 49114.63,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48572.28,
+            "baseSL": 48213.1,
+            "baseTP": 49314.630000000005,
+            "shiftedTarget": 49114.630000000005,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "15m naik (close 48695.73, EMA20 48291.85) · 1h naik (close 48575.02, EMA20 47734.45) · 4h netral (close 48267.71, EMA20 47523.34)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796880600:sell:btc-flex-retest",
+          "timeframe": "30m",
+          "createdAt": 1796880600,
+          "resolvedAt": 1796893200,
+          "side": "sell",
+          "entry": 48870.52,
+          "sl": 49421.97,
+          "tp": 47865.95,
+          "status": "tp",
+          "r": 1.34999874,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48670.520000000004,
+            "baseSL": 49221.97,
+            "baseTP": 47665.950000000004,
+            "shiftedTarget": 47865.950000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: breakout close, retest terpisah dan reclaim",
+            "Tidak mengejar candle impuls pertama",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "15m turun (close 48647.65, EMA20 49117.56) · 1h turun (close 48816.04, EMA20 49350.86) · 4h netral (close 48896.06, EMA20 48374.45)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:15m:1796892300:sell:btc-flex-retest",
+          "timeframe": "15m",
+          "createdAt": 1796892300,
+          "resolvedAt": 1796893200,
+          "side": "sell",
+          "entry": 48229.86,
+          "sl": 48523.37,
+          "tp": 47576.92,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48029.86,
+            "baseSL": 48323.37,
+            "baseTP": 47376.92,
+            "shiftedTarget": 47576.92,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: breakout close, retest terpisah dan reclaim",
+            "Tidak mengejar candle impuls pertama",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "15m turun (close 48018.18, EMA20 48637.40) · 1h netral (close 48477.46, EMA20 49170.00) · 4h netral (close 48477.46, EMA20 48384.26)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:30m:1796911200:sell:btc-flex-pullback",
+          "timeframe": "30m",
+          "createdAt": 1796911200,
+          "resolvedAt": 1796916600,
+          "side": "sell",
+          "entry": 48510.58,
+          "sl": 48955.68,
+          "tp": 47651.5,
+          "status": "tp",
+          "r": 1.34999542,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48310.58,
+            "baseSL": 48755.68,
+            "baseTP": 47451.5,
+            "shiftedTarget": 47651.5,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "15m netral (close 48149.79, EMA20 48222.65) · 1h netral (close 48149.79, EMA20 48654.55) · 4h netral (close 48240.18, EMA20 48370.54)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:4h:1796947200:sell:btc-flex-pullback",
+          "timeframe": "4h",
+          "createdAt": 1796947200,
+          "resolvedAt": 1796947800,
+          "side": "sell",
+          "entry": 48494.63,
+          "sl": 49524.7,
+          "tp": 46845.93,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 48294.63,
+            "baseSL": 49324.700000000004,
+            "baseTP": 46645.93,
+            "shiftedTarget": 46845.93,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "4h turun (close 46920.25, EMA20 48068.86) · 1d turun (close 46920.25, EMA20 54370.15) · 1w turun (close 46428.74, EMA20 70363.20)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:1h:1796976000:sell:btc-flex-pullback",
+          "timeframe": "1h",
+          "createdAt": 1796976000,
+          "resolvedAt": 1797000900,
+          "side": "sell",
+          "entry": 46733.41,
+          "sl": 47240.08,
+          "tp": 45800.67,
+          "status": "tp",
+          "r": 1.34999501,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 46533.41,
+            "baseSL": 47040.08,
+            "baseTP": 45600.67,
+            "shiftedTarget": 45800.67,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: impuls, koreksi menuju area nilai dan reclaim tertutup",
+            "SL di luar swing koreksi; limit akhir direncanakan dengan offset",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "5m turun (close 46304.68, EMA20 46629.67) · 15m turun (close 46304.68, EMA20 46742.41) · 1h turun (close 46304.68, EMA20 47223.64) · 4h turun (close 46304.68, EMA20 47778.27)"
+          ]
+        },
+        {
+          "id": "gm3-sim:BTCUSDT:5m:1796998200:sell:btc-flex-swing-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796998200,
+          "resolvedAt": 1797000300,
+          "side": "sell",
+          "entry": 46600.84,
+          "sl": 46920,
+          "tp": 45921.95,
+          "status": "tp",
+          "r": 1.34997907,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 200,
+            "pips": 20,
+            "baseEntry": 46400.840000000004,
+            "baseSL": 46720,
+            "baseTP": 45721.950000000004,
+            "shiftedTarget": 45921.950000000004,
+            "targetAdjusted": false,
+            "plannedAfterOffset": true
+          },
+          "reasons": [
+            "BTC: swing koreksi lebih luas dan break struktur mikro terkonfirmasi",
+            "Entry offset berada di dalam struktur; SL tidak diperlebar demi biaya",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "Offset 200 USDT sudah diperhitungkan dalam entry, SL dan TP akhir.",
+            "5m turun (close 46390.15, EMA20 46669.40) · 15m turun (close 46583.18, EMA20 46751.28) · 1h turun (close 46583.18, EMA20 47010.10) · 4h turun (close 46946.51, EMA20 47699.06)"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "market": "XAUUSD",
+    "from": 1796144400,
+    "asOf": 1797037031.369,
+    "mode": "technical-replay",
+    "checkpoints": [
+      1796813499.092,
+      1796860977.561,
+      1796974553.042,
+      1797006422.243,
+      1797037031.369
+    ],
+    "original": {
+      "totalSignals": 50,
+      "closed": 19,
+      "wins": 11,
+      "losses": 8,
+      "flat": 0,
+      "winRate": 57.89473684,
+      "netR": 6.59083013,
+      "takeProfits": 9,
+      "stopLosses": 7,
+      "cutLosses": 1,
+      "cutProfits": 2,
+      "cancelled": 23,
+      "unresolved": 7,
+      "active": 1,
+      "pending": 0,
+      "expired": 0,
+      "daily": {
+        "2026-12-02": {
+          "issued": 2,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-03": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-04": {
+          "issued": 1,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-05": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-06": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-07": {
+          "issued": 1,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-08": {
+          "issued": 2,
+          "closed": 2,
+          "wins": 0,
+          "losses": 2,
+          "flat": 0,
+          "winRate": 0,
+          "netR": -2
+        },
+        "2026-12-09": {
+          "issued": 21,
+          "closed": 6,
+          "wins": 3,
+          "losses": 3,
+          "flat": 0,
+          "winRate": 50,
+          "netR": -0.01296072
+        },
+        "2026-12-10": {
+          "issued": 2,
+          "closed": 2,
+          "wins": 2,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 2.71661308
+        },
+        "2026-12-11": {
+          "issued": 21,
+          "closed": 8,
+          "wins": 5,
+          "losses": 3,
+          "flat": 0,
+          "winRate": 62.5,
+          "netR": 4.38717777
+        },
+        "2026-12-12": {
+          "issued": 0,
+          "closed": 1,
+          "wins": 1,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 1.5
+        }
+      },
+      "signals": [
+        {
+          "id": "gm3-sim:XAUUSD:1d:1796169600:sell:gold-directional-retest",
+          "timeframe": "1d",
+          "createdAt": 1796169600,
+          "resolvedAt": 1796256000,
+          "side": "sell",
+          "entry": 3637.37,
+          "sl": 3729.42,
+          "tp": 3516.68,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3634.37,
+            "baseSL": 3726.42,
+            "baseTP": 3513.68,
+            "shiftedTarget": 3516.68,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold: kelanjutan channel harga setelah pullback",
+            "Momentum lokal terkonfirmasi",
+            "Limit di atas/bawah swing teramati",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:1w:1796169600:sell:gold-swing-trigger",
+          "timeframe": "1w",
+          "createdAt": 1796169600,
+          "resolvedAt": 1796256000,
+          "side": "sell",
+          "entry": 3630.11,
+          "sl": 3959.36,
+          "tp": 3184.55,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3627.11,
+            "baseSL": 3956.36,
+            "baseTP": 3181.55,
+            "shiftedTarget": 3184.55,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Swing Gold: arah dan SL dari struktur timeframe sumber tertutup",
+            "Dua close timeframe pemicu mengonfirmasi resumption",
+            "Entry baru setelah close pemicu, bukan order historis",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:1d:1796371200:sell:gold-swing-trigger",
+          "timeframe": "1d",
+          "createdAt": 1796371200,
+          "resolvedAt": 1796601600,
+          "side": "sell",
+          "entry": 3677.13,
+          "sl": 3803.24,
+          "tp": 3516.83,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3674.13,
+            "baseSL": 3800.24,
+            "baseTP": 3513.83,
+            "shiftedTarget": 3516.83,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Swing Gold: arah dan SL dari struktur timeframe sumber tertutup",
+            "Dua close timeframe pemicu mengonfirmasi resumption",
+            "Entry baru setelah close pemicu, bukan order historis",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 0.86",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:1h:1796634000:buy:gold-snr-break-v432",
+          "timeframe": "1h",
+          "createdAt": 1796637600,
+          "resolvedAt": 1796688000,
+          "side": "sell",
+          "entry": 3776.58,
+          "sl": 3803.33,
+          "tp": 3739.73,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3783.89,
+            "baseSL": 3757.14,
+            "baseTP": 3820.74,
+            "shiftedTarget": 3817.74,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796634000,
+            "entry": 3780.89,
+            "sl": 3754.14,
+            "tp": 3817.74
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:15m:1796702400:buy:gold-flex-pullback-v461",
+          "timeframe": "15m",
+          "createdAt": 1796703300,
+          "resolvedAt": 1796714100,
+          "side": "sell",
+          "entry": 3776.81,
+          "sl": 3789.81,
+          "tp": 3757.96,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3781.31,
+            "baseSL": 3773.16,
+            "baseTP": 3792.35,
+            "shiftedTarget": 3789.35,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796702400,
+            "entry": 3778.31,
+            "sl": 3770.16,
+            "tp": 3789.35
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:30m:1796704200:sell:gold-snr-reclaim-v432",
+          "timeframe": "30m",
+          "createdAt": 1796709600,
+          "resolvedAt": 1796736600,
+          "side": "buy",
+          "entry": 3778.09,
+          "sl": 3765.1,
+          "tp": 3796.42,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3781.58,
+            "baseSL": 3794.57,
+            "baseTP": 3763.25,
+            "shiftedTarget": 3766.25,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "sell",
+            "issuedAt": 1796704200,
+            "entry": 3784.58,
+            "sl": 3797.57,
+            "tp": 3766.25
+          },
+          "reasons": [
+            "Pemicu SELL teramati. Market virtual BUY"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796777400:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796777405,
+          "resolvedAt": 1796778000,
+          "side": "buy",
+          "entry": 3766.87,
+          "sl": 3763.44,
+          "tp": 3773.16,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3769.87,
+            "baseSL": 3766.44,
+            "baseTP": 3776.16,
+            "shiftedTarget": 3773.16,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Kelanjutan leg lokal: base koreksi pendek dan reclaim dengan close",
+            "Limit di base teruji dengan SL di luar ekstrem",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796779800:sell:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796779805,
+          "resolvedAt": 1796780100,
+          "side": "sell",
+          "entry": 3762.82,
+          "sl": 3767.24,
+          "tp": 3754.89,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3759.82,
+            "baseSL": 3764.24,
+            "baseTP": 3752.11,
+            "shiftedTarget": 3755.11,
+            "targetAdjusted": true
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796780400:sell:gold-m5-micro-retest",
+          "timeframe": "5m",
+          "createdAt": 1796780405,
+          "resolvedAt": 1796781000,
+          "side": "sell",
+          "entry": 3761.79,
+          "sl": 3767.1,
+          "tp": 3748.21,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3758.79,
+            "baseSL": 3764.1,
+            "baseTP": 3745.21,
+            "shiftedTarget": 3748.21,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold M5: pivot pullback terkonfirmasi setelah leg searah",
+            "Close kembali searah dan EMA20 tidak berlawanan",
+            "Limit pada area pivot; risiko SL intraday tetap dibatasi",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796783700:sell:gold-flex-pullback-v461",
+          "timeframe": "5m",
+          "createdAt": 1796783705,
+          "resolvedAt": 1796784000,
+          "side": "sell",
+          "entry": 3752.15,
+          "sl": 3758.21,
+          "tp": 3741.97,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3749.15,
+            "baseSL": 3755.21,
+            "baseTP": 3739.89,
+            "shiftedTarget": 3742.89,
+            "targetAdjusted": true
+          },
+          "reasons": [
+            "Gold: impuls lokal dan pullback terukur",
+            "Close reclaim setelah koreksi; SL di luar pivot teramati",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796784300:sell:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796784305,
+          "resolvedAt": 1796784900,
+          "side": "sell",
+          "entry": 3742.35,
+          "sl": 3750.52,
+          "tp": 3728.94,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3739.35,
+            "baseSL": 3747.52,
+            "baseTP": 3725.94,
+            "shiftedTarget": 3728.94,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796786100:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796786105,
+          "resolvedAt": 1796787900,
+          "side": "buy",
+          "entry": 3763.66,
+          "sl": 3756.31,
+          "tp": 3775.83,
+          "status": "tp",
+          "r": 1.49936306,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3766.66,
+            "baseSL": 3759.31,
+            "baseTP": 3778.83,
+            "shiftedTarget": 3775.83,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796788800:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796788805,
+          "resolvedAt": 1796789700,
+          "side": "buy",
+          "entry": 3772.95,
+          "sl": 3768.46,
+          "tp": 3780.84,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3775.95,
+            "baseSL": 3771.46,
+            "baseTP": 3783.84,
+            "shiftedTarget": 3780.84,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Kelanjutan leg lokal: base koreksi pendek dan reclaim dengan close",
+            "Limit di base teruji dengan SL di luar ekstrem",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796789700:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796789705,
+          "resolvedAt": 1796791200,
+          "side": "buy",
+          "entry": 3778.55,
+          "sl": 3772.92,
+          "tp": 3788.15,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3781.55,
+            "baseSL": 3775.92,
+            "baseTP": 3791.15,
+            "shiftedTarget": 3788.15,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796793600:sell:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796793605,
+          "resolvedAt": 1796793900,
+          "side": "sell",
+          "entry": 3772.37,
+          "sl": 3776.66,
+          "tp": 3764.79,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3769.37,
+            "baseSL": 3773.66,
+            "baseTP": 3761.79,
+            "shiftedTarget": 3764.79,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796797200:sell:gold-local-trend-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796797205,
+          "resolvedAt": 1796798400,
+          "side": "sell",
+          "entry": 3758.52,
+          "sl": 3761.9,
+          "tp": 3752.3,
+          "status": "cut",
+          "r": 1.15463918,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3755.52,
+            "baseSL": 3758.9,
+            "baseTP": 3749.3,
+            "shiftedTarget": 3752.3,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: koreksi pendek membentuk struktur lebih tinggi/rendah sebelum close searah",
+            "Bearish Engulfing",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796798400:buy:gold-snr-flip-v432",
+          "timeframe": "5m",
+          "createdAt": 1796798405,
+          "resolvedAt": 1796799000,
+          "side": "buy",
+          "entry": 3750.1,
+          "sl": 3746.83,
+          "tp": 3756.15,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3753.1,
+            "baseSL": 3749.83,
+            "baseTP": 3759.15,
+            "shiftedTarget": 3756.15,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold SNR: resistance/support ditembus pada close dan diuji kembali",
+            "Limit di area retest, SL di luar invalidasi lokal",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796799000:sell:gold-flex-pullback-v461",
+          "timeframe": "5m",
+          "createdAt": 1796799005,
+          "resolvedAt": 1796799900,
+          "side": "sell",
+          "entry": 3756.96,
+          "sl": 3762.62,
+          "tp": 3748.24,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3753.96,
+            "baseSL": 3759.62,
+            "baseTP": 3745.24,
+            "shiftedTarget": 3748.24,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold: impuls lokal dan pullback terukur",
+            "Close reclaim setelah koreksi; SL di luar pivot teramati",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796803800:buy:gold-snd-v433",
+          "timeframe": "5m",
+          "createdAt": 1796803805,
+          "resolvedAt": 1796804820,
+          "side": "buy",
+          "entry": 3759.18,
+          "sl": 3752.93,
+          "tp": 3769.71,
+          "status": "cut",
+          "r": 0.33303704,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3762.18,
+            "baseSL": 3755.93,
+            "baseTP": 3772.71,
+            "shiftedTarget": 3769.71,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "SND: base, displacement dan retest terkonfirmasi",
+            "Bullish pin bar",
+            "Limit pada retest teramati, SL di luar struktur",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796806800:buy:gold-first-retest-v433",
+          "timeframe": "5m",
+          "createdAt": 1796806805,
+          "resolvedAt": 1796807640,
+          "side": "buy",
+          "entry": 3773.37,
+          "sl": 3766.5,
+          "tp": 3784.83,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3776.37,
+            "baseSL": 3769.5,
+            "baseTP": 3787.83,
+            "shiftedTarget": 3784.83,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Breakout close melewati struktur delapan candle",
+            "Limit retest pertama; belum dianggap fill",
+            "SL di luar base breakout",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:15m:1796807700:buy:gold-recovery-retest-v443",
+          "timeframe": "15m",
+          "createdAt": 1796808600,
+          "resolvedAt": 1796810700,
+          "side": "sell",
+          "entry": 3778.08,
+          "sl": 3788.29,
+          "tp": 3763.27,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3780.22,
+            "baseSL": 3771.12,
+            "baseTP": 3795.02,
+            "shiftedTarget": 3792.02,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796807705,
+            "entry": 3777.22,
+            "sl": 3768.12,
+            "tp": 3792.02
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796808900:buy:gold-local-trend-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796808905,
+          "resolvedAt": 1796810400,
+          "side": "buy",
+          "entry": 3777.91,
+          "sl": 3771.67,
+          "tp": 3788.42,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3780.91,
+            "baseSL": 3774.67,
+            "baseTP": 3791.42,
+            "shiftedTarget": 3788.42,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: koreksi pendek membentuk struktur lebih tinggi/rendah sebelum close searah",
+            "Bullish Engulfing",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796810400:buy:gold-m5-structure-v430",
+          "timeframe": "5m",
+          "createdAt": 1796810405,
+          "resolvedAt": 1796810640,
+          "side": "buy",
+          "entry": 3779.87,
+          "sl": 3774.51,
+          "tp": 3789.06,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3782.87,
+            "baseSL": 3777.51,
+            "baseTP": 3792.06,
+            "shiftedTarget": 3789.06,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold M5: impuls lokal, koreksi tiga candle dan close reclaim",
+            "Limit di dalam base retest terkonfirmasi; stop di luar ekstrem base",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:15m:1796813100:buy:gold-snd-v433",
+          "timeframe": "15m",
+          "createdAt": 1796814900,
+          "resolvedAt": 1796826900,
+          "side": "sell",
+          "entry": 3775.38,
+          "sl": 3786.55,
+          "tp": 3757.47,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3779.61,
+            "baseSL": 3768.44,
+            "baseTP": 3797.52,
+            "shiftedTarget": 3794.52,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796813105,
+            "entry": 3776.61,
+            "sl": 3765.44,
+            "tp": 3794.52
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796824800:sell:range-rotation",
+          "timeframe": "5m",
+          "createdAt": 1796824805,
+          "resolvedAt": 1796825400,
+          "side": "sell",
+          "entry": 3785.76,
+          "sl": 3789.75,
+          "tp": 3778.48,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3782.76,
+            "baseSL": 3786.75,
+            "baseTP": 3775.48,
+            "shiftedTarget": 3778.48,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Range lokal terukur dengan pivot berulang",
+            "Pantulan terkonfirmasi sebelum close terbaru",
+            "Limit retracement dengan SL di luar batas",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796828700:buy:gold-trend-retest",
+          "timeframe": "5m",
+          "createdAt": 1796828705,
+          "resolvedAt": 1796829000,
+          "side": "buy",
+          "entry": 3791.11,
+          "sl": 3786.56,
+          "tp": 3799.09,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3794.11,
+            "baseSL": 3789.56,
+            "baseTP": 3802.09,
+            "shiftedTarget": 3799.09,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: pullback ke area EMA dan close kembali searah leg",
+            "Close konfirmasi melewati body sebelumnya",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796833500:buy:gold-snr-flip-v432",
+          "timeframe": "5m",
+          "createdAt": 1796833505,
+          "resolvedAt": 1796835000,
+          "side": "buy",
+          "entry": 3779.72,
+          "sl": 3773.73,
+          "tp": 3789.86,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3782.72,
+            "baseSL": 3776.73,
+            "baseTP": 3792.86,
+            "shiftedTarget": 3789.86,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold SNR: resistance/support ditembus pada close dan diuji kembali",
+            "Limit di area retest, SL di luar invalidasi lokal",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:15m:1796880600:buy:gold-recovery-retest-v443",
+          "timeframe": "15m",
+          "createdAt": 1796881500,
+          "resolvedAt": 1796890500,
+          "side": "sell",
+          "entry": 3783.55,
+          "sl": 3796.55,
+          "tp": 3764.7,
+          "status": "tp",
+          "r": 1.36666667,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3797.26,
+            "baseSL": 3786.5,
+            "baseTP": 3814.55,
+            "shiftedTarget": 3811.55,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796880600,
+            "entry": 3794.26,
+            "sl": 3783.5,
+            "tp": 3811.55
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:30m:1796913000:buy:gold-swing-rotation",
+          "timeframe": "30m",
+          "createdAt": 1796914800,
+          "resolvedAt": 1796918400,
+          "side": "sell",
+          "entry": 3766.36,
+          "sl": 3784.52,
+          "tp": 3740.77,
+          "status": "tp",
+          "r": 1.34994641,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3768.7,
+            "baseSL": 3750.54,
+            "baseTP": 3794.29,
+            "shiftedTarget": 3791.29,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796913000,
+            "entry": 3765.7,
+            "sl": 3747.54,
+            "tp": 3791.29
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796947200:sell:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796947205,
+          "resolvedAt": 1796948700,
+          "side": "sell",
+          "entry": 3670.98,
+          "sl": 3677.95,
+          "tp": 3659.37,
+          "status": "tp",
+          "r": 1.50066934,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3667.98,
+            "baseSL": 3674.95,
+            "baseTP": 3656.37,
+            "shiftedTarget": 3659.37,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796958000:sell:gold-local-trend-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796958005,
+          "resolvedAt": 1796960400,
+          "side": "sell",
+          "entry": 3650.78,
+          "sl": 3655.98,
+          "tp": 3641.83,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3647.78,
+            "baseSL": 3652.98,
+            "baseTP": 3638.83,
+            "shiftedTarget": 3641.83,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: koreksi pendek membentuk struktur lebih tinggi/rendah sebelum close searah",
+            "Close konfirmasi melewati body sebelumnya",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:15m:1796958000:sell:gold-recovery-retest-v443",
+          "timeframe": "15m",
+          "createdAt": 1796958600,
+          "resolvedAt": 1796971800,
+          "side": "buy",
+          "entry": 3650.8,
+          "sl": 3637.8,
+          "tp": 3669.65,
+          "status": "tp",
+          "r": 1.36666667,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3649.92,
+            "baseSL": 3661.15,
+            "baseTP": 3631.93,
+            "shiftedTarget": 3634.93,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "sell",
+            "issuedAt": 1796958005,
+            "entry": 3652.92,
+            "sl": 3664.15,
+            "tp": 3634.93
+          },
+          "reasons": [
+            "Pemicu SELL teramati. Market virtual BUY"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796961900:sell:gold-first-retest-v433",
+          "timeframe": "5m",
+          "createdAt": 1796961905,
+          "resolvedAt": 1796964000,
+          "side": "sell",
+          "entry": 3646.02,
+          "sl": 3654.56,
+          "tp": 3632.06,
+          "status": "cut",
+          "r": -0.85840708,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3643.02,
+            "baseSL": 3651.56,
+            "baseTP": 3629.06,
+            "shiftedTarget": 3632.06,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Breakout close melewati struktur delapan candle",
+            "Limit retest pertama; belum dianggap fill",
+            "SL di luar base breakout",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796966700:sell:gold-snr-reclaim-v432",
+          "timeframe": "5m",
+          "createdAt": 1796966705,
+          "resolvedAt": 1796967300,
+          "side": "sell",
+          "entry": 3657.97,
+          "sl": 3662.21,
+          "tp": 3651.08,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3654.97,
+            "baseSL": 3659.21,
+            "baseTP": 3648.08,
+            "shiftedTarget": 3651.08,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold SNR: batas lokal diuji terpisah dan direclaim pada close",
+            "Limit di area retest, SL di luar invalidasi lokal",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796974500:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796974505,
+          "resolvedAt": 1797006422.243,
+          "side": "buy",
+          "entry": 3676.94,
+          "sl": 3671.36,
+          "tp": 3686.46,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3679.94,
+            "baseSL": 3674.36,
+            "baseTP": 3689.46,
+            "shiftedTarget": 3686.46,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796976000:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796976005,
+          "resolvedAt": 1796976300,
+          "side": "buy",
+          "entry": 3695.75,
+          "sl": 3688.78,
+          "tp": 3707.35,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3698.75,
+            "baseSL": 3691.78,
+            "baseTP": 3710.35,
+            "shiftedTarget": 3707.35,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796977500:buy:gold-trend-retest",
+          "timeframe": "5m",
+          "createdAt": 1796977505,
+          "resolvedAt": 1796979000,
+          "side": "buy",
+          "entry": 3707.72,
+          "sl": 3701.99,
+          "tp": 3717.47,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3710.72,
+            "baseSL": 3704.99,
+            "baseTP": 3720.47,
+            "shiftedTarget": 3717.47,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: pullback ke area EMA dan close kembali searah leg",
+            "Bullish Engulfing",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796979300:buy:gold-first-retest-v433",
+          "timeframe": "5m",
+          "createdAt": 1796979305,
+          "resolvedAt": 1796980500,
+          "side": "buy",
+          "entry": 3713.39,
+          "sl": 3703.98,
+          "tp": 3728.65,
+          "status": "tp",
+          "r": 1.49949546,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3716.39,
+            "baseSL": 3706.98,
+            "baseTP": 3731.65,
+            "shiftedTarget": 3728.65,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Breakout close melewati struktur delapan candle",
+            "Limit retest pertama; belum dianggap fill",
+            "SL di luar base breakout",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796982300:buy:gold-trend-retest",
+          "timeframe": "5m",
+          "createdAt": 1796982305,
+          "resolvedAt": 1796982600,
+          "side": "buy",
+          "entry": 3721.61,
+          "sl": 3715.3,
+          "tp": 3729.86,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3724.61,
+            "baseSL": 3718.3,
+            "baseTP": 3732.86,
+            "shiftedTarget": 3729.86,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: pullback ke area EMA dan close kembali searah leg",
+            "Bullish Engulfing",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:15m:1796983200:buy:gold-local-trend-pullback",
+          "timeframe": "15m",
+          "createdAt": 1796984400,
+          "resolvedAt": 1796986200,
+          "side": "sell",
+          "entry": 3720.97,
+          "sl": 3732.39,
+          "tp": 3703.23,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3728.01,
+            "baseSL": 3716.95,
+            "baseTP": 3745.75,
+            "shiftedTarget": 3742.75,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796983205,
+            "entry": 3725.01,
+            "sl": 3713.95,
+            "tp": 3742.75
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796989500:buy:trend-resume",
+          "timeframe": "5m",
+          "createdAt": 1796989505,
+          "resolvedAt": 1796990400,
+          "side": "buy",
+          "entry": 3731.28,
+          "sl": 3723.16,
+          "tp": 3743.32,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3734.28,
+            "baseSL": 3726.16,
+            "baseTP": 3746.32,
+            "shiftedTarget": 3743.32,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Tren lokal dan impuls sebelumnya terkonfirmasi",
+            "Pullback diikuti dua close searah",
+            "Limit retracement dangkal; stop di luar swing",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:1h:1796990400:buy:gold-snr-continuation-v432",
+          "timeframe": "1h",
+          "createdAt": 1796991900,
+          "resolvedAt": 1797000900,
+          "side": "sell",
+          "entry": 3728.23,
+          "sl": 3750.14,
+          "tp": 3694.22,
+          "status": "tp",
+          "r": 1.49977689,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3730.87,
+            "baseSL": 3708.96,
+            "baseTP": 3764.88,
+            "shiftedTarget": 3761.88,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796990400,
+            "entry": 3727.87,
+            "sl": 3705.96,
+            "tp": 3761.88
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796992200:sell:gold-snr-break-v432",
+          "timeframe": "5m",
+          "createdAt": 1796992205,
+          "resolvedAt": 1796993100,
+          "side": "sell",
+          "entry": 3730.39,
+          "sl": 3735.13,
+          "tp": 3723.57,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3727.39,
+            "baseSL": 3732.13,
+            "baseTP": 3720.57,
+            "shiftedTarget": 3723.57,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold SNR: close menembus resistance/support yang telah diuji terpisah",
+            "Limit untuk retest pertama setelah break; bukan fill historis",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796998200:sell:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796998205,
+          "resolvedAt": 1796998560,
+          "side": "sell",
+          "entry": 3719.82,
+          "sl": 3725.41,
+          "tp": 3710.91,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3716.82,
+            "baseSL": 3722.41,
+            "baseTP": 3707.91,
+            "shiftedTarget": 3710.91,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796999700:sell:gold-snr-flip-v432",
+          "timeframe": "5m",
+          "createdAt": 1796999705,
+          "resolvedAt": 1796999820,
+          "side": "sell",
+          "entry": 3727.78,
+          "sl": 3734.96,
+          "tp": 3716.2,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3724.78,
+            "baseSL": 3731.96,
+            "baseTP": 3713.2,
+            "shiftedTarget": 3716.2,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold SNR: resistance/support ditembus pada close dan diuji kembali",
+            "Limit di area retest, SL di luar invalidasi lokal",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1797002100:sell:gold-trend-retest",
+          "timeframe": "5m",
+          "createdAt": 1797002105,
+          "resolvedAt": 1797002520,
+          "side": "sell",
+          "entry": 3695.67,
+          "sl": 3704.43,
+          "tp": 3681.38,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3692.67,
+            "baseSL": 3701.43,
+            "baseTP": 3678.38,
+            "shiftedTarget": 3681.38,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: pullback ke area EMA dan close kembali searah leg",
+            "Bearish pin bar",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1797003600:sell:gold-m5-micro-retest",
+          "timeframe": "5m",
+          "createdAt": 1797003605,
+          "resolvedAt": 1797004500,
+          "side": "sell",
+          "entry": 3703.35,
+          "sl": 3712.28,
+          "tp": 3687.81,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3700.35,
+            "baseSL": 3709.28,
+            "baseTP": 3684.81,
+            "shiftedTarget": 3687.81,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold M5: pivot pullback terkonfirmasi setelah leg searah",
+            "Close kembali searah dan EMA20 tidak berlawanan",
+            "Limit pada area pivot; risiko SL intraday tetap dibatasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1797004500:buy:gold-fibonacci-v433",
+          "timeframe": "5m",
+          "createdAt": 1797004505,
+          "resolvedAt": 1797005580,
+          "side": "buy",
+          "entry": 3692.94,
+          "sl": 3686.21,
+          "tp": 3703.31,
+          "status": "tp",
+          "r": 1.37897649,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3695.94,
+            "baseSL": 3689.21,
+            "baseTP": 3706.31,
+            "shiftedTarget": 3703.31,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Fibonacci: koreksi swing 38.2-61.8% + rejection",
+            "Bullish Engulfing",
+            "Limit pada retest teramati, SL di luar struktur",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:4h:1797004800:sell:gold-flex-pullback-v461",
+          "timeframe": "4h",
+          "createdAt": 1797004800,
+          "resolvedAt": null,
+          "side": "sell",
+          "entry": 3715.98,
+          "sl": 3758.12,
+          "tp": 3658.02,
+          "status": "active",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3712.98,
+            "baseSL": 3755.12,
+            "baseTP": 3655.02,
+            "shiftedTarget": 3658.02,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold: impuls lokal dan pullback terukur",
+            "Close reclaim setelah koreksi; SL di luar pivot teramati",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1797007200:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1797007205,
+          "resolvedAt": 1797008400,
+          "side": "buy",
+          "entry": 3709.93,
+          "sl": 3704.25,
+          "tp": 3719.6,
+          "status": "tp",
+          "r": 1.5,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3712.93,
+            "baseSL": 3707.25,
+            "baseTP": 3722.6,
+            "shiftedTarget": 3719.6,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi)."
+          ]
+        }
+      ]
+    },
+    "revised": {
+      "totalSignals": 33,
+      "closed": 10,
+      "wins": 8,
+      "losses": 2,
+      "flat": 0,
+      "winRate": 80,
+      "netR": 6.83789123,
+      "takeProfits": 5,
+      "stopLosses": 2,
+      "cutLosses": 0,
+      "cutProfits": 3,
+      "cancelled": 17,
+      "unresolved": 5,
+      "active": 1,
+      "pending": 0,
+      "expired": 0,
+      "daily": {
+        "2026-12-02": {
+          "issued": 2,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-03": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-04": {
+          "issued": 1,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-05": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-06": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-07": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-08": {
+          "issued": 0,
+          "closed": 0,
+          "wins": 0,
+          "losses": 0,
+          "flat": 0,
+          "winRate": null,
+          "netR": 0
+        },
+        "2026-12-09": {
+          "issued": 16,
+          "closed": 4,
+          "wins": 3,
+          "losses": 1,
+          "flat": 0,
+          "winRate": 75,
+          "netR": 1.98703928
+        },
+        "2026-12-10": {
+          "issued": 2,
+          "closed": 2,
+          "wins": 2,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 1.35068715
+        },
+        "2026-12-11": {
+          "issued": 12,
+          "closed": 3,
+          "wins": 2,
+          "losses": 1,
+          "flat": 0,
+          "winRate": 66.66666667,
+          "netR": 2.0001648
+        },
+        "2026-12-12": {
+          "issued": 0,
+          "closed": 1,
+          "wins": 1,
+          "losses": 0,
+          "flat": 0,
+          "winRate": 100,
+          "netR": 1.5
+        }
+      },
+      "signals": [
+        {
+          "id": "gm3-sim:XAUUSD:1d:1796169600:sell:gold-directional-retest",
+          "timeframe": "1d",
+          "createdAt": 1796169600,
+          "resolvedAt": 1796256000,
+          "side": "sell",
+          "entry": 3637.37,
+          "sl": 3729.42,
+          "tp": 3516.68,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3634.37,
+            "baseSL": 3726.42,
+            "baseTP": 3513.68,
+            "shiftedTarget": 3516.68,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold: kelanjutan channel harga setelah pullback",
+            "Momentum lokal terkonfirmasi",
+            "Limit di atas/bawah swing teramati",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "1w turun (close 3693.89, EMA20 4094.85)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:1w:1796169600:sell:gold-swing-trigger",
+          "timeframe": "1w",
+          "createdAt": 1796169600,
+          "resolvedAt": 1796256000,
+          "side": "sell",
+          "entry": 3630.11,
+          "sl": 3959.36,
+          "tp": 3184.55,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3627.11,
+            "baseSL": 3956.36,
+            "baseTP": 3181.55,
+            "shiftedTarget": 3184.55,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Swing Gold: arah dan SL dari struktur timeframe sumber tertutup",
+            "Dua close timeframe pemicu mengonfirmasi resumption",
+            "Entry baru setelah close pemicu, bukan order historis",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "1w turun (close 3693.89, EMA20 4094.85)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:1d:1796371200:sell:gold-swing-trigger",
+          "timeframe": "1d",
+          "createdAt": 1796371200,
+          "resolvedAt": 1796601600,
+          "side": "sell",
+          "entry": 3677.13,
+          "sl": 3803.24,
+          "tp": 3516.83,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3674.13,
+            "baseSL": 3800.24,
+            "baseTP": 3513.83,
+            "shiftedTarget": 3516.83,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Swing Gold: arah dan SL dari struktur timeframe sumber tertutup",
+            "Dua close timeframe pemicu mengonfirmasi resumption",
+            "Entry baru setelah close pemicu, bukan order historis",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 0.86",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "1d netral (close 3728.46, EMA20 3717.21) · 1w turun (close 3693.89, EMA20 4094.85)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796777400:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796777405,
+          "resolvedAt": 1796778000,
+          "side": "buy",
+          "entry": 3766.87,
+          "sl": 3763.44,
+          "tp": 3773.16,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3769.87,
+            "baseSL": 3766.44,
+            "baseTP": 3776.16,
+            "shiftedTarget": 3773.16,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Kelanjutan leg lokal: base koreksi pendek dan reclaim dengan close",
+            "Limit di base teruji dengan SL di luar ekstrem",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3770.51, EMA20 3762.63) · 15m netral (close 3768.90, EMA20 3762.91) · 4h naik (close 3752.84, EMA20 3748.22)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796779800:sell:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796779805,
+          "resolvedAt": 1796780100,
+          "side": "sell",
+          "entry": 3762.82,
+          "sl": 3767.24,
+          "tp": 3754.89,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3759.82,
+            "baseSL": 3764.24,
+            "baseTP": 3752.11,
+            "shiftedTarget": 3755.11,
+            "targetAdjusted": true
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3754.91, EMA20 3759.81) · 15m turun (close 3754.91, EMA20 3761.36) · 4h naik (close 3752.84, EMA20 3748.22)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796780400:sell:gold-m5-micro-retest",
+          "timeframe": "5m",
+          "createdAt": 1796780405,
+          "resolvedAt": 1796781000,
+          "side": "sell",
+          "entry": 3761.79,
+          "sl": 3767.1,
+          "tp": 3748.21,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3758.79,
+            "baseSL": 3764.1,
+            "baseTP": 3745.21,
+            "shiftedTarget": 3748.21,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold M5: pivot pullback terkonfirmasi setelah leg searah",
+            "Close kembali searah dan EMA20 tidak berlawanan",
+            "Limit pada area pivot; risiko SL intraday tetap dibatasi",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3750.02, EMA20 3758.25) · 15m turun (close 3754.91, EMA20 3761.36) · 4h naik (close 3752.84, EMA20 3748.22)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796783700:sell:gold-flex-pullback-v461",
+          "timeframe": "5m",
+          "createdAt": 1796783705,
+          "resolvedAt": 1796784000,
+          "side": "sell",
+          "entry": 3752.15,
+          "sl": 3758.21,
+          "tp": 3741.97,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3749.15,
+            "baseSL": 3755.21,
+            "baseTP": 3739.89,
+            "shiftedTarget": 3742.89,
+            "targetAdjusted": true
+          },
+          "reasons": [
+            "Gold: impuls lokal dan pullback terukur",
+            "Close reclaim setelah koreksi; SL di luar pivot teramati",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3741.99, EMA20 3750.68) · 15m turun (close 3747.71, EMA20 3757.26) · 4h naik (close 3752.84, EMA20 3748.22)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796784300:sell:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796784305,
+          "resolvedAt": 1796784900,
+          "side": "sell",
+          "entry": 3742.35,
+          "sl": 3750.52,
+          "tp": 3728.94,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3739.35,
+            "baseSL": 3747.52,
+            "baseTP": 3725.94,
+            "shiftedTarget": 3728.94,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3738.04, EMA20 3748.71) · 15m turun (close 3738.04, EMA20 3755.43) · 4h naik (close 3752.84, EMA20 3748.22)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796786100:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796786105,
+          "resolvedAt": 1796787900,
+          "side": "buy",
+          "entry": 3763.66,
+          "sl": 3756.31,
+          "tp": 3775.83,
+          "status": "tp",
+          "r": 1.49936306,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3766.66,
+            "baseSL": 3759.31,
+            "baseTP": 3778.83,
+            "shiftedTarget": 3775.83,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3769.16, EMA20 3753.07) · 15m netral (close 3769.16, EMA20 3756.52) · 4h naik (close 3752.84, EMA20 3748.22)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796788800:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796788805,
+          "resolvedAt": 1796789700,
+          "side": "buy",
+          "entry": 3772.95,
+          "sl": 3768.46,
+          "tp": 3780.84,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3775.95,
+            "baseSL": 3771.46,
+            "baseTP": 3783.84,
+            "shiftedTarget": 3780.84,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Kelanjutan leg lokal: base koreksi pendek dan reclaim dengan close",
+            "Limit di base teruji dengan SL di luar ekstrem",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3777.10, EMA20 3764.75) · 15m naik (close 3777.10, EMA20 3760.58) · 1h netral (close 3777.10, EMA20 3766.21) · 4h naik (close 3777.10, EMA20 3750.97)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796789700:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796789705,
+          "resolvedAt": 1796791200,
+          "side": "buy",
+          "entry": 3778.55,
+          "sl": 3772.92,
+          "tp": 3788.15,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3781.55,
+            "baseSL": 3775.92,
+            "baseTP": 3791.15,
+            "shiftedTarget": 3788.15,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3782.68, EMA20 3768.89) · 15m naik (close 3782.68, EMA20 3762.68) · 1h netral (close 3777.10, EMA20 3766.21) · 4h naik (close 3777.10, EMA20 3750.97)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796797200:sell:gold-local-trend-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796797205,
+          "resolvedAt": 1796798400,
+          "side": "sell",
+          "entry": 3758.52,
+          "sl": 3761.9,
+          "tp": 3752.3,
+          "status": "cut",
+          "r": 1.15463918,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3755.52,
+            "baseSL": 3758.9,
+            "baseTP": 3749.3,
+            "shiftedTarget": 3752.3,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: koreksi pendek membentuk struktur lebih tinggi/rendah sebelum close searah",
+            "Bearish Engulfing",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3754.69, EMA20 3763.80) · 15m turun (close 3756.79, EMA20 3765.14) · 1h netral (close 3755.59, EMA20 3766.51) · 4h naik (close 3777.10, EMA20 3750.97)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796799000:sell:gold-flex-pullback-v461",
+          "timeframe": "5m",
+          "createdAt": 1796799005,
+          "resolvedAt": 1796799900,
+          "side": "sell",
+          "entry": 3756.96,
+          "sl": 3762.62,
+          "tp": 3748.24,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3753.96,
+            "baseSL": 3759.62,
+            "baseTP": 3745.24,
+            "shiftedTarget": 3748.24,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Pantulan dekat EMA20 3759.91 melewati badan candle sebelumnya. Pivot 3758.53.",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3752.83, EMA20 3759.91) · 15m turun (close 3756.03, EMA20 3763.65) · 1h netral (close 3755.59, EMA20 3766.51) · 4h naik (close 3777.10, EMA20 3750.97)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796803800:buy:gold-snd-v433",
+          "timeframe": "5m",
+          "createdAt": 1796803805,
+          "resolvedAt": 1796804820,
+          "side": "buy",
+          "entry": 3759.18,
+          "sl": 3752.93,
+          "tp": 3769.71,
+          "status": "cut",
+          "r": 0.33303704,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3762.18,
+            "baseSL": 3755.93,
+            "baseTP": 3772.71,
+            "shiftedTarget": 3769.71,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "SND: base, displacement dan retest terkonfirmasi",
+            "Bullish pin bar",
+            "Limit pada retest teramati, SL di luar struktur",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m netral (close 3763.05, EMA20 3762.61) · 15m naik (close 3769.46, EMA20 3763.25) · 1h netral (close 3769.46, EMA20 3765.70) · 4h naik (close 3769.46, EMA20 3752.73)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796806800:buy:gold-first-retest-v433",
+          "timeframe": "5m",
+          "createdAt": 1796806805,
+          "resolvedAt": 1796807640,
+          "side": "buy",
+          "entry": 3773.37,
+          "sl": 3766.5,
+          "tp": 3784.83,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3776.37,
+            "baseSL": 3769.5,
+            "baseTP": 3787.83,
+            "shiftedTarget": 3784.83,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Breakout close melewati struktur delapan candle",
+            "Limit retest pertama; belum dianggap fill",
+            "SL di luar base breakout",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3777.03, EMA20 3766.85) · 15m netral (close 3777.03, EMA20 3764.83) · 1h netral (close 3777.03, EMA20 3766.78) · 4h naik (close 3769.46, EMA20 3752.73)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796808900:buy:gold-local-trend-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796808905,
+          "resolvedAt": 1796810400,
+          "side": "buy",
+          "entry": 3777.91,
+          "sl": 3771.67,
+          "tp": 3788.42,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3780.91,
+            "baseSL": 3774.67,
+            "baseTP": 3791.42,
+            "shiftedTarget": 3788.42,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: koreksi pendek membentuk struktur lebih tinggi/rendah sebelum close searah",
+            "Bullish Engulfing",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3781.77, EMA20 3773.57) · 15m naik (close 3778.07, EMA20 3767.63) · 1h netral (close 3777.03, EMA20 3766.78) · 4h naik (close 3769.46, EMA20 3752.73)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796810400:buy:gold-m5-structure-v430",
+          "timeframe": "5m",
+          "createdAt": 1796810405,
+          "resolvedAt": 1796810640,
+          "side": "buy",
+          "entry": 3779.87,
+          "sl": 3774.51,
+          "tp": 3789.06,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3782.87,
+            "baseSL": 3777.51,
+            "baseTP": 3792.06,
+            "shiftedTarget": 3789.06,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold M5: impuls lokal, koreksi tiga candle dan close reclaim",
+            "Limit di dalam base retest terkonfirmasi; stop di luar ekstrem base",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3783.41, EMA20 3776.78) · 15m naik (close 3783.41, EMA20 3770.19) · 1h naik (close 3783.41, EMA20 3768.36) · 4h naik (close 3769.46, EMA20 3752.73)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796828700:buy:gold-trend-retest",
+          "timeframe": "5m",
+          "createdAt": 1796828705,
+          "resolvedAt": 1796829000,
+          "side": "buy",
+          "entry": 3791.11,
+          "sl": 3786.56,
+          "tp": 3799.09,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3794.11,
+            "baseSL": 3789.56,
+            "baseTP": 3802.09,
+            "shiftedTarget": 3799.09,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: pullback ke area EMA dan close kembali searah leg",
+            "Close konfirmasi melewati body sebelumnya",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3795.08, EMA20 3785.92) · 15m naik (close 3793.14, EMA20 3779.74) · 1h naik (close 3793.14, EMA20 3773.83) · 4h naik (close 3777.70, EMA20 3755.11)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796833500:buy:gold-snr-flip-v432",
+          "timeframe": "5m",
+          "createdAt": 1796833505,
+          "resolvedAt": 1796835000,
+          "side": "buy",
+          "entry": 3779.72,
+          "sl": 3773.73,
+          "tp": 3789.86,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3782.72,
+            "baseSL": 3776.73,
+            "baseTP": 3792.86,
+            "shiftedTarget": 3789.86,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold SNR: resistance/support ditembus pada close dan diuji kembali",
+            "Limit di area retest, SL di luar invalidasi lokal",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m netral (close 3785.86, EMA20 3790.35) · 15m naik (close 3787.28, EMA20 3786.13) · 1h naik (close 3799.09, EMA20 3776.24) · 4h naik (close 3799.09, EMA20 3759.30)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:15m:1796887800:buy:gold-candle-snr-v433",
+          "timeframe": "15m",
+          "createdAt": 1796888700,
+          "resolvedAt": 1796892300,
+          "side": "sell",
+          "entry": 3774.77,
+          "sl": 3787.77,
+          "tp": 3755.92,
+          "status": "cut",
+          "r": 0.00074074,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3778.37,
+            "baseSL": 3769.96,
+            "baseTP": 3789.68,
+            "shiftedTarget": 3786.68,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796887800,
+            "entry": 3775.37,
+            "sl": 3766.96,
+            "tp": 3786.68
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL",
+            "15m turun (close 3774.76, EMA20 3783.90) · 1h netral (close 3784.28, EMA20 3789.56) · 4h naik (close 3778.77, EMA20 3769.14)",
+            "Close aktivasi 3774.77 searah posisi. Level pemicu setelah offset 3775.37."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:30m:1796913000:buy:gold-swing-rotation",
+          "timeframe": "30m",
+          "createdAt": 1796914800,
+          "resolvedAt": 1796918400,
+          "side": "sell",
+          "entry": 3766.36,
+          "sl": 3784.52,
+          "tp": 3740.77,
+          "status": "tp",
+          "r": 1.34994641,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3768.7,
+            "baseSL": 3750.54,
+            "baseTP": 3794.29,
+            "shiftedTarget": 3791.29,
+            "targetAdjusted": false
+          },
+          "activationSource": {
+            "side": "buy",
+            "issuedAt": 1796913000,
+            "entry": 3765.7,
+            "sl": 3747.54,
+            "tp": 3791.29
+          },
+          "reasons": [
+            "Pemicu BUY teramati. Market virtual SELL",
+            "15m turun (close 3766.36, EMA20 3778.10) · 1h netral (close 3766.36, EMA20 3780.85) · 4h naik (close 3781.62, EMA20 3770.07)",
+            "Close aktivasi 3766.36 searah posisi. Level pemicu setelah offset 3765.7."
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796947200:sell:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796947205,
+          "resolvedAt": 1796948700,
+          "side": "sell",
+          "entry": 3670.98,
+          "sl": 3677.95,
+          "tp": 3659.37,
+          "status": "tp",
+          "r": 1.50066934,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3667.98,
+            "baseSL": 3674.95,
+            "baseTP": 3656.37,
+            "shiftedTarget": 3659.37,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3666.10, EMA20 3680.45) · 4h turun (close 3666.10, EMA20 3751.38)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796958000:sell:gold-local-trend-pullback",
+          "timeframe": "5m",
+          "createdAt": 1796958005,
+          "resolvedAt": 1796960400,
+          "side": "sell",
+          "entry": 3650.78,
+          "sl": 3655.98,
+          "tp": 3641.83,
+          "status": "sl",
+          "r": -1,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3647.78,
+            "baseSL": 3652.98,
+            "baseTP": 3638.83,
+            "shiftedTarget": 3641.83,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: koreksi pendek membentuk struktur lebih tinggi/rendah sebelum close searah",
+            "Close konfirmasi melewati body sebelumnya",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3646.61, EMA20 3654.73) · 15m turun (close 3646.61, EMA20 3669.25) · 4h turun (close 3666.10, EMA20 3751.38)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796966700:sell:gold-snr-reclaim-v432",
+          "timeframe": "5m",
+          "createdAt": 1796966705,
+          "resolvedAt": 1796967300,
+          "side": "sell",
+          "entry": 3657.97,
+          "sl": 3662.21,
+          "tp": 3651.08,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3654.97,
+            "baseSL": 3659.21,
+            "baseTP": 3648.08,
+            "shiftedTarget": 3651.08,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold SNR: batas lokal diuji terpisah dan direclaim pada close",
+            "Limit di area retest, SL di luar invalidasi lokal",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m netral (close 3651.86, EMA20 3651.58) · 15m turun (close 3654.02, EMA20 3657.75) · 1h turun (close 3652.04, EMA20 3704.75) · 4h turun (close 3646.23, EMA20 3741.37)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796979300:buy:gold-first-retest-v433",
+          "timeframe": "5m",
+          "createdAt": 1796979305,
+          "resolvedAt": 1796980500,
+          "side": "buy",
+          "entry": 3713.39,
+          "sl": 3703.98,
+          "tp": 3728.65,
+          "status": "tp",
+          "r": 1.49949546,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3716.39,
+            "baseSL": 3706.98,
+            "baseTP": 3731.65,
+            "shiftedTarget": 3728.65,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Breakout close melewati struktur delapan candle",
+            "Limit retest pertama; belum dianggap fill",
+            "SL di luar base breakout",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3717.16, EMA20 3700.51) · 15m naik (close 3709.81, EMA20 3677.81) · 1h netral (close 3700.39, EMA20 3696.89) · 4h netral (close 3700.39, EMA20 3737.47)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796982300:buy:gold-trend-retest",
+          "timeframe": "5m",
+          "createdAt": 1796982305,
+          "resolvedAt": 1796982600,
+          "side": "buy",
+          "entry": 3721.61,
+          "sl": 3715.3,
+          "tp": 3729.86,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3724.61,
+            "baseSL": 3718.3,
+            "baseTP": 3732.86,
+            "shiftedTarget": 3729.86,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: pullback ke area EMA dan close kembali searah leg",
+            "Bullish Engulfing",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3725.66, EMA20 3715.85) · 15m naik (close 3725.66, EMA20 3693.04) · 1h netral (close 3712.96, EMA20 3698.42) · 4h netral (close 3700.39, EMA20 3737.47)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796989500:buy:trend-resume",
+          "timeframe": "5m",
+          "createdAt": 1796989505,
+          "resolvedAt": 1796990400,
+          "side": "buy",
+          "entry": 3731.28,
+          "sl": 3723.16,
+          "tp": 3743.32,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3734.28,
+            "baseSL": 3726.16,
+            "baseTP": 3746.32,
+            "shiftedTarget": 3743.32,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Tren lokal dan impuls sebelumnya terkonfirmasi",
+            "Pullback diikuti dua close searah",
+            "Limit retracement dangkal; stop di luar swing",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m naik (close 3735.38, EMA20 3729.56) · 15m naik (close 3735.38, EMA20 3713.24) · 1h naik (close 3728.61, EMA20 3704.01) · 4h netral (close 3700.39, EMA20 3737.47)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796998200:sell:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1796998205,
+          "resolvedAt": 1796998560,
+          "side": "sell",
+          "entry": 3719.82,
+          "sl": 3725.41,
+          "tp": 3710.91,
+          "status": "unresolved",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3716.82,
+            "baseSL": 3722.41,
+            "baseTP": 3707.91,
+            "shiftedTarget": 3710.91,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3715.88, EMA20 3723.30) · 15m naik (close 3720.09, EMA20 3719.84) · 1h netral (close 3720.09, EMA20 3709.09) · 4h netral (close 3737.27, EMA20 3737.45)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1796999700:sell:gold-snr-flip-v432",
+          "timeframe": "5m",
+          "createdAt": 1796999705,
+          "resolvedAt": 1796999820,
+          "side": "sell",
+          "entry": 3727.78,
+          "sl": 3734.96,
+          "tp": 3716.2,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3724.78,
+            "baseSL": 3731.96,
+            "baseTP": 3713.2,
+            "shiftedTarget": 3716.2,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold SNR: resistance/support ditembus pada close dan diuji kembali",
+            "Limit di area retest, SL di luar invalidasi lokal",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m netral (close 3720.46, EMA20 3723.80) · 15m naik (close 3727.41, EMA20 3720.44) · 1h netral (close 3720.09, EMA20 3709.09) · 4h netral (close 3737.27, EMA20 3737.45)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1797002100:sell:gold-trend-retest",
+          "timeframe": "5m",
+          "createdAt": 1797002105,
+          "resolvedAt": 1797002520,
+          "side": "sell",
+          "entry": 3695.67,
+          "sl": 3704.43,
+          "tp": 3681.38,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3692.67,
+            "baseSL": 3701.43,
+            "baseTP": 3678.38,
+            "shiftedTarget": 3681.38,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Trend: pullback ke area EMA dan close kembali searah leg",
+            "Bearish pin bar",
+            "Limit di area retest, SL di luar invalidasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3690.66, EMA20 3709.63) · 15m turun (close 3690.66, EMA20 3714.44) · 1h netral (close 3688.77, EMA20 3707.16) · 4h netral (close 3737.27, EMA20 3737.45)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1797003600:sell:gold-m5-micro-retest",
+          "timeframe": "5m",
+          "createdAt": 1797003605,
+          "resolvedAt": 1797004500,
+          "side": "sell",
+          "entry": 3703.35,
+          "sl": 3712.28,
+          "tp": 3687.81,
+          "status": "cancelled",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3700.35,
+            "baseSL": 3709.28,
+            "baseTP": 3684.81,
+            "shiftedTarget": 3687.81,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold M5: pivot pullback terkonfirmasi setelah leg searah",
+            "Close kembali searah dan EMA20 tidak berlawanan",
+            "Limit pada area pivot; risiko SL intraday tetap dibatasi",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.35",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m turun (close 3699.11, EMA20 3704.64) · 15m turun (close 3697.26, EMA20 3712.80) · 1h netral (close 3688.77, EMA20 3707.16) · 4h netral (close 3737.27, EMA20 3737.45)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:4h:1797004800:sell:gold-flex-pullback-v461",
+          "timeframe": "4h",
+          "createdAt": 1797004800,
+          "resolvedAt": null,
+          "side": "sell",
+          "entry": 3715.98,
+          "sl": 3758.12,
+          "tp": 3658.02,
+          "status": "active",
+          "r": null,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3712.98,
+            "baseSL": 3755.12,
+            "baseTP": 3655.02,
+            "shiftedTarget": 3658.02,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Gold: impuls lokal dan pullback terukur",
+            "Close reclaim setelah koreksi; SL di luar pivot teramati",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT SELL digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "4h netral (close 3693.76, EMA20 3733.29) · 1d netral (close 3666.10, EMA20 3734.46) · 1w turun (close 3809.79, EMA20 4067.70)"
+          ]
+        },
+        {
+          "id": "gm3-sim:XAUUSD:5m:1797007200:buy:gold-recovery-retest-v443",
+          "timeframe": "5m",
+          "createdAt": 1797007205,
+          "resolvedAt": 1797008400,
+          "side": "buy",
+          "entry": 3709.93,
+          "sl": 3704.25,
+          "tp": 3719.6,
+          "status": "tp",
+          "r": 1.5,
+          "limitOffset": {
+            "policy": "fixed-deeper-limit-v461",
+            "priceOffset": 3,
+            "pips": 30,
+            "baseEntry": 3712.93,
+            "baseSL": 3707.25,
+            "baseTP": 3722.6,
+            "shiftedTarget": 3719.6,
+            "targetAdjusted": false
+          },
+          "reasons": [
+            "Break struktur lokal dengan close, lalu retest dan follow-through searah",
+            "Limit dekat level yang teruji, bukan mengejar impuls",
+            "Entry alternatif dipilih sebelum publikasi; RR awal 1.50",
+            "HTF terkonfirmasi",
+            "SL di luar invalidasi struktur + buffer",
+            "TP dan RR setelah biaya",
+            "LIMIT BUY digeser 3 USD sebelum publikasi (30 pip menurut konfigurasi).",
+            "5m netral (close 3714.39, EMA20 3705.84) · 15m netral (close 3711.79, EMA20 3709.43) · 1h netral (close 3693.76, EMA20 3705.88) · 4h netral (close 3693.76, EMA20 3733.29)"
+          ]
+        }
+      ]
+    }
+  }
+]

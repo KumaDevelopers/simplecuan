@@ -6,7 +6,7 @@ export default async function Chart({ searchParams }: { searchParams: Promise<Re
   if (!await pageIdentity()) {
     const params = await searchParams;
     const query = new URLSearchParams();
-    for (const key of ["symbol", "tf", "signals", "library", "add", "editor"]) {
+    for (const key of ["symbol", "tf", "signals", "library", "add", "editor", "edit"]) {
       if (typeof params[key] === "string") query.set(key, params[key]);
     }
     const target = query.size ? "/chart?" + query.toString() : "/chart";

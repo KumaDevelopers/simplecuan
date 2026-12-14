@@ -2,6 +2,7 @@
 
 import {memo,useCallback,useEffect,useLayoutEffect,useMemo,useState,useSyncExternalStore} from "react";
 import {defaultForexTargetProfile} from "../lib/golden-engine.mjs";
+import {supportsGoldenMarket} from "../lib/golden-market-access.mjs";
 import {byId} from "../lib/instruments.mjs";
 import {initialGoldenCosts,validateCosts} from "../lib/golden-display.mjs";
 import type {ForexTargetProfile,GoldenCosts} from "../lib/golden-types";
@@ -49,7 +50,7 @@ const GoldenWorker=memo(function GoldenWorker({symbol,frame,provider,feedStore,s
  useEffect(()=>{if(feed.source==="Binance Spot"||feed.source==="OKX Spot")setObservedSource(feed.source);},[feed.source]);
  const source=crypto?(provider==="okx"?"OKX Spot":provider==="binance"?"Binance Spot":observedSource):"biquote MT5";
  const reference=feed.bars.at(-1)?.close;
- const supported=["Crypto","Forex","Metals"].includes(market.category);
+ const supported=supportsGoldenMarket(symbol);
  useEffect(()=>{
   if(enabled&&supported&&!validateCosts(costs)&&typeof reference==="number"&&reference>0)onInitialCosts(symbol,initialGoldenCosts(market,reference));
  },[enabled,supported,costs,reference,symbol,market,onInitialCosts]);
@@ -62,5 +63,5 @@ export function GoldenTabWorkers({tabs,provider,feedStore,store,enabled,costs,pr
  tabs:MarketTab[];provider:string;feedStore:MarketFeedStore;store:Store;enabled:boolean;costs:Record<string,GoldenCosts>;profiles:Record<string,ForexTargetProfile>;onInitialCosts:(id:string,costs:GoldenCosts)=>void;
 }){
  if(!enabled)return null;
- return tabs.map(tab=><GoldenWorker key={tab.symbol+":"+provider} {...tab} provider={provider} feedStore={feedStore} store={store} enabled={enabled} costs={validateCosts(costs[tab.symbol])?costs[tab.symbol]:null} profile={profiles[tab.symbol] ?? defaultForexTargetProfile(tab.symbol)} onInitialCosts={onInitialCosts}/>);
+ return tabs.filter(tab=>supportsGoldenMarket(tab.symbol)).map(tab=><GoldenWorker key={tab.symbol+":"+provider} {...tab} provider={provider} feedStore={feedStore} store={store} enabled={enabled} costs={validateCosts(costs[tab.symbol])?costs[tab.symbol]:null} profile={profiles[tab.symbol] ?? defaultForexTargetProfile(tab.symbol)} onInitialCosts={onInitialCosts}/>);
 }

@@ -1,11 +1,16 @@
 "use client"
 import { isBiquote } from "../lib/feed-presentation";
 import {useEffect,useState} from "react"
-import {ArrowUpRight, ArrowRight, Menu,X, CalendarDays, Sparkles, CandlestickChart, Radio, Newspaper, Activity, Maximize2, ChevronDown, ChevronLeft,ChevronRight, TrendingUp,ChartNoAxesCombined, LockKeyhole, Check, UserRound} from "lucide-react"
+import {ArrowUpRight, ArrowRight, Menu,X, CalendarDays, Sparkles, CandlestickChart, Radio, Newspaper, Activity, Maximize2, ChevronDown, ChevronLeft,ChevronRight,  LockKeyhole, Check, UserRound} from "lucide-react"
 import { Brand, ThemeToggle, SignalContent, PredictionContent, PredictionCounts, siteRequest, type User, type Signal, type PredictionFeed } from "../components/sc-shared"
 import ForexCalculator from "../components/sc-forex-calculator"
+import dynamic from "next/dynamic";
 import PortalShell, {portalSections} from "./sc-portal-shell";
 import { wibDay, wibWeekStart } from "../lib/wib-calendar.mjs"
+
+const MarketNews=dynamic(()=>import("./sc-market-news"));
+const GoldenPage=dynamic(()=>import("./sc-golden-page"));
+const IndicatorPage=dynamic(()=>import("./sc-indicator-page"));
 
 const nav=[["sinyal","Sinyal"],["kalender","Kalender"],["prediksi","Prediksi News"],["kalkulator","Kalkulator"],["member","Member"]]
 const coins=["BTC","ETH","SOL","BNB","XRP"]
@@ -177,30 +182,10 @@ function FreeSignals({ admin }: { admin: boolean }) {
    : <p className="empty panel">{failed ? "Sinyal gratis belum tersedia." : items ? "Belum ada sinyal dari admin." : "Memuat sinyal…"}</p>}
  </section>;
 }
-type NewsSource = { name: string; topic: string; url: string; articles: { title: string; url: string }[] };
-function News() {
- const [sources,set] = useState<NewsSource[] | null>(null);
- const [selected,select] = useState("");
- const [failed,setFailed] = useState(false);
- useEffect(() => { siteRequest<NewsSource[]>("/api/kabar").then(set).catch(() => setFailed(true)); }, []);
- return <section id="berita"><h2><Newspaper/>Berita pasar</h2>
-   <div className="row filters">
-   {[{name:"Semua sumber"}, ...sources || []].map(({name},i) => <button key={name} aria-pressed={selected===(i?name:"")} onClick={() => select(i?name:"")}>{name}</button>)}
-   </div>
-   {sources ? <div className="cards">{sources.filter(s => !selected || s.name===selected).map(source =>
-     <article className="panel" key={source.name}>
-       <a className="row" href={source.url} target="_blank" rel="noopener noreferrer"><strong>{source.name}</strong><ArrowUpRight size={17}/></a>
-       <small>{source.topic}</small>
-       {source.articles.map(item => <a className="headline" href={item.url} key={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>)}
-       {!source.articles.length && <small className="sc-source-fallback">Baca di situs sumber</small>}
-     </article>
-   )}</div> : <p className="empty panel">{failed ? "Berita belum dapat dimuat." : "Memuat berita…"}</p>}
- </section>;
-}
 const benefits = [
- { label: "Azusa Golden", detail: "Sinyal otomatis Forex, Gold dan Kripto", Icon: Sparkles },
+ { label: "Azusa Golden", detail: "Sinyal otomatis Gold dan Bitcoin", Icon: Sparkles },
  { label: "Chart & indikator", detail: "Pasang indikator atau buat sendiri", Icon: CandlestickChart },
- { label: "Berita & prediksi", detail: "5 sumber Indonesia dan analisis member", Icon: Newspaper },
+ { label: "Berita & prediksi", detail: "Berita pasar dan analisis member", Icon: Newspaper },
 ];
 
 function MemberOffer() {
@@ -212,21 +197,6 @@ function MemberOffer() {
    </div>)}</div>
    <a className="solid" href="https://t.me/simplecuanfx" target="_blank" rel="noopener noreferrer">Hubungi SimpleCuan <ArrowUpRight size={17}/></a>
  </div>;
-}
-
-function GoldenTools({section}:{section?:"golden"|"indikator"} = {}) {
- return <>
- {section!=="indikator" && <section id="golden"><div className="row heading"><h2><Sparkles/>Azusa Golden</h2><a className="outline" href="/chart?signals">Semua sinyal <ArrowUpRight size={16}/></a></div>
- <div className="cards">{[["XAUUSD","Emas / Dolar AS"],["BTCUSDT","Bitcoin / Tether"],["EURUSD","Euro / Dolar AS"]].map(([pair,label],i) =>
-   <a key={pair} href={"/chart?signals&symbol="+pair+"&tf=15m"}><div className="row">{i===1?<Coin i={0}/>:<span className={"coin c"+i}>{i===0?"Au":"€"}</span>}
-   <div><h3>{pair}</h3><p>{label}</p></div><ArrowUpRight/></div><div className="action">Lihat sinyal <ArrowRight size={15}/></div></a>
- )}</div></section>}
- {section!=="golden" && <section id="indikator"><div className="row heading"><h2><Activity/>Indikator</h2><a className="outline" href="/chart?library">Pustaka <ArrowUpRight size={16}/></a></div>
- <div className="cards four">{[["ema","EMA","Tren harga"],["rsi","RSI","Momentum"],["bb","Bollinger Bands","Volatilitas"],["macd","MACD","Perubahan tren"]].map(([id,name,label],i) =>
-   <a key={id} href={"/chart?add="+id}>{[<TrendingUp key="1"/>,<Activity key="2"/>,<ChartNoAxesCombined key="3"/>,<CandlestickChart key="4"/>][i]}
-   <h3>{name}</h3><p>{label}</p><div className="action">Pasang di chart <ArrowRight size={15}/></div></a>
- )}</div><a className="sc-create-indicator" href="/chart?editor">Buat indikator <ArrowUpRight size={16}/></a></section>}
- </>;
 }
 
 export default function Home() {
@@ -266,8 +236,9 @@ export function MemberPortal({user,section}:{user:User;section:string}) {
   {section==='sinyal'&&<FreeSignals admin={user.role==='admin'}/>}
   {section==='kalender'&&<Calendar/>}
   {section==='prediksi'&&<Predictions user={user}/>}
-  {(section==='golden'||section==='indikator')&&<GoldenTools section={section}/>}
-  {section==='berita'&&<News/>}
+  {section==='golden'&&<GoldenPage/>}
+  {section==='indikator'&&<IndicatorPage/>}
+  {section==='berita'&&<MarketNews/>}
   {section==='kalkulator'&&<ForexCalculator/>}
  </PortalShell>;
 }

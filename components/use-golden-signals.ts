@@ -12,6 +12,7 @@ import { GOLDEN_VERSION, readGoldenLedger, validateCosts } from "../lib/golden-d
 import { byId, frames as durations } from "../lib/instruments.mjs";
 import type { Market } from "../lib/types";
 import type { FundamentalSnapshot, GoldenCosts, GoldenReplayCheckpoint, GoldenReport, GoldenState, ForexTargetProfile } from "../lib/golden-types";
+import { supportsGoldenMarket } from "../lib/golden-market-access.mjs";
 import { fetchHistory } from "./use-market";
 
 // One ledger per instrument + feed. The chart timeframe is intentionally absent.
@@ -78,7 +79,7 @@ function canAdvanceReplay(state: GoldenState, at: number) {
 export function useGoldenSignals(market: Market, provider: string, source: string, enabled: boolean, costs: GoldenCosts | null, forexTargetProfile: ForexTargetProfile = defaultForexTargetProfile(market)) {
   const selectedProvider = market.category === "Crypto" ? source === "OKX Spot" || provider === "okx" ? "okx" : "binance" : "auto";
   const expectedSource = market.category === "Crypto" ? selectedProvider === "okx" ? "OKX Spot" : "Binance Spot" : "biquote MT5";
-  const supported = market.category === "Crypto" || market.category === "Metals" || market.category === "Forex";
+  const supported = supportsGoldenMarket(market.id);
   const key = market.id + ":" + expectedSource;
   const [state, setState] = useState<GoldenState>(() => empty(key, market, expectedSource));
   const [refreshIndex, setRefreshIndex] = useState(0);
@@ -396,5 +397,5 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
 
 export function emptyGoldenView(market: Market, source: string, enabled: boolean, forexTargetProfile: ForexTargetProfile = defaultForexTargetProfile(market)): ReturnType<typeof useGoldenSignals> {
   const base=empty(market.id+":"+source,market,source);
-  return {...base,enabled,supported:["Crypto","Forex","Metals"].includes(market.category),context:buildMacroContext(null,Date.now()/1000,market),refresh:()=>{},restoreHistory:(_raw:unknown)=>{throw new Error("Ledger belum siap.");},forexTargetProfile};
+  return {...base,enabled,supported:supportsGoldenMarket(market.id),context:buildMacroContext(null,Date.now()/1000,market),refresh:()=>{},restoreHistory:(_raw:unknown)=>{throw new Error("Ledger belum siap.");},forexTargetProfile};
 }

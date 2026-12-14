@@ -71,13 +71,13 @@ class Main {
 const extensions: Record<string, string> = { pine: "pine", javascript: "js", typescript: "ts", c: "c", java: "java" };
 const extensionsToLanguage = Object.fromEntries(Object.entries(extensions).map(([key, value]) => [value, key]));
 
-export function IndicatorLibrary({ configs, scripts, onAdd, onEdit }: { configs: Indicator[]; scripts: Script[]; onAdd: (kind: string) => void; onEdit: (script: Script) => void }) {
+export function IndicatorLibrary({ configs, scripts, onAdd, onEdit, includeGold = true }: { configs: Indicator[]; scripts: Script[]; onAdd: (kind: string) => void; onEdit: (script: Script) => void; includeGold?: boolean }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("Semua");
   const found = catalog.filter(item => (category === "Semua" || category === item.category)
     && (item.name + " " + item.short).toLowerCase().includes(search.toLowerCase().trim()));
   const activeCount = configs.filter(config => config.visible).length;
-  const custom = [GOLD, ...scripts].filter(script => script.name.toLowerCase().includes(search.toLowerCase().trim()));
+  const custom = [...(includeGold ? [GOLD] : []), ...scripts].filter(script => script.name.toLowerCase().includes(search.toLowerCase().trim()));
   return <div className="indicator-library">
     <div className="search-field"><Search size={17}/><input aria-label="Cari indikator" placeholder="Cari SMA, Bollinger Bands, Stochastic…" value={search} onChange={event => setSearch(event.target.value)}/></div>
     <div className="category-filters">{["Semua", "Tren", "Momentum", "Volatilitas", "Volume", "Script"].map(item => <button key={item} className={category === item ? "selected" : ""} onClick={() => setCategory(item)}>{item}</button>)}<span className="limit-pill">{configs.filter(config => config.visible).length}/{MAX_ACTIVE} aktif</span></div>

@@ -1,0 +1,10 @@
+export type NewsSource = {name:string;domain:string;topic:string;url:string;query?:string;rss?:string[];filter?:boolean;english?:boolean};
+export type NewsArticle = {title:string;url:string;source:string;category:string;publishedAt:string|null};
+export const newsSources: NewsSource[];
+export function classifyNews(title:string,fallback?:string):string;
+export function relevantNews(title:string):boolean;
+export function newsSearchUrl(source:NewsSource):string;
+export function safeNewsLink(value:string,source:NewsSource,allowGoogle?:boolean):string|null;
+export function normalizeHeadline(value:unknown):string;
+export function articleDate(value:string,now?:number):string|null;
+export function mergeNews(items:NewsArticle[],limit?:number):NewsArticle[];

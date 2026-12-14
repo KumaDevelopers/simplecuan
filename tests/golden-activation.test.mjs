@@ -2,16 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { activateScriptConfig, normalizeGoldenConfigs } from '../lib/indicator-activation.mjs';
+import { marketIndicatorConfigs } from '../lib/golden-market-access.mjs';
 const scripts = [{ id: 'gold', language: 'pine', source: '// GOLDEN_MOMENT_V3' }];
 const config = (uid, kind = 'gold', visible = true, frame = '') => ({ uid, kind, visible, frame });
-test('Golden automatic mode does not remove manually registered Pine from chart/manager', () => {
+test('Verified markets preserve manually registered Pine; unsupported pairs hide Golden without deleting scripts', () => {
   const original = [config('ema', 'ema'), config('g1')];
   assert.equal(normalizeGoldenConfigs(original, scripts), original);
   const terminal = readFileSync(new URL('../components/terminal.tsx', import.meta.url), 'utf8');
   assert.match(terminal, /normalizeGoldenConfigs\(savedIndicators, scripts\)/);
   assert.doesNotMatch(terminal, /savedIndicators\.filter/);
-  assert.match(terminal, /useIndicators\(indicators, scripts/);
-  assert.match(terminal, /<IndicatorManager[^>]+configs=\{indicators\}/);
+  assert.equal(marketIndicatorConfigs("XAUUSD",original,scripts),original);
+  assert.equal(marketIndicatorConfigs("BTCUSDT",original,scripts),original);
+  assert.deepEqual(marketIndicatorConfigs("EURUSD",original,scripts),[original[0]]);
+  assert.equal(original.length,2);
+  assert.match(terminal, /useIndicators\(marketIndicators, scripts/);
+  assert.match(terminal, /<IndicatorManager[^>]+configs=\{marketIndicators\}/);
 });
 test('recover duplicate registrations from v3.2 while preserving another timeframe and unrelated indicators', () => {
   const original = [config('ema', 'ema'), config('g1', 'gold', false), config('g2'), config('g3', 'gold', true, '4h')];

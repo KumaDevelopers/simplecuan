@@ -673,3 +673,10 @@ label input, label select, label textarea { width: 100%; }
 [data-sc-theme="dark"] .sc .signal-result, .terminal.theme-dark .signal-result { color: #d3dbd6; background: #303c37; }
 [data-sc-theme="dark"] .sc .signal-result[data-outcome="profit"], .terminal.theme-dark .signal-result[data-outcome="profit"] { color: #a9f2c5; background: #153e2a; }
 [data-sc-theme="dark"] .sc .signal-result[data-outcome="loss"], .terminal.theme-dark .signal-result[data-outcome="loss"] { color: #ffb7b9; background: #4b2226; }
+/* Keep the chart usable on narrow screens without relying on button positions. */
+@media(max-width:760px){
+ .terminal .topbar .top-actions .top-action[aria-label="Alerts"],.terminal .topbar .top-actions .top-action[aria-label="Tambah indikator"],.terminal .topbar .top-actions .top-action:not([aria-label]){display:none}
+ .terminal .topbar .top-actions .golden-top-action{display:inline-flex!important;width:38px;height:38px;align-items:center;justify-content:center}
+ .terminal .topbar .top-actions .icon-btn{width:38px;height:38px}.terminal .topbar .top-actions .icon-btn:last-child{display:none}
+ .terminal .global-search{height:38px}.terminal .market-tab-select{min-height:35px}.terminal .mobile-nav button{min-height:44px}.terminal .chart-toolbar{overflow-x:auto;scrollbar-width:none}.terminal .chart-actions{flex:none}.terminal .chart-caption{pointer-events:none}.terminal .chart-caption button,.terminal .chart-caption a{pointer-events:auto}
+}

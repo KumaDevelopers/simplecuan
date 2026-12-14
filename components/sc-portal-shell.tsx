@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { LayoutDashboard, Radio, CalendarDays, ChartNoAxesCombined, Calculator, Sparkles, Newspaper, Activity, Users, CandlestickChart, LogOut, Menu, X, ChevronRight, ArrowLeftRight } from 'lucide-react';
 import { Brand, ThemeToggle, siteRequest, type User } from './sc-shared';
 export const portalSections = [
@@ -21,6 +21,8 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
  const [open,setOpen]=useState(false);
  const [error,setError]=useState('');
  const links=admin?adminSections:portalSections;
+ useEffect(()=>{if(!open)return;const escape=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape)},[open]);
+ const quickLinks=admin?adminSections:portalSections.filter(l=>['beranda','golden','berita'].includes(l.id));
  const label=links.find(l=>l.id===section)?.label||'Beranda';
  const href=(id:string)=>admin?'/admin?tab='+id:'/portal/'+id;
  async function logout(){try{await siteRequest('/api/session',undefined,'DELETE');location.assign('/');}catch(e){setError((e as Error).message);}}
@@ -30,7 +32,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
    <div className="sc-portal-brand"><Brand href={admin?'/admin':'/portal/beranda'}/><button className="sc-portal-close" aria-label="Tutup menu" onClick={()=>setOpen(false)}><X size={20}/></button></div>
    <small className="sc-portal-nav-label">{admin?'ADMINISTRASI':'WORKSPACE'}</small>
    <nav aria-label={admin?'Menu admin':'Menu member'} className="sc-portal-nav">
-    {links.map(({id,label,Icon})=><a href={href(id)} key={id} aria-current={section===id?'page':undefined}><Icon size={18}/><span>{label}</span>{section===id&&<ChevronRight size={15} className="sc-portal-chevron"/>}</a>)}
+    {links.map(({id,label,Icon})=><a href={href(id)} key={id} aria-current={section===id?'page':undefined} onClick={()=>setOpen(false)}><Icon size={18}/><span>{label}</span>{section===id&&<ChevronRight size={15} className="sc-portal-chevron"/>}</a>)}
     <a href="/chart"><CandlestickChart size={18}/><span>Buka chart</span></a>
    </nav>
    <div className="sc-portal-bottom">
@@ -41,6 +43,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
   </aside>
   <div className="sc-portal-main"><header className="sc-portal-top"><div className="sc-portal-top-inner"><button className="sc-portal-menu" aria-label="Buka menu" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Menu size={22}/></button><div className="sc-portal-breadcrumb"><small>{admin?'Panel admin':'Portal member'}</small><strong>{label}</strong></div><div className="sc-portal-top-actions"><ThemeToggle/><a href="/chart" className="sc-portal-chart"><CandlestickChart size={18}/><span>Chart</span></a></div></div></header>
    <main className="sc-portal-content">{error&&<p className="sc-error" role="alert">{error}</p>}{children}</main>
+   <nav className="sc-mobile-bottom" aria-label="Navigasi cepat">{quickLinks.map(({id,label,Icon})=><a key={id} href={href(id)} aria-current={section===id?"page":undefined}><Icon size={20}/><span>{admin?(id==='signals'?'Sinyal':id==='prediksi'?'Prediksi':'Akun'):(id==='golden'?'Golden':id==='berita'?'Berita':label)}</span></a>)}<button aria-expanded={open} aria-label="Menu lainnya" onClick={()=>setOpen(v=>!v)}><Menu size={20}/><span>Menu</span></button></nav>
   </div>
  </div>;
 }

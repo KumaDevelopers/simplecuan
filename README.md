@@ -59,3 +59,7 @@ Latest existing deployments must apply `db/membership.sql` before pushing the ne
 
 ### News and promo display refinement
 See [docs/NEWS-PROMO-REFINEMENT.md](docs/NEWS-PROMO-REFINEMENT.md) for article extraction, optional AI summaries, theme-aware scrollbars and exact savings. No additional SQL migration is required after membership migration.
+
+## News archive (7 days)
+
+Apply `db/news-archive.sql` before deploying the 7-day news archive. See [NEWS-ARCHIVE-7-DAYS](docs/NEWS-ARCHIVE-7-DAYS.md).

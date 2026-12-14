@@ -1,8 +1,8 @@
 "use client"
 import { isBiquote } from "../lib/feed-presentation";
 import {useEffect,useState} from "react"
-import {ArrowUpRight, ArrowRight, Menu,X, CalendarDays, Sparkles, CandlestickChart, Radio, Newspaper, Activity, Maximize2, ChevronDown, ChevronLeft,ChevronRight,  LockKeyhole, Check, UserRound} from "lucide-react"
-import { Brand, ThemeToggle, SignalContent, PredictionContent, PredictionCounts, siteRequest, type User, type Signal, type PredictionFeed } from "../components/sc-shared"
+import {ArrowUpRight, ArrowRight, CalendarDays, Sparkles, CandlestickChart, Radio, Newspaper, Activity, Maximize2, ChevronDown, ChevronLeft,ChevronRight,  LockKeyhole, Check} from "lucide-react"
+import { Brand, SignalContent, PredictionContent, PredictionCounts, siteRequest, type User, type Signal, type PredictionFeed } from "../components/sc-shared"
 import ForexCalculator from "../components/sc-forex-calculator"
 import dynamic from "next/dynamic";
 import PortalShell, {portalSections} from "./sc-portal-shell";
@@ -12,7 +12,7 @@ const MarketNews=dynamic(()=>import("./sc-market-news"));
 const GoldenPage=dynamic(()=>import("./sc-golden-page"));
 const IndicatorPage=dynamic(()=>import("./sc-indicator-page"));
 
-const nav=[["sinyal","Sinyal"],["kalender","Kalender"],["prediksi","Prediksi News"],["kalkulator","Kalkulator"],["member","Member"]]
+import PublicHeader from "./sc-public-header";
 const coins=["BTC","ETH","SOL","BNB","XRP"]
 const names=["Bitcoin","Ethereum","Solana","BNB","XRP"]
 const colors=["#f7981a","#657bea","#15161a","#ebb51a","#202a35"]
@@ -200,17 +200,11 @@ function MemberOffer() {
 }
 
 export default function Home() {
- const [open,toggle] = useState(false);
  useEffect(() => {
    siteRequest<{user: User | null;reason?:string}>("/api/session").then(data => {if(data.reason==="expired")location.replace("/paket?reason=expired");else if(data.user) location.replace(data.user.role==="admin"?"/admin":"/portal/beranda");}).catch(() => {});
  }, []);
  return <div className="sc" id="home">
- <header><div className="wrap row"><Brand href="#home"/><nav className={open?"shown":""}>
-   {nav.map(([id,label]) => <a key={id} onClick={() => toggle(false)} href={id==="member"?"/paket":"#"+id}>{label}</a>)}
- </nav><div className="row sc-nav-actions"><ThemeToggle/>
-   <a className="solid" href="/masuk"><UserRound size={17}/> Masuk</a>
-   <button className="hamb" aria-label="Menu" aria-expanded={open} onClick={() => toggle(!open)}>{open?<X/>:<Menu/>}</button>
- </div></div></header>
+ <PublicHeader/> 
  <main><div className="hero"><div className="wrap split"><div className="copy">
    <h1>Trading jadi<br/>lebih <em>simpel.</em></h1>
    <p>Pantau sinyal gratis, prediksi admin, dan jadwal rilis ekonomi.</p>

@@ -586,3 +586,16 @@ html:has(.sc) .sc .ticks,html:has(.sc) .sc .sc-chip-row{scrollbar-width:none}
 .sc-news-dialog-body{flex:1 1 auto;overflow-x:hidden}
 @media(min-width:901px) and (max-height:800px){.sc-portal .sc-portal-sidebar{padding-top:12px;gap:5px}.sc-portal .sc-portal-brand{margin-bottom:7px}.sc-portal .sc-portal-nav{gap:1px}.sc-portal .sc-portal-nav a{min-height:35px;padding-block:6px}.sc-portal .sc-portal-bottom{gap:3px}.sc-portal .sc-portal-account{padding-block:5px}}
 @media(max-width:600px){.sc-news-context{padding-top:13px;margin-top:13px}.sc-news-context p,.sc-news-context li{font-size:13px}.sc .sc-news-context h3{font-size:15px}.sc .sc-package-nav{flex:none}}
+
+/* Shared public navigation and high-contrast promotion badges. */
+.sc .sc-public-header .wrap{max-width:none;width:min(1180px,90%);gap:16px;flex-wrap:nowrap}
+.sc .sc-public-header .sc-logo,.sc .sc-public-header .sc-nav-actions{flex:none;white-space:nowrap}
+.sc .sc-public-header nav a{white-space:nowrap}
+.sc .sc-public-header nav a[aria-current=page]{color:var(--g)}
+.sc .sc-public-header .hamb{flex:none}
+.sc .sc-promo-tag,.sc .sc-plan-discount{background:#e3f1e8;color:#205e42;border-color:#a8c9b6}
+html[data-sc-theme=dark] .sc .sc-promo-tag,html[data-sc-theme=dark] .sc .sc-plan-discount{background:#244737;color:#d4f5e1;border-color:#466c55}
+.sc .sc-package-intro h1{overflow-wrap:anywhere;text-wrap:balance;line-height:1.15}
+.sc .sc-package-intro p{overflow-wrap:anywhere}
+@media(max-width:1100px){.sc .sc-public-header .hamb{display:block}.sc .sc-public-header nav{display:none}.sc .sc-public-header nav.shown{display:grid;position:absolute;inset:100% 0 auto;padding:16px 5%;gap:14px;background:#fff;box-shadow:0 12px 24px #16342116}.sc .sc-public-header .sc-nav-actions{margin-left:auto}html[data-sc-theme=dark] .sc .sc-public-header nav.shown{background:#15221d}}
+@media(max-width:400px){.sc .sc-public-header .wrap{width:94%;gap:5px}.sc .sc-public-header .sc-logo{font-size:19px;gap:5px}.sc .sc-public-header .sc-logo img{width:20px}.sc .sc-public-header .sc-nav-actions{gap:5px}.sc .sc-public-header .solid{padding:8px 10px}.sc .sc-public-header .hamb svg{width:20px;height:20px}.sc .sc-package-intro h1{font-size:clamp(27px,9vw,36px)}}

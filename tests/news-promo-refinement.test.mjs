@@ -11,9 +11,9 @@ test('discount is derived from actual amounts, not a fixed rounded value',()=>{
  assert.equal(discountPercent({price:20,original:100}),80);
  const ui=read('components/sc-membership.tsx');assert.match(ui,/discountLabel\(plan\)/);assert.match(ui,/rupiah\(plan.saved\)/);assert.doesNotMatch(ui,/±67%/);
 });
-test('pricing header has only brand, theme and login/logout',()=>{
- const header=read('components/sc-membership.tsx').split('</header>')[0];
- assert.doesNotMatch(header,/sc-back|ArrowLeft/);assert.match(header,/<Brand/);assert.match(header,/<ThemeToggle/);
+test('pricing and landing pages reuse the public header without a separate Beranda button',()=>{
+ const page=read('components/sc-membership.tsx'),header=read('components/sc-public-header.tsx');
+ assert.match(page,/<PublicHeader page="packages"/);assert.match(read('components/sc-home.tsx'),/<PublicHeader\/>/);assert.doesNotMatch(header,/sc-back|ArrowLeft|>Beranda</);assert.match(header,/<Brand/);assert.match(header,/<ThemeToggle/);
 });
 test('physical gold context explains retail/spot distinction without inventing quote',()=>{
  const context=newsContext('Harga emas Antam di Pegadaian','Emas');
@@ -34,7 +34,7 @@ test('short evidence snippets are grounded, deduplicated and bounded',()=>{
 });
 test('article pipeline handles public containers and paywalls, and separates context from article facts',()=>{
  const extraction=read('server/news-preview.ts'),route=read('app/api/kabar/detail/route.ts'),summary=read('server/news-summary.ts'),ui=read('components/sc-market-news.tsx');
- assert.match(extraction,/\.read__content/);assert.match(extraction,/isAccessibleForFree===false/);assert.match(extraction,/if\(paywalled\|\|/);assert.match(route,/publicArticleParagraphs\(html\)/);assert.match(route,/articlePriceFacts\(paragraphs\)/);assert.match(route,/generatedSummary\(current,title,source.name,context\)/);assert.match(summary,/160–250 words/);assert.match(summary,/sc-news-v2/);assert.match(ui,/Konteks dan penjelasan/);assert.match(ui,/bukan informasi tambahan yang diklaim berasal dari artikel/);
+ assert.match(extraction,/\.read__content/);assert.match(extraction,/isAccessibleForFree===false/);assert.match(extraction,/if\(paywalled\|\|/);assert.match(route,/publicArticleParagraphs\(html\)/);assert.match(route,/articlePriceFacts\(paragraphs\)/);assert.match(route,/generatedSummary\(current,title,source.name,context\)/);assert.match(summary,/160–250 words/);assert.match(summary,/sc-news-v2/);assert.match(ui,/Konteks umum dan penjelasan/);assert.doesNotMatch(ui,/bukan informasi tambahan yang diklaim berasal dari artikel/);
 });
 test('portal has distinct scrollbar colors in both themes and keeps internal scrolling',()=>{
  const css=read('app/portal.css');assert.match(css,/data-sc-theme="light"\]:has\(\.sc\)\{--sc-scroll-thumb:#b4c8bc/);assert.match(css,/data-sc-theme="dark"\]:has\(\.sc\)\{--sc-scroll-thumb:#587364/);assert.match(css,/\.sc-portal-sidebar\{overflow-x:hidden/);assert.match(css,/\.sc-news-dialog-body\{overflow-y:auto/);

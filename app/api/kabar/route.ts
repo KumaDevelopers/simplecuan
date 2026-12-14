@@ -1,9 +1,12 @@
 import { load } from "cheerio";
 import type { NextRequest } from "next/server";
-import { memberDenied } from "../../../server/member-auth";
-import { privateJson } from "../../../server/editorial";
+import { database,memberDenied } from "../../../server/member-auth";
+import { privateJson,fail } from "../../../server/editorial";
 import { readNewsBody, publisherPreview } from "../../../server/news-preview";
 import { newsSources, newsSearchUrl, safeNewsLink, classifyNews, relevantNews, normalizeHeadline, articleDate, mergeNews, mapLimited, type NewsSource, type NewsArticle } from "../../../lib/market-news.mjs";
+
+import { isRecentNews,NEWS_SOURCE_LIMIT,newsQuery } from "../../../lib/news-retention.mjs";
+import { archiveFeed,refreshNewsArchive } from "../../../server/news-archive";
 
 export const runtime = "nodejs";
 export const maxDuration = 40;
@@ -16,20 +19,20 @@ async function readFeed(url:string,source:NewsSource,google=false):Promise<NewsA
     if(!xml)return [];
     const $=load(xml,{xml:true});
     const articles:NewsArticle[]=[];
-    $("item, entry").slice(0,50).each((_,node)=>{
+    $("item, entry").slice(0,NEWS_SOURCE_LIMIT).each((_,node)=>{
       const entry=$(node);
       let title=normalizeHeadline(load(entry.children("title").first().text()).text());
       if(google){const publisherUrl=entry.children("source").attr("url");if(!publisherUrl||!safeNewsLink(publisherUrl,source))return;const publisher=normalizeHeadline(entry.children("source").text());if(publisher&&title.endsWith(" - "+publisher))title=title.slice(0,-publisher.length-3).trim();}
       const raw=entry.children("link[rel='alternate']").attr("href")||entry.children("link").first().attr("href")||entry.children("link").first().text();
       const link=safeNewsLink(raw.trim(),source,google);
       if(!link||title.length<15||(source.filter&&!relevantNews(title)))return;
-      const publishedAt=articleDate(entry.children("pubDate, published, updated, dc\\:date").first().text());
-      if(publishedAt&&Date.parse(publishedAt)<Date.now()-30*86400000)return;
+      const publishedAt=articleDate(entry.children("pubDate, published, dc\\:date").first().text());
+      if(!isRecentNews({publishedAt}))return;
       const rawPreview=google?'':entry.children('description, summary').first().text();
       const summary=publisherPreview(rawPreview,title);
       articles.push({title:title.slice(0,240),url:link,source:source.name,category:classifyNews(title,source.topic),publishedAt,summary});
     });
-    return mergeNews(articles,12);
+    return mergeNews(articles,NEWS_SOURCE_LIMIT);
   }catch{return [];}
 }
 const listingPaths:Record<string,RegExp>={
@@ -56,20 +59,23 @@ async function readListing(source:NewsSource):Promise<NewsArticle[]>{
  $("article a[href], main a[href], a[href]:has(h2,h3,h4)").each((_,node)=>{const a=$(node);let url:URL;try{url=new URL(a.attr("href")??"",source.url)}catch{return}if(!pattern.test(url.pathname))return;const link=safeNewsLink(url.href,source);const title=normalizeHeadline(a.find("h2,h3,h4,[class*='title']").first().text()||a.attr("title")||a.text());if(!link||title.length<20||(source.filter&&!relevantNews(title)))return;items.push({title:title.slice(0,240),url:link,source:source.name,category:classifyNews(title,source.topic),publishedAt:null});});return mergeNews(items,8);
  }catch{return [];}
 }
-async function collect(source:NewsSource){
-  const primary=mergeNews((await Promise.all((source.rss??[]).map(url=>readFeed(url,source)))).flat(),12);
-  const fallback=primary.length>=4?[]:await Promise.all([readFeed(newsSearchUrl(source),source,true),readListing(source)]);
-  const direct=[...primary,...(fallback[1]??[])];
-  const google=fallback[0]??[];
-  // Prefer publisher URLs over Google wrappers for matching titles, but keep the indexed date.
-  const withDates=direct.map(a=>({...a,publishedAt:a.publishedAt??google.find(g=>g.title.toLowerCase()===a.title.toLowerCase())?.publishedAt??null}));
-  const matched=new Set(direct.map(a=>a.title.toLowerCase()));
-  const articles=mergeNews([...withDates,...google.filter(a=>!matched.has(a.title.toLowerCase()))],12);
-  return {name:source.name,url:source.url,count:articles.length,articles};
+async function collect(source:NewsSource):Promise<NewsArticle[]> {
+  const [primaryFeeds,google]=await Promise.all([
+    Promise.all((source.rss??[]).map(url=>readFeed(url,source))),
+    readFeed(newsSearchUrl(source),source,true)
+  ]);
+  const primary=mergeNews(primaryFeeds.flat(),NEWS_SOURCE_LIMIT);
+  const listing=primary.length>=4?[]:await readListing(source);
+  const direct=[...primary,...listing];
+  const withDates=direct.map(a=>({...a,publishedAt:a.publishedAt??google.find(g=>g.title.toLowerCase()===a.title.toLowerCase())?.publishedAt??null})).filter(a=>isRecentNews(a));
+  const matched=new Set(withDates.map(a=>a.title.toLowerCase()));
+  return mergeNews([...withDates,...google.filter(a=>!matched.has(a.title.toLowerCase()))],NEWS_SOURCE_LIMIT);
 }
 export async function GET(request:NextRequest){
   const denied=await memberDenied(request);if(denied)return denied;
-  const results=await mapLimited(newsSources,12,collect);
-  const articles=mergeNews(results.flatMap(s=>s.articles),newsSources.length*12);
-  return privateJson({articles,sources:results.map(({name,url})=>({name,url,count:articles.filter(a=>a.source===name).length})),updatedAt:new Date().toISOString()});
+  const sql=database();if(!sql)return fail('Koneksi arsip berita belum tersedia.');
+  try{
+    await refreshNewsArchive(sql,async()=> (await mapLimited(newsSources,12,collect)).flat());
+    return privateJson(await archiveFeed(sql,newsQuery(request.nextUrl.searchParams,newsSources)));
+  }catch(error){console.error('Market news archive unavailable',error instanceof Error?error.name:'Unknown error');return fail('Arsip berita belum tersedia. Periksa migrasi database atau coba lagi.');}
 }

@@ -1,0 +1,11 @@
+import type {NewsArticle,NewsSource} from './market-news.mjs';
+export const NEWS_RETENTION_DAYS:number;
+export const NEWS_RETENTION_MS:number;
+export const NEWS_ARCHIVE_LIMIT:number;
+export const NEWS_SOURCE_LIMIT:number;
+export const NEWS_PAGE_SIZE:number;
+export const NEWS_CATEGORIES:string[];
+export function isRecentNews(article:Pick<NewsArticle,'publishedAt'>,now?:number):boolean;
+export function headlineKey(article:NewsArticle & {publishedAt:string}):string;
+export type NewsQuery={page:number;source:string;category:string;query:string};
+export function newsQuery(params:Pick<URLSearchParams,'get'>,sources:readonly NewsSource[]):NewsQuery;

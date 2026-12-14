@@ -1,5 +1,4 @@
 import type {NextRequest} from 'next/server';
-import {randomUUID} from 'node:crypto';
 import {database,sessionState} from '../../../server/member-auth';
 import {sameOrigin} from '../../../server/admin-auth';
 import {adminAccess,fail,privateJson,readInput} from '../../../server/editorial';
@@ -47,13 +46,7 @@ export async function POST(request:NextRequest){
    if(data.action==='check')return privateJson({status:order.provider==='manual'?order.status:await reconcileOrder(order)});
    return fail('Aksi tidak tersedia.',400);
   }
-  if(data.action!=='create')return fail('Aksi tidak valid.',400);
-  const plan=getPlan(data.plan);if(!plan)return fail('Pilih paket yang valid.',400);
-  if(state.expiresAt===null)return fail('Akun Anda saat ini tidak memiliki batas masa aktif. Tidak perlu membeli perpanjangan.',409);
-  const provider=paymentConfig()?.provider||'manual',id='sc-'+randomUUID();
-  const rows=await sql`INSERT INTO sc_renewal_orders(id,username,plan,amount,provider) SELECT ${id},${username},${plan.id},${plan.price},${provider} FROM sc_members WHERE username=${username} AND slot IS NOT NULL AND membership_expires_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sc_renewal_orders WHERE username=${username} AND status='review' AND paid_at IS NULL) ON CONFLICT DO NOTHING RETURNING *`;
-  if(!rows.length)return fail('Masih ada pesanan terbuka atau akun tidak dapat diperpanjang. Periksa riwayat pesanan.',409);
-  const order=rows[0] as Order;
-  return privateJson({order,url:provider==='manual'?null:await startCheckout(order)});
+  if(data.action==='create'&&getPlan(data.plan))return fail('Gunakan halaman pembayaran DOKU /checkout untuk pesanan baru.',409);
+  return fail('Aksi tidak valid.',400);
  }catch(error){return fail(error instanceof Error && /^(Halaman pembayaran|Pembayaran online|Status pembayaran|Rincian pembayaran|Tautan pembayaran)/.test(error.message)?error.message:'Permintaan paket belum dapat diproses. Periksa riwayat pesanan.');}
 }

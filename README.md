@@ -63,3 +63,7 @@ See [docs/NEWS-PROMO-REFINEMENT.md](docs/NEWS-PROMO-REFINEMENT.md) for article e
 ## News archive (7 days)
 
 Apply `db/news-archive.sql` before deploying the 7-day news archive. See [NEWS-ARCHIVE-7-DAYS](docs/NEWS-ARCHIVE-7-DAYS.md).
+
+## Pembelian member dengan DOKU
+
+Update terbaru menyediakan pendaftaran setelah pembayaran DOKU terverifikasi, perpanjangan akun, dan animasi logo saat logout. Ikuti [panduan DOKU dan aktivasi member](docs/DOKU-CHECKOUT-UPDATE.md), termasuk migrasi `db/doku-checkout.sql`, verifikasi `db/doku-verify.sql`, dan pengaturan Vercel. Simpan Secret Key hanya di Environment Variables server. Uji sandbox dengan database terpisah sebelum produksi.

@@ -11,7 +11,7 @@ import { PredictionContent, PredictionCounts, biasLabels, SignalContent, siteReq
 const tabs = [{ id: "signals", label: "Sinyal gratis", icon: Radio }, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }] as const;
 type Tab = typeof tabs[number]["id"];
 type Device = {id:string;label:string;location:string;first_seen_at:string;last_login_at:string|null;last_seen_at:string;active:boolean};
-type Member = { membership_plan:string; membership_expires_at:string|null; expired:boolean; username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
+type Member = {customer_name?:string|null;customer_email?:string|null;customer_phone?:string|null; membership_plan:string; membership_expires_at:string|null; expired:boolean; username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
 type NewsEvent = {id:string;title:string;scheduledAt:number};
 const deviceTime=(value:string)=>new Date(value).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB';
 
@@ -186,7 +186,7 @@ function Editor({ tab }: { tab: Tab }) {
         </article>;
       })}
       {members.map(member => <article className="sc-member-card" key={member.username}><div className="sc-member-row">
-        <div><b>{member.username}</b><p>{member.slot ? "Slot " + member.slot : "Akses dicabut"}</p></div>
+        <div><b>{member.username}</b><p>{member.slot ? "Slot " + member.slot : "Akses dicabut"}</p>{member.customer_name&&<small>{member.customer_name} · {member.customer_email} · {member.customer_phone}</small>}</div>
         {member.slot ? <div className="row">
           <button className="outline" disabled={busy} onClick={() => { chooseReset(member.username); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Ganti sandi</button>
           <button className="outline" disabled={busy} onClick={() => { if (confirm("Cabut akses " + member.username + "?")) void mutate({ username: member.username, action: "revoke" }); }}>Cabut</button>

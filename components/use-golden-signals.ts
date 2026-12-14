@@ -13,6 +13,8 @@ import { byId, frames as durations } from "../lib/instruments.mjs";
 import type { Market } from "../lib/types";
 import type { FundamentalSnapshot, GoldenCosts, GoldenReplayCheckpoint, GoldenReport, GoldenState, ForexTargetProfile } from "../lib/golden-types";
 import { supportsGoldenMarket } from "../lib/golden-market-access.mjs";
+import { goldHistoryDepth, sessionReplay } from "../lib/golden-session-replay.mjs";
+import type { Bar } from "../lib/types";
 import { fetchHistory } from "./use-market";
 
 // One ledger per instrument + feed. The chart timeframe is intentionally absent.
@@ -123,6 +125,8 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
     let nextNewsAt = 0;
     let nextDollarAt = 0;
     let replayDirty = true;
+    const extended: Record<string,Bar[]> = {};
+    let retryHistoryAt=0;
     const publish = () => { if (!signal.aborted) setState({ ...current, frames: { ...current.frames } }); };
     publish();
 
@@ -133,12 +137,42 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
       publish();
       const now = Date.now() / 1000;
       const scanFrames = market.id === "XAUUSD" ? [...GOLDEN_FRAMES,"1m"] : GOLDEN_FRAMES;
-      const dueFrames = scanFrames.filter((frame: string) => !current.frames[frame] || current.frames[frame].nextCheckAt <= now);
+      const needHistory=market.id==="XAUUSD" && now>=retryHistoryAt &&
+        (!current.replayCheckpoint || current.replayCheckpoint.costKey!==JSON.stringify(currentCosts.current) ||
+         now-current.replayCheckpoint.asOf>=10800);
+      if(needHistory)retryHistoryAt=now+120;
+      const dueFrames = scanFrames.filter((frame: string) => (needHistory && !!goldHistoryDepth[frame]) || !current.frames[frame] || current.frames[frame].nextCheckAt <= now);
       const tasks: Promise<void>[] = dueFrames.map(async (frame: string) => {
         try {
-          const history = await fetchHistory(market, frame, selectedProvider, undefined, signal, candleLimit(market));
+          const normal=candleLimit(market);
+          const depth=needHistory ? (goldHistoryDepth[frame]??normal) : normal;
+          const history = await fetchHistory(market, frame, selectedProvider, undefined, signal, depth).catch(error=>{
+            if(depth===normal||signal.aborted)throw error;
+            return fetchHistory(market,frame,selectedProvider,undefined,signal,normal);
+          });
           if (signal.aborted) return;
           if (history.stale || history.source !== expectedSource || history.observation) throw new Error("Feed timeframe tidak segar atau sumber tidak cocok.");
+          if(market.id==="XAUUSD" && goldHistoryDepth[frame]){
+            const merged=new Map((extended[frame]??[]).map(b=>[b.time,b]));
+            for(const b of history.bars)merged.set(b.time,b);
+            // Some feeds silently return fewer rows than requested.
+            // Page backwards without replacing newer candles or LIVE data.
+            if(needHistory && frame==="5m" && history.bars.length){
+              const start=Math.floor(now/86400)*86400;
+              for(let page=0;page<2;page++){
+                const known=[...merged.values()];
+                if(known.filter(b=>b.closed && (b.end??b.time+300)<=start).length>=55)break;
+                const before=Math.min(...known.map(b=>b.time));
+                const past=await fetchHistory(market,frame,selectedProvider,before,signal,normal).catch(()=>null);
+                if(signal.aborted)return;
+                if(!past||past.source!==expectedSource||past.stale||past.observation)break;
+                const older=past.bars.filter(b=>b.closed&&b.time<before);
+                if(!older.length)break;
+                for(const b of older)merged.set(b.time,b);
+              }
+            }
+            extended[frame]=[...merged.values()].sort((a,b)=>a.time-b.time).slice(-goldHistoryDepth[frame]);
+          }
           const bars = history.bars.slice(-candleLimit(market));
           const last = bars.at(-1);
           if (!last) throw new Error("Candle belum tersedia.");
@@ -253,14 +287,25 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           } catch { current.replayStorageError = "Riwayat SIM tersimpan tidak dapat dibaca."; }
           const canAdvance = gold && canAdvanceReplay(current, replayAt);
           const replayAsOf = checkpoint && !canAdvance ? checkpoint.asOf : replayAt;
-          const replay = evaluateGoldenSignals({
+          const replayInput:Parameters<typeof evaluateGoldenSignals>[0]={
             market, frames, asOf: replayAsOf, costs: activeCosts, mode: "technical-replay",
             previousSignals: checkpoint?.signals,
             options: { forexTargetProfile: profileSignature, newsSchedule: current.newsSchedule, replayFrom: checkpoint?.asOf, goldFlexibleRoutes: true, btcFlexibleRoutes: true, limitEntryOffsetPolicy: true, goldM5ReverseOnActivation: false, expand: true, trendGuard: true, goldM15ReverseOnActivation: true, goldM30ReverseOnActivation: true, goldH1ReverseOnActivation: true, nonGoldProtection: true, goldAdaptiveDirection: true, wibSessionPolicy: true },
             frameAvailability: Object.fromEntries(scanFrames.map(frame => [frame, {
               available: Boolean(frames[frame].length), reason: current.frames[frame]?.error ?? null,
             }])),
-          });
+          };
+          // Replay the missing session prefix separately from the live feed.
+          // A saved checkpoint always takes precedence over a cold replay.
+          const restore=canAdvance && (!checkpoint || replayAsOf-checkpoint.asOf>=10800);
+          const sessionFrames={...frames,...extended};
+          const rebuilt=restore?sessionReplay({...replayInput,frames:sessionFrames}):null;
+          const replay=rebuilt?.report??evaluateGoldenSignals(replayInput);
+          const start=Math.floor(replayAsOf/86400)*86400;
+          const warmupOk=!!checkpoint||sessionFrames["5m"]?.filter(b=>b.closed && (b.end??b.time+300)<=start).length>=55;
+          if(gold && rebuilt){
+            current.replaySession={steps:rebuilt.steps,partial:!warmupOk,asOf:replayAsOf};
+          }
           if (gold && canAdvance && !current.reviewRequired) {
             const at = replay.evaluatedAt;
             const resolved = reconcileGoldBooks({ live: result.signals, replay: replay.signals, feeds: current.frames, at, ready: true });
@@ -276,7 +321,7 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           }
           current.replayReport = replay;
           current.replayCheckpoint = checkpoint;
-          if (canAdvance) {
+          if (canAdvance && warmupOk) {
             const stored: GoldenReplayCheckpoint = {
               startedAt: checkpoint?.startedAt ?? replay.evaluatedAt,
               asOf: replay.evaluatedAt,

@@ -68,5 +68,6 @@ export type GoldenState = {
   frames: Record<string, GoldenFrameState>; observations: FundamentalSnapshot[]; dollarObservations: DollarTrend[];
   error: string; storageError: string; updatedAt: number; signals: GoldenSignal[];
   ledgerStartedAt: number; costKey: string; reviewRequired?: boolean; recoveryRaw?: string;
+  replaySession?: {steps:number[]; partial:boolean; asOf:number};
   replayCheckpoint?: GoldenReplayCheckpoint; replayStorageError?: string;
 };

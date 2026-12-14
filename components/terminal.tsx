@@ -589,7 +589,7 @@ export default function Terminal() {
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,
                     metrics: report.metrics, daily: report.daily, signals: report.signals,
                     replay: replayReport ? { version: replayReport.version, mode: "technical-replay", asOf: replayReport.evaluatedAt,
-                      checkpointStartedAt: golden.replayCheckpoint?.startedAt ?? null,
+                      sessionRecovery: golden.replaySession, checkpointStartedAt: golden.replayCheckpoint?.startedAt ?? null,
                       metrics: replayReport.metrics, daily: replayReport.daily, signals: replayReport.signals, diagnostics: replayReport.diagnostics,
                       rejections: replayReport.rejections, coverage: replayReport.coverage, assumptions: replayReport.assumptions } : null,
                     note: "signals dan metrics adalah ledger LIVE semua versi penerbitan; replay adalah simulasi teknikal terpisah. Skor konfluensi bukan probabilitas win. Target 70–80% belum terverifikasi."

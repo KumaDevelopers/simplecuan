@@ -48,23 +48,16 @@ const observationAt = <T extends { observedAt: number }>(items: T[], at: number)
   [...items].reverse().find(item => item.observedAt <= at);
 
 function savedReplay(state: GoldenState, costKey: string, asOf: number): GoldenReplayCheckpoint | undefined {
-  const supportedVersions = [ENGINE_VERSION, "4.6.3", "4.6.2", "4.6.1", "4.6", "4.54.0", "4.53.1", "4.53.0", "4.52.0", "4.51.0", "4.50.0", "4.49.1", "4.49.0", "4.48.0", "4.47.0", "4.46.0", "4.45.0", "4.44.0", "4.43.0", "4.42.0", "4.41.0", "4.40.1", "4.40.0"];
-  let latest: GoldenReplayCheckpoint | undefined;
-  for (const version of supportedVersions) {
-    let raw;
-    try { raw = JSON.parse(localStorage.getItem("azusa:" + version + ":sim:" + state.key) || "null"); }
-    catch { continue; }
-    if (!raw || (raw.version !== version && raw.version !== GOLDEN_VERSION)) continue;
-    const ledger = readGoldenLedger({...raw, version: GOLDEN_VERSION}, {market:state.market.id, source:state.source});
-    if (ledger && raw.costKey === costKey && Number.isFinite(raw.asOf) && raw.asOf <= asOf &&
-        Number.isFinite(raw.startedAt) && raw.startedAt <= raw.asOf &&
-        ledger.signals.every(signal => signal.mode === "technical-replay" && supportedVersions.includes(signal.version ?? "") &&
-          signal.market === state.market.id && typeof signal.lastEvaluatedAt === "number" && Number.isFinite(signal.lastEvaluatedAt) &&
-          signal.createdAt <= raw.asOf && signal.lastEvaluatedAt <= raw.asOf) && (!latest || raw.asOf > latest.asOf)) {
-      latest = raw;
-    }
-  }
-  return latest;
+  // Keep earlier SIM keys intact for audit. Never seed a new engine with
+  // a different version's outcomes. The LIVE ledger uses its own key.
+  const raw=JSON.parse(localStorage.getItem(replayKey(state.key)) || "null");
+  if(!raw || (raw.version!==ENGINE_VERSION && raw.version!==GOLDEN_VERSION))return undefined;
+  const ledger=readGoldenLedger({...raw,version:GOLDEN_VERSION},{market:state.market.id,source:state.source});
+  if(!ledger || raw.costKey!==costKey || !Number.isFinite(raw.asOf) || raw.asOf>asOf ||
+     !Number.isFinite(raw.startedAt) || raw.startedAt>raw.asOf)return undefined;
+  return ledger.signals.every(s=>s.mode==="technical-replay" && s.version===ENGINE_VERSION &&
+    s.market===state.market.id && typeof s.lastEvaluatedAt==="number" && Number.isFinite(s.lastEvaluatedAt) &&
+    s.createdAt<=raw.asOf && s.lastEvaluatedAt<=raw.asOf) ? raw : undefined;
 }
 
 function canAdvanceReplay(state: GoldenState, at: number) {

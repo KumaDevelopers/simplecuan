@@ -56,13 +56,24 @@ test('purchase clock starts on verified payment, permanent access has no countdo
  const Remaining=compile('components/sc-remaining.tsx').default;
  assert.match(renderToStaticMarkup(createElement(Remaining,{expires:null})),/Selamanya/);
 });
-test('signup request includes guidance but never puts a secret into WhatsApp',()=>{
+test('manual signup requires valid username and matching passwords before WhatsApp',()=>{
  const Qris=compile('components/sc-qris.tsx').default;
- const order={id:'SC'+'a'.repeat(26),customer:'Test',amount:100000,plan:'quarter',kind:'signup',status:'pending',password:'PRIVATE_PASS',recovery:'PRIVATE_TOKEN'};
- const html=renderToStaticMarkup(createElement(Qris,{order}));
- assert.match(html,/Request username/);
- assert.match(html,/screenshot/);
- const msg=new URL(html.match(/href="([^"]+)"/)[1]).searchParams.get('text');
- assert.match(msg,/username serta password/);
- assert.doesNotMatch(html,/PRIVATE_|type="password"/);
+ const order={id:'SC'+'a'.repeat(26),customer:'Test',amount:100000,plan:'quarter',kind:'signup',status:'pending',recovery:'PRIVATE_TOKEN'};
+ const render=draft=>renderToStaticMarkup(createElement(Qris,{order,draft}));
+ const good={username:'ardra_1',password:'PRIVATE_PASS',confirm:'PRIVATE_PASS'};
+ assert.match(render(null),/Username dan password wajib diisi/);
+ assert.equal(render(null).match(/required=""/g).length,3);
+ assert.match(render(null),/screenshot/);
+ for(const draft of [null,{...good,username:''},{...good,username:'admin'},{...good,confirm:'x'},{...good,password:'',confirm:''},{...good,password:'short',confirm:'short'}]){
+  assert.doesNotMatch(render(draft),/wa.me/);
+ }
+ const url=new URL(render(good).match(/href="([^"]+)"/)[1]);
+ assert.equal(url.origin+url.pathname,'https://wa.me/6281221922139');
+ assert.match(url.searchParams.get('text'),/Username yang diminta: ardra_1/);
+ assert.doesNotMatch(url.href,/PRIVATE_|password/);
+});
+test('manual payment uses the same solid style as DOKU with its own QR icon',()=>{
+ const checkout=read('components/sc-checkout.tsx');
+ assert.match(checkout,/<button className="solid"[^<]+<QrCode [^>]+\/> Bayar Manual/);
+ assert.match(checkout,/name="password" defaultValue=\{credentials\?\.password/);
 });

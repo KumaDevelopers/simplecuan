@@ -61,3 +61,10 @@ test('Large source collections are concurrency-limited without dropping source r
  const result=await mapLimited(newsSources,5,async s=>{active++;peak=Math.max(peak,active);await Promise.resolve();active--;return s.name;});
  assert.equal(result.length,36);assert.ok(peak<=5);assert.deepEqual(result,newsSources.map(s=>s.name));
 });
+
+test('headline matching ignores presentation punctuation but preserves facts and direction',async()=>{
+ const {headlineMatch}=await import('../lib/market-news.mjs');
+ assert.equal(headlineMatch('Harga Emas Naik 2,5%!', 'harga emas naik 2,5%'),true);
+ assert.equal(headlineMatch('Harga emas naik 2,5%', 'Harga emas turun 2,5%'),false);
+ assert.equal(headlineMatch('Harga emas naik 2,5%', 'Harga emas naik 25%'),false);
+});

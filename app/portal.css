@@ -525,7 +525,7 @@ html[data-sc-theme="dark"] { color-scheme: dark; }
 .sc-news-item:focus-visible,.sc-news-dialog button:focus-visible,.sc-news-dialog a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .sc-news-read{display:inline-block;margin-top:7px;font-size:11px;color:var(--g);font-weight:700}
 .sc .sc-news-dialog{position:fixed;inset:0;margin:auto;padding:0;width:min(620px,calc(100% - 32px));max-height:calc(100dvh - 48px);border:1px solid var(--line);border-radius:18px;background:var(--portal-surface,#fff);color:inherit;box-shadow:0 24px 90px #061a1260;overflow:hidden}
-.sc-news-dialog::backdrop{background:#091c14a6;backdrop-filter:blur(3px)}
+.sc-news-dialog::backdrop{background:#091c14a6}
 .sc-news-dialog-shell{display:flex;flex-direction:column;max-height:inherit;min-height:0}
 .sc .sc-news-dialog-head{position:static;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 22px;background:transparent;border-bottom:1px solid var(--line);flex:none}
 .sc-news-dialog-head>span{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--g);font-size:14px}
@@ -637,3 +637,12 @@ html[data-sc-theme=dark] .sc-session-symbol{background:#bce3ce}
 .sc-username-request{padding:16px;border:1px solid #829e9466;border-radius:14px;text-align:left;display:grid;gap:10px;min-width:0}
 .sc-username-request input{width:100%;min-width:0}
 .sc-username-request p,.sc-username-request small{font-size:14px;line-height:1.55}
+
+/* Lightweight news modal: no backdrop filtering or expensive transition. */
+.sc .sc-news-dialog{box-shadow:0 12px 36px #061a1240;animation:none;transition:none}
+.sc-news-dialog-body{scrollbar-gutter:stable;contain:layout paint}
+.sc .sc-news-retry{display:inline-flex;align-items:center;gap:6px;min-height:34px;font-size:12px;padding:6px 10px;margin-top:12px;border-radius:8px}
+@media(prefers-reduced-motion:reduce){.sc-news-spin{animation:none}}
+
+/* Prevent background scroll while the native news dialog is open. */
+html:has(.sc-news-dialog[open]){overscroll-behavior:none}

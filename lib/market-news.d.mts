@@ -13,3 +13,4 @@ export function detailFetchUrl(value:string,source:NewsSource):string|null;
 export function isGoogleNewsLink(value:string):boolean;
 export function mapLimited<T,R>(items:readonly T[],concurrency:number,fn:(item:T)=>Promise<R>):Promise<R[]>;
 export function extendedPreviewText(value:unknown,title?:string):string|null;
+export function headlineMatch(left:unknown,right:unknown):boolean;

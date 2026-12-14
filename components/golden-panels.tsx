@@ -170,7 +170,9 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     {blocked.length > 0 && <p className="golden-notice">{blocked.map(tf=>tfNames[tf]||tf).join(", ")} · BUY dan SELL bertentangan. Tunggu konfirmasi arah serta bukti harga exit/fill; kedua instruksi ditahan sementara. Catatan asli tetap ada di ledger/diagnostik.</p>}
     {(state.error || state.storageError) && <p className="golden-notice">{displayFeed(state.error || state.storageError)}</p>}
     {state.reviewRequired && state.recoveryRaw && <button className="subtle-button golden-more" onClick={() => download("Golden-Ledger-Recovery-" + market.id + ".json", state.recoveryRaw!, "application/json")}><Download size={14}/>Unduh riwayat untuk dipulihkan</button>}
-    {state.replaySession?.partial&&<p className="golden-notice">Riwayat M5 pagi belum lengkap. SIM akan dicoba lagi saat data tersedia.</p>}
+    {market.id==="XAUUSD" && state.archivedDays>0 && <p className="golden-validation">Arsip SIM Gold otomatis · {state.archivedDays} hari tersimpan</p>}
+    {market.id==="XAUUSD" && state.archiveError && <p className="golden-notice">{state.archiveError}</p>}
+    {state.replaySession?.partial && <p className="golden-notice">Data candle terbaru terbatas. Hasil SIM yang sudah diarsipkan tetap ditampilkan.</p>}
     <SignalHistory key={state.key} state={state}/>
     <div className="golden-list-toolbar"><div className="golden-filters">{[["open", `Aktif (${active + simOpen.length})`], ["closed", "Hasil posisi"], ["all", "Semua LIVE"], ["sim", `SIM 7 hari (${recentReplay.length})`], ["archive", `Arsip (${archive.length})`]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title}</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
     <div className="golden-signal-list">
@@ -190,6 +192,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     })}</div>
     </details>
     <details className="golden-details"><summary>Riwayat dan simulasi</summary>
+    {market.id==="XAUUSD" && <div className="golden-replay-note"><strong>Arsip otomatis Gold</strong><p>Hasil SIM selesai disimpan di browser ini menurut sumber dan biaya. Arsip 14 Desember 2026 berasal dari rekonstruksi empat ekspor candle dengan data M1 terbatas. Buka Riwayat per tanggal untuk melihat sesi lama.</p></div>}
     <div className="golden-replay-note"><label> Pulihkan hasil LIVE lama (JSON ledger / diagnostik): <input type="file" accept=".json,application/json" disabled={!state.report || state.reviewRequired} onChange={async e=>{
       const file=e.currentTarget.files?.[0]; e.currentTarget.value="";
       if(!file)return;

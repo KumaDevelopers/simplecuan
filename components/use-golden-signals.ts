@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { evaluateGoldenSignals, summarizeGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION as ENGINE_VERSION, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
 import { reconcileGoldBooks, goldBookConflictFrames } from "../lib/golden-book-direction.mjs";
 import { readLiveHistory, mergeLiveHistory, liveHistorySnapshot } from "../lib/golden-live-history.mjs";
-import { goldenDailyReport } from "../lib/golden-daily.mjs";
+import { goldenWibDay, goldenDailyReport } from "../lib/golden-daily.mjs";
 import { rememberGoldenNews } from "../lib/golden-news-protection.mjs";
 import { buildMacroContext } from "../lib/fundamentals.mjs";
 import { applyDollarTrend, measureDollarTrend } from "../lib/dollar-context.mjs";
@@ -13,6 +13,8 @@ import { byId, frames as durations } from "../lib/instruments.mjs";
 import type { Market } from "../lib/types";
 import type { FundamentalSnapshot, GoldenCosts, GoldenReplayCheckpoint, GoldenReport, GoldenState, ForexTargetProfile } from "../lib/golden-types";
 import { supportsGoldenMarket } from "../lib/golden-market-access.mjs";
+import {goldScope,collectDays,appendDay,displayGoldHistory,storeGoldDays,type ArchivedDay} from "../lib/gold-history.mjs";
+import { rebuildGoldDay } from "../lib/golden-session-archive.mjs";
 import { goldHistoryDepth, sessionReplay } from "../lib/golden-session-replay.mjs";
 import type { Bar } from "../lib/types";
 import { fetchHistory } from "./use-market";
@@ -81,6 +83,76 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
   const currentCosts = useRef(costs);
   currentCosts.current = costs;
   const costSignature = JSON.stringify(costs);
+  const scope=market.id==="XAUUSD"?goldScope(expectedSource,costs):"";
+  const [archive,setArchive]=useState<{scope:string;days:ArchivedDay[]}>();
+  const [archiveError,setArchiveError]=useState("");
+  const days=archive?.scope===scope?archive.days:undefined;
+  const savedIds=useRef("");
+  useEffect(()=>{
+    if(!enabled||!scope)return;
+    let cancelled=false;
+    savedIds.current="";
+    setArchiveError("");
+    void (async()=>{
+      const seed:ArchivedDay[]=[];
+      const now=Date.now()/1000;
+      try{
+        const original=(await import("../lib/gold-sim-20261214.json")).default;
+        if(goldScope(original.source,original.costs)===scope && original.asOf<=now)
+          seed.push(original as unknown as ArchivedDay);
+      }catch{if(!cancelled)setArchiveError("Arsip awal Gold belum dapat dimuat.");}
+      // Carry over local candle imports and the latest checkpoint for each
+      // completed day, without overwriting the original versioned ledgers.
+      try{
+        const prior:ArchivedDay[]=[];
+        for(const name of Object.keys(localStorage)){
+          const candles=name.startsWith("azusa:gold-candles:") && name.includes(":"+key+":");
+          if(!candles && !(name.startsWith("azusa:")&&name.endsWith(":sim:"+key)))continue;
+          try{
+            const raw=JSON.parse(localStorage.getItem(name)||"null");
+            if(candles){
+              if(goldScope(raw.source,raw.costs)===scope&&!seed.some(d=>d.asOf===raw.asOf))
+                seed.push(rebuildGoldDay(raw,expectedSource,currentCosts.current,now));
+              continue;
+            }
+            if(!Number.isFinite(raw.asOf)||raw.asOf>now||goldScope(raw.source,JSON.parse(raw.costKey))!==scope)continue;
+            const ledger=readGoldenLedger({...raw,version:GOLDEN_VERSION},{market:"XAUUSD",source:expectedSource});
+            if(ledger)prior.push(...collectDays(ledger.signals,raw.asOf));
+          }catch{continue;}
+        }
+        seed.push(...prior.sort((a,b)=>b.asOf-a.asOf));
+      }catch{if(!cancelled)setArchiveError("Cadangan SIM lama tidak dapat dibaca.");}
+      if(cancelled)return;
+      try{
+        const loaded=await storeGoldDays(scope,seed);
+        if(!cancelled)setArchive({scope,days:loaded});
+      }catch{
+        if(cancelled)return;
+        setArchive({scope,days:[...new Map([...seed].reverse().map(d=>[d.day,d])).values()]});
+        setArchiveError("Penyimpanan browser tidak tersedia. Arsip SIM baru hanya tersimpan selama sesi ini.");
+      }
+    })();
+    return ()=>{cancelled=true;};
+  },[scope,key,expectedSource,enabled]);
+  // The archive is a display layer, never part of LIVE or the simulator's input.
+  useEffect(()=>{
+    const report=state.replayReport;
+    if(!scope||!days||!enabled||state.key!==key||!report||state.costKey!==costSignature)return;
+    const updates=collectDays(report.signals,report.evaluatedAt).filter(d=>
+      d.day===goldenWibDay(report.evaluatedAt) || !state.replaySession?.partial);
+    const signature=JSON.stringify([scope,updates.map(d=>d.signals.map(s=>s.id))]);
+    if(!updates.length||savedIds.current===signature)return;
+    savedIds.current=signature;
+    void storeGoldDays(scope,updates).then(loaded=>{
+      if(savedIds.current===signature)setArchive({scope,days:loaded});
+    }).catch(()=>{
+      if(savedIds.current!==signature)return;
+      const kept=new Map(days.map(d=>[d.day,d]));
+      for(const d of updates)kept.set(d.day,appendDay(kept.get(d.day),d));
+      setArchive({scope,days:[...kept.values()]});
+      setArchiveError("Arsip SIM baru belum tersimpan permanen. Periksa ruang penyimpanan browser.");
+    });
+  },[scope,days,enabled,state,key,costSignature]);
   const profileSignature = market.category === "Forex" ? forexTargetProfile : "extended";
 
   useEffect(() => {
@@ -126,6 +198,18 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
     let nextDollarAt = 0;
     let replayDirty = true;
     const extended: Record<string,Bar[]> = {};
+    // Only SIM may use older execution bars. LIVE always uses fresh provider data.
+    const cacheKey="azusa:gold-execution:"+key;
+    let lastCacheMinute=0;
+    if(market.id==="XAUUSD")try{
+      const saved=JSON.parse(localStorage.getItem(cacheKey)??"null");
+      for(const tf of ["1m","5m"])if(Array.isArray(saved?.[tf])){
+        const rows=saved[tf].slice(-goldHistoryDepth[tf]).filter((b:Bar)=>b?.closed===true &&
+          b.end===b.time+frameSeconds[tf] && b.end<=Date.now()/1000 && b.end>Date.now()/1000-4*86400 &&
+          [b.time,b.open,b.high,b.low,b.close].every(Number.isFinite));
+        if(rows.length)extended[tf]=rows;
+      }
+    }catch{ /* Fall back to the feed if the optional candle cache is missing. */ }
     let retryHistoryAt=0;
     const publish = () => { if (!signal.aborted) setState({ ...current, frames: { ...current.frames } }); };
     publish();
@@ -276,6 +360,14 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           }])), asOf, macroAt, previousSignals: current.signals, costs: activeCosts, mode: "live", options: {forexTargetProfile:profileSignature, newsSchedule:current.newsSchedule, goldFlexibleRoutes: true, btcFlexibleRoutes: true, limitEntryOffsetPolicy: true, goldM5ReverseOnActivation: false, expand: true, trendGuard: true, goldM15ReverseOnActivation: true, goldM30ReverseOnActivation: true, goldH1ReverseOnActivation: true, nonGoldProtection: true, goldAdaptiveDirection: true, wibSessionPolicy: true} }) as unknown as GoldenReport;
         current.report = result;
         const activeCostKey = JSON.stringify(activeCosts);
+        if(market.id==="XAUUSD" && extended["1m"]?.length && extended["5m"]?.length &&
+           Math.floor(asOf/60)>lastCacheMinute){
+          lastCacheMinute=Math.floor(asOf/60);
+          try{
+            localStorage.setItem(cacheKey,JSON.stringify(Object.fromEntries(["1m","5m"].map(tf=>
+              [tf,extended[tf].filter(b=>b.closed && b.end && b.end<=asOf)]))));
+          }catch{ /* Checkpoint storage has priority over this optional cache. */ }
+        }
         if (replayDirty || dueFrames.length > 0 || !current.replayReport ||
             goldBookConflictFrames(result.signals, current.replayReport?.signals ?? []).length > 0) {
           const gold = market.id === "XAUUSD";
@@ -297,14 +389,18 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
           };
           // Replay the missing session prefix separately from the live feed.
           // A saved checkpoint always takes precedence over a cold replay.
-          const restore=canAdvance && (!checkpoint || replayAsOf-checkpoint.asOf>=10800);
+          // During the Gold maintenance gap M5 can be stale while historical
+          // candles remain usable for SIM. Never advance an existing checkpoint on stale feeds.
+          const restore=gold && (!checkpoint || (canAdvance && replayAsOf-checkpoint.asOf>=10800));
           const sessionFrames={...frames,...extended};
           const rebuilt=restore?sessionReplay({...replayInput,frames:sessionFrames}):null;
           const replay=rebuilt?.report??evaluateGoldenSignals(replayInput);
           const start=Math.floor(replayAsOf/86400)*86400;
           const warmupOk=!!checkpoint||sessionFrames["5m"]?.filter(b=>b.closed && (b.end??b.time+300)<=start).length>=55;
+          if(gold && checkpoint && canAdvance && !rebuilt && current.replaySession?.partial)
+            current.replaySession=undefined;
           if(gold && rebuilt){
-            current.replaySession={steps:rebuilt.steps,partial:!warmupOk,asOf:replayAsOf};
+            current.replaySession={steps:rebuilt.steps,partial:!warmupOk || !canAdvance || !sessionFrames["1m"]?.some(b=>b.closed && b.time>=start && b.time<start+10800),asOf:replayAsOf};
           }
           if (gold && canAdvance && !current.reviewRequired) {
             const at = replay.evaluatedAt;
@@ -430,10 +526,11 @@ export function useGoldenSignals(market: Market, provider: string, source: strin
     const macro = market.id === "XAUUSD" ? applyDollarTrend(calendar, observationAt(current.dollarObservations, at), at) : calendar;
     return current.reviewRequired ? { ...macro, allowNewSignals: false, blocked: true, reason: current.storageError } : macro;
   }, [current.snapshot, current.dollarObservations, current.updatedAt, current.reviewRequired, current.storageError, market]);
-  return useMemo(()=>({ ...current, enabled, supported, context, refresh, restoreHistory, forexTargetProfile:profileSignature }),[current,enabled,supported,context,refresh,restoreHistory,profileSignature]);
+  const replayReport=useMemo(()=>enabled && days?.length ? displayGoldHistory(current.costKey===costSignature ? current.replayReport:null,days) : current.replayReport,[enabled,days,current.replayReport,current.costKey,costSignature]);
+  return useMemo(()=>({ ...current, replayReport, archivedDays:days?.length??0, archiveError, enabled, supported, context, refresh, restoreHistory, forexTargetProfile:profileSignature }),[current,replayReport,days,archiveError,enabled,supported,context,refresh,restoreHistory,profileSignature]);
 }
 
 export function emptyGoldenView(market: Market, source: string, enabled: boolean, forexTargetProfile: ForexTargetProfile = defaultForexTargetProfile(market)): ReturnType<typeof useGoldenSignals> {
   const base=empty(market.id+":"+source,market,source);
-  return {...base,enabled,supported:supportsGoldenMarket(market.id),context:buildMacroContext(null,Date.now()/1000,market),refresh:()=>{},restoreHistory:(_raw:unknown)=>{throw new Error("Ledger belum siap.");},forexTargetProfile};
+  return {...base,replayReport:base.replayReport,archivedDays:0,archiveError:"",enabled,supported:supportsGoldenMarket(market.id),context:buildMacroContext(null,Date.now()/1000,market),refresh:()=>{},restoreHistory:(_raw:unknown)=>{throw new Error("Ledger belum siap.");},forexTargetProfile};
 }

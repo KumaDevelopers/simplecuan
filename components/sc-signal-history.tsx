@@ -30,8 +30,9 @@ export default function SignalHistory({state}:{state:Props}){
   }catch{setError(true)}
   setSaved(books);
  },[open,state.key,state.source,state.market.id]);
- const books:Record<string,GoldenSignal[]>={LIVE:state.signals,['SIM v'+GOLDEN_VERSION]:state.replayReport?.signals??[],...saved};
- const selected=book||'SIM v'+GOLDEN_VERSION;
+ const label=state.market.id==='XAUUSD'?'SIM Gold · arsip otomatis':'SIM v'+GOLDEN_VERSION;
+ const books:Record<string,GoldenSignal[]>={LIVE:state.signals,[label]:state.replayReport?.signals??[],...saved};
+ const selected=book||label;
  const rows=open?(books[selected]??[]).filter(s=>!s.reverseAtActivation&&!['active','pending'].includes(s.status)&&(!date||goldenWibDay(s.resolvedAt??s.createdAt)===date)).sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt)):[];
  const closed=rows.filter(isGoldenOutcome),wins=closed.filter(s=>Number(s.r)>0).length;
  const strict=state.market.id==="XAUUSD"?goldOnePipStats(closed):null;
@@ -42,10 +43,10 @@ export default function SignalHistory({state}:{state:Props}){
  <label>Sumber<select value={selected} onChange={e=>{setBook(e.target.value);setLimit(20)}}>{Object.keys(books).map(k=><option key={k}>{k}</option>)}</select></label>
  <p>{wins}/{closed.length} profit · {closed.length?(100*wins/closed.length).toFixed(2)+'%':'—'} · {rows.filter(s=>s.status==='cancelled').length} batal</p>
  {strict&&<p>Profit ≥1 pip {strict.wins}/{strict.closed} ({strict.rate.toFixed(2)}%) · Hampir impas {strict.nearFlat}</p>}
- <small>LIVE dan setiap versi SIM dihitung terpisah. Arsip berasal dari browser ini.</small>
+ <small>LIVE dan SIM dihitung terpisah. Versi lama dapat diperiksa di cadangan browser.</small>
  {error&&<p>Sebagian arsip lokal tidak dapat dibaca.</p>}
  {!rows.length&&<p>Tidak ada catatan tersimpan untuk pilihan ini.</p>}
- {rows.slice(0,limit).map(s=><div key={s.id}><b>{s.side.toUpperCase()} {s.timeframe} · {s.status==='cut'?goldenCutLabel(s):GOLDEN_STATUS[s.status]} · {s.entry}</b>
+ {rows.slice(0,limit).map(s=><div key={s.id}><b>{s.side.toUpperCase()} {s.timeframe} · {s.status==='cut'?goldenCutLabel(s):GOLDEN_STATUS[s.status]} · {s.entry}{s.version && " · v"+s.version}</b>
  <br/>{new Date((s.resolvedAt??s.createdAt)*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})} WIB
  {typeof s.resolution==='string'&&<p>{s.resolution}</p>}</div>)}
  {rows.length>limit&&<button onClick={()=>setLimit(limit+20)}>Tampilkan lainnya</button>}</>}

@@ -1,4 +1,5 @@
 "use client";
+import SignalHistory from "./sc-signal-history";
 import { displayFeed, isBiquote } from "../lib/feed-presentation";
 
 import { useEffect, useMemo, useState } from "react";
@@ -169,6 +170,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     {blocked.length > 0 && <p className="golden-notice">{blocked.map(tf=>tfNames[tf]||tf).join(", ")} · BUY dan SELL bertentangan. Tunggu konfirmasi arah serta bukti harga exit/fill; kedua instruksi ditahan sementara. Catatan asli tetap ada di ledger/diagnostik.</p>}
     {(state.error || state.storageError) && <p className="golden-notice">{displayFeed(state.error || state.storageError)}</p>}
     {state.reviewRequired && state.recoveryRaw && <button className="subtle-button golden-more" onClick={() => download("Golden-Ledger-Recovery-" + market.id + ".json", state.recoveryRaw!, "application/json")}><Download size={14}/>Unduh riwayat untuk dipulihkan</button>}
+    <SignalHistory key={state.key} state={state}/>
     <div className="golden-list-toolbar"><div className="golden-filters">{[["open", `Aktif (${active + simOpen.length})`], ["closed", "Hasil posisi"], ["all", "Semua LIVE"], ["sim", `SIM 7 hari (${recentReplay.length})`], ["archive", `Arsip (${archive.length})`]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title}</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
     <div className="golden-signal-list">
       {visible.slice(0, shown).map(signal => <SignalCard key={signal.id} signal={signal} selected={signal.id === selectedId} market={market} timezone={timezone} onClick={() => onSelect(signal.id)}/>)}

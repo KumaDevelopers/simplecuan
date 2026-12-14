@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
 import { reasonMessage } from "../lib/membership.mjs";
 import { Brand, ThemeToggle, siteRequest, type User } from "./sc-shared";
 
@@ -41,7 +41,7 @@ export default function Login() {
   }
 
   return <div className="sc sc-login sc-login-v2">
-    <header><div className="wrap row"><Brand/><div className="row sc-login-nav"><a href="/" className="sc-back"><ArrowLeft size={17}/> Beranda</a><ThemeToggle/></div></div></header>
+    <header><div className="wrap row"><Brand/><div className="row sc-login-nav"><ThemeToggle/></div></div></header>
     <main className="wrap sc-login-main">
       <div className="sc-login-shell">
         <aside className="sc-login-visual" aria-hidden="true">

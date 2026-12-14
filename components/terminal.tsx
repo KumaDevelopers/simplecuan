@@ -155,10 +155,10 @@ export default function Terminal() {
   const chartGoldenSignals = useMemo(() => {
     const live = visibleLive.filter(signal => isOpenGoldenSignal(signal) || isGoldenOutcome(signal) ||
       signal.id === selectedDisplayId || recentGoldenSignals([signal], goldenAsOf).length > 0);
-    if (!showGoldenReplay) return live;
+    if (!showGoldenReplay) return live.filter(s=>isOpenGoldenSignal(s)||isGoldenOutcome(s)||s.id===selectedDisplayId);
     const recentIds = new Set(recentReplay.map(signal => signal.id));
     const sim = visibleReplay.filter(signal => isOpenGoldenSignal(signal) || signal.id === selectedDisplayId || isGoldenOutcome(signal) || recentIds.has(signal.id));
-    return [...live, ...sim];
+    return [...live, ...sim].filter(s=>isOpenGoldenSignal(s)||isGoldenOutcome(s)||s.id===selectedDisplayId);
   }, [visibleLive, visibleReplay, goldenAsOf, recentReplay, showGoldenReplay, selectedDisplayId]);
   const chartPeriod = frames[frame as keyof typeof frames];
   const focusedGolden = chartGoldenSignals.some(signal => signal.id === selectedDisplayId) ? selectedDisplayId
@@ -617,7 +617,7 @@ export default function Terminal() {
         }}/>
         <div className="sidebar-tabs golden-navigation">
           {goldenMarket && <button className={visibleRight === "signals" ? "selected" : ""} onClick={() => setRight("signals")}><Sparkles size={15}/>Sinyal</button>}
-          <a href="/portal/prediksi">Prediksi admin</a>
+          <a href="/portal/prediksi">Prediksi News</a>
           <button className={visibleRight === "watchlist" ? "selected" : ""} onClick={() => setRight("watchlist")}><List size={16}/>Watchlist</button>
           <a href="/portal/berita">Berita</a>
           <a href="/portal/kalender">Kalender</a>

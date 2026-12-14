@@ -190,8 +190,8 @@ const benefits = [
 
 function MemberOffer() {
  return <div className="sc-offer">
-   <div className="row sc-offer-head"><span className="sc-icon"><LockKeyhole size={22}/></span><b>SimpleCuan Member</b><span>10 orang</span></div>
-   <div className="sc-price"><small>Mulai</small><strong>Rp100.000</strong><small> / 3 bulan · Promo</small></div>
+   <div className="row sc-offer-head"><span className="sc-icon"><LockKeyhole size={22}/></span><b>SimpleCuan Member</b><span className="sc-ten">Khusus 10 Orang!</span></div>
+   <div className="sc-price"><strong>Rp. 100.000</strong><small>Per 3 Bulan</small></div>
    <div className="sc-benefits">{benefits.map(({ label, detail, Icon }) => <div className="row" key={label}>
      <Icon size={20}/><div><b>{label}</b><p>{detail}</p></div><Check size={17}/>
    </div>)}</div>
@@ -207,7 +207,7 @@ export default function Home() {
  <PublicHeader/> 
  <main><div className="hero"><div className="wrap split"><div className="copy">
    <h1>Trading jadi<br/>lebih <em>simpel.</em></h1>
-   <p>Pantau sinyal gratis, prediksi admin, dan jadwal rilis ekonomi.</p>
+   <p>Pantau sinyal gratis, Prediksi News, dan jadwal rilis ekonomi.</p>
    <div className="row"><a className="solid" href="/paket"><LockKeyhole size={18}/> Lihat Akses Member</a>
    <a className="outline" href="#sinyal">Sinyal gratis <ArrowRight size={17}/></a></div>
  </div><MemberOffer/></div></div>

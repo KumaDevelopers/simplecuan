@@ -1,4 +1,5 @@
 "use client";
+import SignalHistory from "./sc-signal-history";
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {ArrowUpRight,Sparkles,RefreshCw,ChevronLeft,ChevronRight} from 'lucide-react';
 import {verifiedGoldenMarkets} from '../lib/golden-market-access.mjs';
@@ -7,7 +8,7 @@ import {defaultForexTargetProfile,GOLDEN_VERSION} from '../lib/golden-engine.mjs
 import {goldBookConflictFrames,goldBookVisible} from '../lib/golden-book-direction.mjs';
 import {GOLDEN_LABELS,isGoldenOutcome,isOpenGoldenSignal,visibleGoldenSignals,liveGoldenCounterparts,validateCosts,goldenCutLabel} from '../lib/golden-display.mjs';
 import {goldenWibDay} from '../lib/golden-daily.mjs';
-import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
+import {goldOnePipStats,goldenRealizedAmount} from '../lib/golden-result-label.mjs';
 import type {GoldenCosts,GoldenSignal,ForexTargetProfile} from '../lib/golden-types';
 import {usePersisted} from './use-persisted';
 import {MarketTabFeeds,useMarketTabsFeed} from './market-tabs';
@@ -42,10 +43,12 @@ export default function GoldenPage(){
  const daily=(mode==='live'?state.report:state.replayReport)?.daily;
  const today=daily?.days[goldenWibDay(asOf)??''];
  const outcomes=today?.outcomes;
+ const strict=pair==="XAUUSD"?goldOnePipStats((mode==="live"?state.signals:state.replayReport?.signals??[]).filter(s=>goldenWibDay(s.resolvedAt??0)===goldenWibDay(asOf))):null;
  const size=8,pages=Math.max(1,Math.ceil(rows.length/size)),current=Math.min(page,pages-1);
  return <section id="golden" className="sc-golden-page"><MarketTabFeeds tabs={tabs} provider={provider} store={feedStore} enabled={ready&&enabled}/><GoldenTabWorkers tabs={tabs} provider={provider} feedStore={feedStore} store={store} enabled={ready&&enabled} costs={costs} profiles={profiles} onInitialCosts={initCosts}/>
  <div className="sc-feature-head"><div><h2><Sparkles/>Azusa Golden</h2><small>Gold & Bitcoin · M5–W1 · v{GOLDEN_VERSION}</small></div><a className="outline sc-compact-button" href={'/chart?signals&symbol='+pair+'&tf=15m'}>Buka chart <ArrowUpRight size={16}/></a></div>
  <div className="sc-golden-pairs">{verifiedGoldenMarkets.map(id=><button key={id} aria-pressed={pair===id} onClick={()=>{setPair(id);setPage(0)}}><span className={'sc-pair-icon '+(id==='XAUUSD'?'gold':'bitcoin')}>{id==='XAUUSD'?'Au':'₿'}</span><span><b>{id}</b><small>{id==='XAUUSD'?'Gold':'Bitcoin'}</small></span></button>)}</div>
+ <SignalHistory key={state.key} state={state}/>
  <div className="sc-golden-toolbar"><div className="sc-chip-row"><button aria-pressed={mode==='live'} onClick={()=>{setMode('live');setPage(0)}}>LIVE ({live.length})</button><button aria-pressed={mode==='sim'} onClick={()=>{setMode('sim');setPage(0)}}>SIM ({sim.length})</button></div><div className="sc-golden-actions"><button className="outline sc-compact-button" onClick={()=>setEnabled(!enabled)}>{enabled?'Jeda':'Aktifkan'}</button><button className="outline sc-compact-button" aria-label="Perbarui sinyal" disabled={!enabled||state.refreshing} onClick={state.refresh}><RefreshCw size={16}/></button></div></div>
  {today&&outcomes&&<div className="sc-goal-strip" aria-label="Statistik harian WIB">
  <span><small>{mode.toUpperCase()} hari ini · WIB</small><b>{today.issued.totalSignals} / {pair==='XAUUSD'?5:1} sinyal</b></span>
@@ -53,6 +56,7 @@ export default function GoldenPage(){
  <span><small>Target 5 TP · maks. 2 SL</small><b>{outcomes.takeProfits} TP · {outcomes.stopLosses} SL</b></span>
  <span><small>Cut profit · cut loss</small><b>{outcomes.cutProfits} · {outcomes.cutLosses}</b></span>
  <span><small>Winrate · target ≥70%</small><b className={outcomes.winRate==null?'':outcomes.winRate>=70?'plus':'minus'}>{outcomes.winRate==null?'—':outcomes.winRate.toLocaleString('id-ID',{maximumFractionDigits:2})+'%'}</b></span>
+ {strict&&<small>Profit ≥1 pip {strict.wins}/{strict.closed} ({strict.rate.toFixed(2)}%) · Hampir impas {strict.nearFlat}. Semua posisi selesai tetap dihitung.</small>}
  <small>Semua timeframe · Hasil berdasarkan waktu posisi selesai. Cut profit dihitung menang, cut loss dihitung kalah. Jumlah terbit termasuk limit yang batal.</small>
  </div>}
  <div className="sc-news-controls"><select aria-label="Timeframe" value={frame} onChange={e=>{setFrame(e.target.value);setPage(0)}}><option value="all">Semua timeframe</option>{frames.map(tf=><option key={tf} value={tf}>{GOLDEN_LABELS[tf]??tf}</option>)}</select><select aria-label="Status sinyal" value={status} onChange={e=>{setStatus(e.target.value);setPage(0)}}><option value="all">Semua status</option><option value="open">Pending & aktif</option><option value="closed">Hasil selesai</option></select></div>

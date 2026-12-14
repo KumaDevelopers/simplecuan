@@ -615,3 +615,25 @@ html[data-sc-theme=dark] .sc-session-symbol{background:#bce3ce}
 .sc-trade-why summary{cursor:pointer;font-weight:600}
 .sc-trade-why ul{padding-left:16px;list-style:disc;margin:8px 0 0}
 .sc-trade-why li+li{margin-top:5px}
+
+@keyframes sc-float-ten {50% {transform:translateY(-5px)}}
+.sc .sc-offer-head {flex-wrap:wrap}
+.sc .sc-offer-head .sc-ten:last-child {font-weight:750;white-space:nowrap;background:#ffe6a9;color:#694305;box-shadow:0 5px 12px #704b101a}
+@media(prefers-reduced-motion:no-preference){.sc-ten{animation:sc-float-ten 2.6s ease-in-out infinite}}
+.sc-exp-warning{position:fixed;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:90;background:#fff2cb;color:#694305;font:600 14px system-ui;padding:12px 16px;border:1px solid #dfbb64;border-radius:14px;box-shadow:0 5px 16px #31240019}
+.sc-qr{text-align:center;display:grid;gap:12px;margin-top:20px}
+.sc-qr img{width:min(100%,328px);height:auto;margin:auto;border-radius:12px;border:1px solid #dbe7e2}
+.sc-qr strong{font-size:30px;letter-spacing:-.04em}
+.sc-qr a{text-decoration:underline}
+.sc-qr a.solid{text-decoration:none}
+.sc-history{border:1px solid #829e943f;border-radius:12px;margin:10px 0;padding:12px;font-size:13px;line-height:1.55}
+.sc-history summary{cursor:pointer;font-weight:650}
+.sc-history label{display:inline-grid;margin:10px 10px 8px 0;gap:4px}
+.sc-history select,.sc-history input{padding:6px;color:inherit;background:transparent;border:1px solid #829e9480;border-radius:8px;font:inherit;min-width:118px}
+.sc-history option{color:#16372d;background:white}
+.sc-history>div{margin-top:8px;border-top:1px solid #829e943f;padding-top:8px}
+.sc-history p{margin:3px 0;overflow-wrap:anywhere}
+.sc-history button{margin-top:10px;text-decoration:underline}
+.sc-username-request{padding:16px;border:1px solid #829e9466;border-radius:14px;text-align:left;display:grid;gap:10px;min-width:0}
+.sc-username-request input{width:100%;min-width:0}
+.sc-username-request p,.sc-username-request small{font-size:14px;line-height:1.55}

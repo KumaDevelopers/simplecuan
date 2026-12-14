@@ -3,3 +3,4 @@ export function goldenResultLabel(signal: {version?: string; side: string; timef
 export function goldenRealizedMove(signal: {side: string; entry: number; exit?: number | null; status?: string; costs?: {spread?: number; commission?: number}}, market: {id: string; category: string; precision: number; quote?: string}): string | null;
 
 export function goldenRealizedAmount(signal: {side: string; entry: number; exit?: number | null; status?: string; costs?: {spread?: number; commission?: number}}, market: {id: string; category: string; precision: number; quote?: string}): {value: number; unit: string} | null;
+export function goldOnePipStats(rows:import('./golden-types').GoldenSignal[]):{wins:number;closed:number;nearFlat:number;rate:number}|null;

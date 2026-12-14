@@ -15,12 +15,12 @@ async function dokuFetch(config:Config,target:string,body?:string,requestId:stri
  const timestamp=new Date().toISOString().replace(/\.\d{3}Z$/,'Z');
  return fetch(config.host+target,{method:body===undefined?'GET':'POST',headers:{'Client-Id':config.clientId,'Request-Id':requestId,'Request-Timestamp':timestamp,Signature:signature({clientId:config.clientId,requestId,timestamp,target,body,secret:config.secret}),'Content-Type':'application/json',Accept:'application/json'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
 }
-export function publicOrder(o:DokuOrder){return {id:o.id,plan:o.plan,amount:Number(o.amount),kind:o.kind,status:o.status,checkout_url:checkoutUrl(o.checkout_url),created_at:o.created_at,paid_at:o.paid_at,completed_at:o.completed_at,username:o.status==='completed'?o.owner_username:null};}
+export function publicOrder(o:DokuOrder){return {manual:o.mode==="manual",customer:o.mode==="manual"?o.customer_name:undefined,id:o.id,plan:o.plan,amount:Number(o.amount),kind:o.kind,status:o.status,checkout_url:checkoutUrl(o.checkout_url),created_at:o.created_at,paid_at:o.paid_at,completed_at:o.completed_at,username:o.status==='completed'?o.owner_username:null};}
 export async function startDoku(order:DokuOrder,config:Config){
  const sql=database();if(!sql||order.mode!==config.mode)throw Error('Pembayaran tidak tersedia.');
  if(order.status==='pending'&&checkoutUrl(order.checkout_url))return checkoutUrl(order.checkout_url)!;
  // An uncertain initiation must never create a second payable invoice. Admin can check status.
- const rows=await sql`UPDATE sc_doku_orders SET status='pending',initiated_at=now(),next_check_at=now()+interval '60 seconds' WHERE id=${order.id} AND status='reserved' AND created_at>=now()-interval '10 minutes' RETURNING id`;
+ const rows=await sql`UPDATE sc_doku_orders SET status='pending',initiated_at=now(),next_check_at=now()+interval '60 seconds' WHERE id=${order.id} AND mode=${config.mode} AND status='reserved' AND created_at>=now()-interval '10 minutes' RETURNING id`;
  if(!rows.length)throw Error('Pesanan sudah diproses atau reservasi habis. Periksa status pembayaran.');
  const callback=config.origin+'/checkout?order='+order.id;
  const methods=process.env.DOKU_PAYMENT_METHOD_TYPES?.split(',').map(v=>v.trim()).filter(v=>/^[A-Z0-9_]+$/.test(v))||[];

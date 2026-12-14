@@ -7,7 +7,7 @@ export const portalSections = [
  {id:'beranda',label:'Beranda',Icon:LayoutDashboard},
  {id:'sinyal',label:'Sinyal gratis',Icon:Radio},
  {id:'kalender',label:'Kalender ekonomi',Icon:CalendarDays},
- {id:'prediksi',label:'Prediksi news',Icon:ChartNoAxesCombined},
+ {id:'prediksi',label:'Prediksi News',Icon:ChartNoAxesCombined},
  {id:'golden',label:'Azusa Golden',Icon:Sparkles},
  {id:'berita',label:'Berita pasar',Icon:Newspaper},
  {id:'indikator',label:'Indikator',Icon:Activity},
@@ -34,7 +34,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
    <small className="sc-portal-nav-label">{admin?'ADMINISTRASI':'WORKSPACE'}</small>
    <nav aria-label={admin?'Menu admin':'Menu member'} className="sc-portal-nav">
     {links.map(({id,label,Icon})=><a href={href(id)} key={id} aria-current={section===id?'page':undefined} onClick={()=>setOpen(false)}><Icon size={18}/><span>{label}</span>{section===id&&<ChevronRight size={15} className="sc-portal-chevron"/>}</a>)}
-    {!admin&&<a href="/paket"><CreditCard size={18}/><span>Paket member</span></a>}
+    {!admin&&<a href="/paket"><CreditCard size={18}/><span>Sisa durasi</span></a>}
     <a href="/chart"><CandlestickChart size={18}/><span>Buka chart</span></a>
    </nav>
    <div className="sc-portal-bottom">

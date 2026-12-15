@@ -12,5 +12,5 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!identity || state.reason) redirect("/masuk"+(state.reason?"?session="+encodeURIComponent(state.reason):""));
   if (identity.role !== "admin") redirect("/");
   const { tab } = await searchParams;
-  return <Admin user={identity} initialTab={tab === "prediksi" || tab === "members" ? tab : "signals"} />;
+  return <Admin user={identity} initialTab={tab === "prediksi" || tab === "members" || tab === "support" ? tab : "signals"} />;
 }

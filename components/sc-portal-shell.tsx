@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from 'react';
-import { LayoutDashboard, Radio, CalendarDays, ChartNoAxesCombined, Calculator, Sparkles, Newspaper, Activity, Users, CandlestickChart, LogOut, Menu, X, ChevronRight, ArrowLeftRight, CreditCard } from 'lucide-react';
+import { LayoutDashboard, Radio, CalendarDays, ChartNoAxesCombined, Calculator, Sparkles, Newspaper, Activity, Users, CandlestickChart, LogOut, Menu, X, ChevronRight, ArrowLeftRight, CreditCard, MessageCircle } from 'lucide-react';
 import { logoutAnimated } from "./sc-session-watch";
 import { Brand, ThemeToggle, type User } from './sc-shared';
 export const portalSections = [
@@ -12,11 +12,13 @@ export const portalSections = [
  {id:'berita',label:'Berita pasar',Icon:Newspaper},
  {id:'indikator',label:'Indikator',Icon:Activity},
  {id:'kalkulator',label:'Kalkulator Forex',Icon:Calculator},
+ {id:'support',label:'Need Support',Icon:MessageCircle},
 ] as const;
 const adminSections = [
  {id:'signals',label:'Kelola sinyal',Icon:Radio},
  {id:'prediksi',label:'Kelola prediksi',Icon:ChartNoAxesCombined},
  {id:'members',label:'Akun & perangkat',Icon:Users},
+ {id:'support',label:'Chat Support',Icon:MessageCircle},
 ] as const;
 export default function PortalShell({user,section,admin=false,children}:{user:User;section:string;admin?:boolean;children:ReactNode}) {
  const [open,setOpen]=useState(false);

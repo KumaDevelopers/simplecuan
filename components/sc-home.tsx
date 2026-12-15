@@ -11,6 +11,7 @@ import { wibDay, wibWeekStart } from "../lib/wib-calendar.mjs"
 const MarketNews=dynamic(()=>import("./sc-market-news"));
 const GoldenPage=dynamic(()=>import("./sc-golden-page"));
 const IndicatorPage=dynamic(()=>import("./sc-indicator-page"));
+const SupportPage=dynamic(()=>import("./sc-support"));
 
 import PublicHeader from "./sc-public-header";
 const coins=["BTC","ETH","SOL","BNB","XRP"]
@@ -143,7 +144,7 @@ function Predictions({ user }: { user: User | null }) {
       clearTimeout(timer);
       let delay = 15000;
       try {
-        const data = await siteRequest<PredictionFeed>("/api/prediksi");
+        const data = await siteRequest<PredictionFeed>(user ? "/api/prediksi" : "/api/prediksi?scope=public");
         if (!current) return;
         setState({ role: user?.role, feed: data, failed: false });
         const serverTime = Date.parse(data.serverTime);
@@ -183,9 +184,9 @@ function FreeSignals({ admin }: { admin: boolean }) {
  </section>;
 }
 const benefits = [
- { label: "Azusa Golden", detail: "Sinyal otomatis Gold dan Bitcoin", Icon: Sparkles },
+ { label: "Azusa Golden", detail: "Sinyal Private Akurat Untuk Market Dan Di Uji Coba Lebih Dari 300x", Icon: Sparkles },
  { label: "Chart & indikator", detail: "Pasang indikator atau buat sendiri", Icon: CandlestickChart },
- { label: "Berita & prediksi", detail: "Berita pasar dan analisis member", Icon: Newspaper },
+ { label: "Berita & prediksi", detail: "30+ Sumber Berita Pasar + Prediksi News USD Akurat", Icon: Newspaper },
 ];
 
 function MemberOffer() {
@@ -234,5 +235,6 @@ export function MemberPortal({user,section}:{user:User;section:string}) {
   {section==='indikator'&&<IndicatorPage/>}
   {section==='berita'&&<MarketNews/>}
   {section==='kalkulator'&&<ForexCalculator/>}
+  {section==='support'&&<SupportPage user={user}/>}
  </PortalShell>;
 }

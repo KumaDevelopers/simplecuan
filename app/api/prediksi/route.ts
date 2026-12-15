@@ -11,11 +11,11 @@ export async function GET(request: NextRequest) {
   const sql = database();
   if (!sql) return fail("Prediksi belum tersedia.");
   try {
-    const user = await identity(request).catch(() => null);
+    const user = request.nextUrl.searchParams.get("scope") === "public" ? null : await identity(request).catch(() => null);
     const admin = user?.role === "admin";
     const member = Boolean(user);
     const [result] = await sql`
-      WITH latest AS (SELECT id FROM sc_predictions WHERE audience='public' ORDER BY id DESC LIMIT 1),
+      WITH latest AS (SELECT id FROM sc_predictions WHERE audience='public' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1),
       cards AS (
         SELECT p.id::text AS id, title, release_at, reveal_at, audience,
           (reveal_at > now()) IS TRUE AS waiting,
@@ -50,6 +50,11 @@ export async function POST(request: NextRequest) {
     if (data.action === "delete" && validId(data.id)) {
       await admin.sql`UPDATE sc_predictions SET deleted_at=now() WHERE id=${data.id} AND deleted_at IS NULL`;
       return privateJson({ ok: true });
+    }
+    if (data.action === "audience") {
+      if (!validId(data.id) || (data.audience !== "member" && data.audience !== "public")) return fail("Akses prediksi tidak valid.", 400);
+      const rows = await admin.sql`UPDATE sc_predictions SET audience=${data.audience} WHERE id=${data.id} AND deleted_at IS NULL RETURNING id`;
+      return rows.length ? privateJson({ok:true}) : fail("Prediksi tidak ditemukan.",404);
     }
     if (data.action === "grade") {
       const verdict = data.verdict === "" ? null : data.verdict;

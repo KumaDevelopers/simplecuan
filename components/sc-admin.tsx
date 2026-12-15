@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { ChartNoAxesCombined, Radio, Users, MonitorSmartphone, RefreshCw, ChevronDown } from "lucide-react";
+import { ChartNoAxesCombined, Radio, Users, MonitorSmartphone, RefreshCw, ChevronDown, MessageCircle } from "lucide-react";
+import SupportPage from "./sc-support";
 import RenewalAdmin from "./sc-renewal-admin";
 import { accessDurations, getAccessDuration, type AccessDurationId } from "../lib/membership.mjs";
 import PortalShell from "./sc-portal-shell";
 import { wibInputTime } from "../lib/high-impact-news.mjs";
 import { PredictionContent, PredictionCounts, biasLabels, SignalContent, siteRequest, type User, type Signal, type Prediction, type PredictionFeed } from "./sc-shared";
 
-const tabs = [{ id: "signals", label: "Sinyal gratis", icon: Radio }, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }] as const;
+const tabs = [{ id: "signals", label: "Sinyal gratis", icon: Radio }, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }, { id: "support", label: "Chat Support", icon: MessageCircle }] as const;
 type Tab = typeof tabs[number]["id"];
 type Device = {id:string;label:string;location:string;first_seen_at:string;last_login_at:string|null;last_seen_at:string;active:boolean};
 type Member = {customer_name?:string|null;customer_email?:string|null;customer_phone?:string|null; membership_plan:string; membership_expires_at:string|null; expired:boolean; username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
@@ -18,7 +19,7 @@ const deviceTime=(value:string)=>new Date(value).toLocaleString('id-ID',{timeZon
 export default function Admin({ initialTab = "signals", user }: { initialTab?: Tab; user:User }) {
   return <PortalShell user={user} section={initialTab} admin>
     <div className="sc-portal-title"><div><p>ADMINISTRASI</p><h1>{tabs.find(t=>t.id===initialTab)?.label}</h1></div><a href="/portal/beranda" className="outline">Portal member</a></div>
-    <Editor key={initialTab} tab={initialTab}/>{initialTab==="members"&&<RenewalAdmin/>}
+    {initialTab==="support" ? <SupportPage user={user}/> : <Editor key={initialTab} tab={initialTab}/>}{initialTab==="members"&&<RenewalAdmin/>}
   </PortalShell>;
 }
 
@@ -120,6 +121,8 @@ function Editor({ tab }: { tab: Tab }) {
     const data = Object.fromEntries(new FormData(form));
     if (tab === "prediksi") {
       if (!selectedNews) {setError("Pilih rilis USD high impact hari ini.");return;}
+      data.audience = data.publishPublic === "on" ? "public" : "member";
+      delete data.publishPublic;
       data.eventId = selectedNews.id;
       data.releaseAt = new Date(selectedNews.scheduledAt*1000).toISOString();
       data.revealAt = String(data.revealAt) + "+07:00";
@@ -149,10 +152,11 @@ function Editor({ tab }: { tab: Tab }) {
           <label>Jadwal rilis data (WIB)<input type="datetime-local" name="releaseAt" value={selectedNews?wibInputTime(selectedNews.scheduledAt):""} readOnly required/></label>
           <label>Jam tayang prediksi (WIB)<input type="datetime-local" name="revealAt" required/></label>
           <label>Arah prediksi<select name="bias" required><option value="">Pilih arah</option>{Object.entries(biasLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-          <label>Akses<select name="audience"><option value="public">Publik</option><option value="member">Khusus member</option></select></label>
+
         </div>
+        <label className="sc-publish-option"><input type="checkbox" name="publishPublic"/><span><b>Publikasikan juga ke landing page</b><small>Jika tidak dicentang, hanya member yang bisa melihat prediksi ini.</small></span></label>
         <label>Analisis (opsional)<textarea name="analysis" maxLength={4000} rows={5}/></label>
-        <p className="note">Prediksi publik baru menggantikan kartu publik sebelumnya. Riwayat dan hasil masih bisa dikelola di sini.</p>
+        <p className="note">Landing page hanya menampilkan prediksi publik terbaru yang masih aktif. Semua prediksi tersedia untuk member.</p>
       </>}
       {tab === "members" && <>
         <p>{members.filter(m => m.slot !== null).length} dari 10 slot aktif</p>
@@ -177,6 +181,7 @@ function Editor({ tab }: { tab: Tab }) {
       {tab === "prediksi" && (items as Prediction[]).map(prediction => {
         const gradable = !prediction.waiting && serverTime >= Date.parse(prediction.release_at);
         return <article key={prediction.id}><PredictionContent prediction={prediction} admin/>
+          <label className="sc-publish-option"><input type="checkbox" checked={prediction.audience==="public"} disabled={busy} onChange={event=>void mutate({action:"audience",id:prediction.id,audience:event.target.checked?"public":"member"})}/><span>Publikasikan juga ke landing page</span></label>
           <div className="row sc-outcome-actions">
             <label>Hasil<select disabled={busy || !gradable} value={prediction.verdict ?? ""} onChange={event => void mutate({ action: "grade", id: prediction.id, verdict: event.target.value })}>
               <option value="">Belum dinilai</option><option value="valid">Valid</option><option value="failed">Gagal</option>

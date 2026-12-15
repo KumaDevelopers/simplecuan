@@ -16,6 +16,7 @@ const IndicatorPage=dynamic(()=>import("./sc-indicator-page"));
 const SupportPage=dynamic(()=>import("./sc-support"));
 
 import PublicHeader from "./sc-public-header";
+import PublicLinks from "./sc-public-links";
 const coins=["BTC","ETH","SOL","BNB","XRP"]
 const names=["Bitcoin","Ethereum","Solana","BNB","XRP"]
 const colors=["#f7981a","#657bea","#15161a","#ebb51a","#202a35"]
@@ -75,7 +76,7 @@ type EventRow = {
 };
 type Agenda = { events: EventRow[]; provider: string; sourceUrl: string; scope: string };
 
-function Calendar() {
+export function Calendar() {
   const [mode, pick] = useState(1);
   const [impact, filter] = useState(0);
   const [offset, page] = useState(0);
@@ -135,7 +136,7 @@ function Calendar() {
   </section>;
 }
 
-function Predictions({ user }: { user: User | null }) {
+export function Predictions({ user }: { user: User | null }) {
   const [state, setState] = useState<{ role?: User["role"]; feed: PredictionFeed | null; failed: boolean }>({ feed: null, failed: false });
   const feed = state.role === user?.role ? state.feed : null;
   const failed = state.role === user?.role && state.failed;
@@ -174,7 +175,7 @@ function Predictions({ user }: { user: User | null }) {
     {!feed?.items.length && <p className="empty">{failed ? "Prediksi belum tersedia." : feed ? "Belum ada prediksi dari admin." : "Memuat prediksi…"}</p>}
   </div></section>;
 }
-function FreeSignals({ admin }: { admin: boolean }) {
+export function FreeSignals({ admin }: { admin: boolean }) {
  const [items,set] = useState<Signal[] | null>(null);
  const [failed,setFailed] = useState(false);
  useEffect(() => { siteRequest<Signal[]>("/api/signals").then(set).catch(() => setFailed(true)); }, []);
@@ -212,14 +213,14 @@ export default function Home() {
    <h1>Trading jadi<br/>lebih <em>simpel.</em></h1>
    <p>Pantau sinyal gratis, Prediksi News, dan jadwal rilis ekonomi.</p>
    <div className="row"><a className="solid" href="/paket"><LockKeyhole size={18}/> Lihat Akses Member</a>
-   <a className="outline" href="#sinyal">Sinyal gratis <ArrowRight size={17}/></a></div>
+   <a className="outline" href="/sinyal">Sinyal gratis <ArrowRight size={17}/></a></div>
  </div><MemberOffer/></div></div>
  <div className="wrap body"><FreeSignals admin={false}/><Calendar/><Predictions user={null}/><ForexCalculator/>
  <section id="member" className="sc-join">
    <div><h2>Akses member</h2><p>Promo mulai Rp100.000 untuk 3 bulan.</p></div>
    <div className="row"><a className="outline" href="/masuk">Sudah punya akun</a><a className="solid" href="/paket">Lihat paket promo <ArrowUpRight size={17}/></a></div>
  </section></div></main>
- <footer><div className="wrap row"><Brand href="#home" indonesia/><small>Yuk, pantau pasar bareng SimpleCuan Indonesia!</small></div></footer></div>;
+ <footer><div className="wrap row"><Brand href="#home" indonesia/><small>Yuk, pantau pasar bareng SimpleCuan Indonesia!</small></div><div className="wrap" style={{marginTop:24}}><PublicLinks/></div></footer></div>;
 }
 
 export function MemberPortal({user,section}:{user:User;section:string}) {

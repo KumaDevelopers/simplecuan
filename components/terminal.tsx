@@ -85,6 +85,8 @@ export default function Terminal() {
   const [hideAllIndicators, setHideAllIndicators] = usePersisted("hide-all-indicators-v1", false);
   const [hideAllDrawings, setHideAllDrawings] = usePersisted("hide-all-drawings-v1", false);
   const [goldenEnabled, setGoldenEnabled, goldenReady] = usePersisted("golden-moment-enabled-v3", true);
+  // A chart-only preference: never pause the signal scanner when hiding its drawings.
+  const [goldenChartVisible, setGoldenChartVisible] = usePersisted("golden-chart-visible-v1", true);
   const [goldenCosts, setGoldenCosts, costsReady] = usePersisted<Record<string, GoldenCosts>>("golden-moment-costs-v3", {});
   const [forexProfiles,setForexProfiles,profilesReady]=usePersisted<Record<string,ForexTargetProfile>>("golden-forex-target-profile-v1",{});
   const [selectedGolden, setSelectedGolden] = useState("");
@@ -115,7 +117,7 @@ export default function Terminal() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const market = byId[prefs.symbol] ?? byId.BTCUSDT;
   const goldenMarket = supportsGoldenMarket(market.id);
-  const showGolden = goldenMarket && goldenEnabled;
+  const showGolden = goldenMarket && goldenEnabled && goldenChartVisible;
   const usesBiquote = market.category !== "Crypto" && market.id !== "US10Y";
   const supportedFrames = availableFrames(market);
   const frame = supportedFrames.includes(prefs.frame) ? prefs.frame : supportedFrames[0];
@@ -335,7 +337,7 @@ export default function Terminal() {
   function useNativeGolden() {
     const companionIds = new Set(scripts.filter(script => script.language === "pine" && /GOLDEN_MOMENT_V3/.test(script.source)).map(script => script.id));
     setIndicators(items => items.map(item => companionIds.has(item.kind) ? { ...item, visible: false } : item));
-    setGoldenEnabled(true); setShowGoldenReplay(true); setShowGoldenWatch(false); setHideAllIndicators(false);
+    setGoldenEnabled(true); setGoldenChartVisible(true); setShowGoldenReplay(true); setShowGoldenWatch(false); setHideAllIndicators(false);
     golden.refresh(); setGoldenTab("signals"); setDialog("golden");
     tell("Golden native aktif. Pine companion dijeda; indikator lain tidak diubah.");
   }
@@ -501,7 +503,10 @@ export default function Terminal() {
               <div className="ohlc" aria-label="Harga OHLC">
                 {([["O", observed?.open], ["H", observed?.high], ["L", observed?.low], ["C", observed?.close]] as const).map(([label, value]) => <span key={label}>{label} <b className={direction(observed && observed.close - observed.open)}>{number(value, market.precision)}</b></span>)}
               </div>
-              {goldenMarket && <GoldenStatus state={golden} replayForDisplay={replayForDisplay} onOpen={() => setDialog("golden")}/>}
+              {goldenMarket && <div style={{display:"flex",alignItems:"center",gap:4,minWidth:0}}>
+                <GoldenStatus state={golden} replayForDisplay={replayForDisplay} onOpen={() => setDialog("golden")}/>
+                <button type="button" className="icon-btn tiny" style={{pointerEvents:"auto",flexShrink:0}} aria-pressed={goldenChartVisible} title={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} aria-label={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} onClick={() => setGoldenChartVisible(v => !v)}>{goldenChartVisible ? <Eye size={15}/> : <EyeOff size={15}/>}</button>
+              </div>}
               <div className="plot-labels" aria-label="Kontrol indikator di chart">{shortIndicators.map(config => {
                 const script = scripts.find(item => item.id === config.kind);
                 const name = byIndicator[config.kind]?.short ?? script?.name ?? config.kind;
@@ -568,7 +573,7 @@ export default function Terminal() {
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
                   <div className="manager-title"><strong>Azusa Golden · Native v{GOLDEN_RELEASE}</strong><small>Server · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
-                  <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
+                  <button type="button" className="icon-btn tiny" aria-pressed={goldenChartVisible} title={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} aria-label={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} onClick={() => setGoldenChartVisible(v => !v)}>{goldenChartVisible ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
                 <p className="runtime-error">{!golden.enabled ? "Pemindaian dijeda." : golden.loading ? "Memuat candle dan kalender…" : golden.error ||
                   `${visibleLive.filter(isOpenGoldenSignal).length} live aktif/pending · ${recentReplay.length} SIM 7 hari · ${visibleReplay.length - recentReplay.length} arsip SIM · ${signalLabels} label sinyal`}</p>

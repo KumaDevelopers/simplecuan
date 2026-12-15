@@ -1,5 +1,7 @@
 "use client"
 import { isBiquote } from "../lib/feed-presentation";
+import { CalendarImpact } from "./calendar-impact";
+import { calendarImpactLevel } from "../lib/calendar-impact.mjs";
 import {useEffect,useState} from "react"
 import {ArrowUpRight, ArrowRight, CalendarDays, Sparkles, CandlestickChart, Radio, Newspaper, Activity, Maximize2, ChevronDown, ChevronLeft,ChevronRight,  LockKeyhole, Check} from "lucide-react"
 import { Brand, SignalContent, PredictionContent, PredictionCounts, siteRequest, type User, type Signal, type PredictionFeed } from "../components/sc-shared"
@@ -100,7 +102,7 @@ function Calendar() {
   const rows = data?.events.filter(event => {
     const eventDay = wibDay(event.scheduledAt * 1000);
     const matches = mode === 3 ? eventDay >= monday && eventDay < monday + 7 : eventDay - today === mode - 1;
-    return matches && event.importance >= impact;
+    return matches && (impact === 0 || calendarImpactLevel(event.importance) >= impact);
   }) ?? [];
   const start = offset >= rows.length ? 0 : offset;
 
@@ -118,7 +120,7 @@ function Calendar() {
         <small>{row.timePrecision === "exact" ? date(row.scheduledAt*1000) + " WIB" : new Date(row.scheduledAt*1000).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",year:"numeric"}) + " · jam tentatif"}</small>
         <b>{row.currency}</b>
         <div>{row.sourceUrl && !isBiquote(row.sourceUrl) ? <a href={row.sourceUrl} target="_blank" rel="noopener noreferrer"><b>{row.title}</b></a> : <b>{row.title}</b>}
-          <p>{["","Rendah","Sedang","Tinggi"][row.importance]}</p></div>
+          <p style={{marginTop:4}}><CalendarImpact impact={row.importance}/></p></div>
         {[row.actual,row.forecast,row.previous].map((value,index) => <div key={index}>
           <small>{["Aktual","Perkiraan","Sebelumnya"][index]}</small><p>{value ?? "—"}</p>
         </div>)}

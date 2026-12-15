@@ -1,5 +1,7 @@
 "use client";
 import { displayFeed, isBiquote } from "../lib/feed-presentation";
+import { CalendarImpact } from "./calendar-impact";
+import { calendarImpactLevel } from "../lib/calendar-impact.mjs";
 
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Coins, ExternalLink, Globe2, RefreshCw, Search, Star, X } from "lucide-react";
@@ -135,14 +137,14 @@ export function CalendarPanel({ timezone }: { timezone: string }) {
   const [highOnly, setHighOnly] = useState(false);
   const [past, setPast] = useState(false);
   const now = Date.now();
-  const filtered = (payload?.items ?? []).filter(event => (past ? event.date < now : event.date >= now) && (!highOnly || event.impact >= 3));
+  const filtered = (payload?.items ?? []).filter(event => (past ? event.date < now : event.date >= now) && (!highOnly || calendarImpactLevel(event.impact) === 3));
   return <div className="editorial calendar">
     <div className="category-filters"><button className={!past ? "selected" : ""} onClick={() => setPast(false)}>Mendatang</button><button className={past ? "selected" : ""} onClick={() => setPast(true)}>Riwayat</button><button className={highOnly ? "selected" : ""} onClick={() => setHighOnly(value => !value)}>Dampak tinggi</button></div>
     <div className="feed-update"><span>{payload?.updated ? "Diperbarui " + time(payload.updated, timezone) + (payload.stale ? " · data tersimpan" : "") : loading ? "Memuat kalender…" : "Pembaruan gagal"}</span><button className="icon-btn tiny" onClick={refresh} aria-label="Perbarui kalender"><RefreshCw size={14}/></button></div>
     {payload?.error && <p className="empty-inline">{displayFeed(payload.error)}</p>}
     {filtered.slice(0,36).map(event => <div className="calendar-item" key={event.id}>
       <div className="news-meta"><span><Globe2 size={12}/>{event.country}{!isBiquote(event.source) && event.source ? ` · ${event.source}` : ""}</span><time>{stamp(event.date, timezone, "medium")}</time></div>
-      <div className="event-title"><span className={"impact impact-" + event.impact} aria-label={"Dampak " + event.impact}>▂▅▇</span>{event.url && !isBiquote(event.url) ? <a href={event.url} target="_blank" rel="noopener noreferrer">{event.title}</a> : <strong>{event.title}</strong>}</div>
+      <div className="event-title"><CalendarImpact impact={event.impact}/>{event.url && !isBiquote(event.url) ? <a href={event.url} target="_blank" rel="noopener noreferrer">{event.title}</a> : <strong>{event.title}</strong>}</div>
       <div className="release-values"><span>Sebelumnya <strong>{event.previous ?? "—"}</strong></span><span>Perkiraan <strong>{event.forecast ?? "—"}</strong></span><span>Aktual <strong>{event.actual ?? "—"}</strong></span></div>
       <small className="event-state">{event.actual ? "Dirilis" : event.date < now ? "Jadwal terlewati" : "Terjadwal"}</small>
     </div>)}

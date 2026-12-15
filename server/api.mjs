@@ -1,4 +1,5 @@
 import { getFundamentalSnapshot } from "./fundamentals.mjs";
+import { calendarImpactLevel } from "../lib/calendar-impact.mjs";
 import { aggregateBars, binanceFrames, bucketTime, byId, frames, parseBinanceRows, validBar, yieldFrames } from "../lib/instruments.mjs";
 
 const mem = new Map();
@@ -208,14 +209,14 @@ export function parseBls(ics) {
     const rawZone = startLine.match(/TZID=([^:;]+)/)?.[1]?.replaceAll('"', "");
     const tz = rawZone === "US-Eastern" ? "America/New_York" : rawZone;
     const date = start[7] ? Date.UTC(...parts) : utcFromLocal(parts, tz || "America/New_York");
-    return { id: title + date, title, date, source: "BLS", country: "US", impact: /Employment Situation|Consumer Price Index|Producer Price Index/i.test(title) ? 3 : 2, actual: null, forecast: null, previous: null, url: link(rows.find(row => row.startsWith("URL:"))?.slice(4)) };
+    return { id: title + date, title, date, source: "BLS", country: "US", impact: 0, actual: null, forecast: null, previous: null, url: link(rows.find(row => row.startsWith("URL:"))?.slice(4)) };
   }).filter(Boolean);
 }
 
 async function calendar(env) {
   const snapshot = await getFundamentalSnapshot();
   if (snapshot.status === "live") {
-    return snapshot.events.map(row => ({ id: row.id, title: row.title, date: row.scheduledAt * 1000, source: row.source, country: "US", impact: row.importance, actual: row.actual, forecast: row.forecast, previous: row.previous, url: row.sourceUrl || row.providerUrl })).slice(0, 200);
+    return snapshot.events.map(row => ({ id: row.id, title: row.title, date: row.scheduledAt * 1000, source: row.source, country: "US", impact: calendarImpactLevel(row.calendarImportance), actual: row.actual, forecast: row.forecast, previous: row.previous, url: row.sourceUrl || row.providerUrl })).slice(0, 200);
   }
   // Do not present stale values as current in the public calendar panel.
   const outcomes = await Promise.allSettled([upstream(BLS, "text"), upstream("https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", "text")]);
@@ -230,7 +231,7 @@ async function calendar(env) {
         if (!Number.isFinite(timestamp)) continue;
         const dt = new Date(timestamp);
         const date = utcFromLocal([dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate(), 14, 0, 0], "America/New_York");
-        data.push({ id: "fomc-" + date, title: "FOMC policy decision", date, source: "Federal Reserve", country: "US", impact: 3, actual: null, forecast: null, previous: null, url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" });
+        data.push({ id: "fomc-" + date, title: "FOMC policy decision", date, source: "Federal Reserve", country: "US", impact: 0, actual: null, forecast: null, previous: null, url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" });
       }
     }
   }

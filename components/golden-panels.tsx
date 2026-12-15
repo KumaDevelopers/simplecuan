@@ -34,7 +34,7 @@ export function recentGoldenSignals<T extends { createdAt: number; status?: stri
   return visibleGoldenSignals(signals, asOf).filter(s => Number.isFinite(s.createdAt) && s.createdAt >= asOf - 7 * 86400 && s.createdAt <= asOf);
 }
 export function goldenRecentAsOf(state: EngineState) {
-  return Math.max(Date.now()/1000, state.report?.evaluatedAt ?? 0, state.replayReport?.evaluatedAt ?? 0);
+  return state.updatedAt || Date.now()/1000;
 }
 
 export function useGoldenVisibilityClock() {
@@ -119,13 +119,12 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
   enabled: boolean; onToggle: () => void; showReplay: boolean; onToggleReplay: () => void; costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void; onForexProfile: (profile:ForexTargetProfile)=>void;
 }) {
   const [selectedFilter, setFilter] = useState<string | null>(null);
-  const [historyMessage, setHistoryMessage] = useState("");
+
   const blocked = useMemo(() => goldBookConflictFrames(state.signals, state.replayReport?.signals ?? []), [state.signals, state.replayReport]);
   const active = goldBookVisible(state.signals, blocked).filter(signal => !signal.reverseAtActivation && ["pending", "active"].includes(signal.status)).length;
   const filter = selectedFilter ?? (active > 0 ? "open" : "closed");
   const [shown, setShown] = useState(30);
-  const clock = useGoldenVisibilityClock();
-  const asOf = Math.max(clock, goldenRecentAsOf(state));
+  const asOf = goldenRecentAsOf(state);
   const replay = (state.replayReport?.signals ?? []).filter(signal => !signal.reverseAtActivation);
   const shownReplay = useMemo(() => goldBookVisible(visibleGoldenSignals(replayForDisplay, asOf), blocked), [replayForDisplay, asOf, blocked]);
   const recentReplay = useMemo(() => recentGoldenSignals(shownReplay, asOf), [shownReplay, asOf]);
@@ -154,7 +153,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     dollar?.direction === -1 ? "Melemah · prioritas BUY XAUUSD" : "Netral";
   const exportLedger = () => download("Azusa-Golden-" + market.id + "-ledger.json", JSON.stringify({ version: "golden-v3.0", engineVersion: GOLDEN_RELEASE, market: market.id, source: state.source, startedAt: state.ledgerStartedAt,
     exportedAt: Date.now() / 1000, assumptions: costs, report: state.report,
-    note: "Observasi forward di browser ini; bukan broker fill. Semua versi penerbitan tetap tercatat. Target 70–80% belum diverifikasi out-of-sample. Data yang terputus dilaporkan sebagai unresolved." }, null, 2), "application/json");
+    note: "Observasi forward di server; bukan broker fill. Semua versi penerbitan tetap tercatat. Target 70–80% belum diverifikasi out-of-sample. Data yang terputus dilaporkan sebagai unresolved." }, null, 2), "application/json");
   return <section className="golden-panel">
     <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL + FUNDAMENTAL · v{GOLDEN_RELEASE}</span><h3><Sparkles size={18}/>Azusa Golden</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
     <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "M5–W1 · verifikasi limit M1/M5" : market.category === "Crypto" ? "Crypto · regime adaptif M5–W1" : market.category === "Forex" ? "Forex · pullback & range" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
@@ -182,7 +181,6 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     </div>
     <details className="golden-details"><summary>Performa dan statistik</summary>
     <GoldenDailyPanel live={state.report?.daily} sim={state.replayReport?.daily} asOf={asOf}/>
-    {state.replayCheckpoint && <p className="golden-validation">Riwayat SIM tersimpan di browser sejak {time(state.replayCheckpoint.startedAt,"Asia/Jakarta")} WIB. Cakupan sebelum waktu tersebut bergantung pada candle yang tersedia saat mulai.</p>}
     {state.replayStorageError && <p className="golden-notice">{state.replayStorageError}</p>}
     <details className="golden-validation"><summary>Statistik historis seluruh cakupan (bukan win rate harian)</summary><p>LIVE semua versi · {outcomeCounts(state.report?.metrics ?? {})} · WR {metric(state,"winRate") === null ? "—" : number(metric(state,"winRate"),1)+"%"}.</p><p>SIM · {outcomeCounts(state.replayReport?.metrics ?? {})} · WR {value(state.replayReport?.metrics?.winRate) === null ? "—" : number(value(state.replayReport?.metrics?.winRate),1)+"%"}.</p></details>
     <div className="golden-coverage" aria-label="Kesiapan timeframe">{Object.keys(tfNames).map(frame => {
@@ -192,13 +190,13 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     })}</div>
     </details>
     <details className="golden-details"><summary>Riwayat dan simulasi</summary>
-    {market.id==="XAUUSD" && <div className="golden-replay-note"><strong>Arsip otomatis Gold</strong><p>Hasil SIM selesai disimpan di browser ini menurut sumber dan biaya. Arsip 14 Desember 2026 berasal dari rekonstruksi empat ekspor candle dengan data M1 terbatas. Buka Riwayat per tanggal untuk melihat sesi lama.</p></div>}
-    <div className="golden-replay-note"><label> Pulihkan hasil LIVE lama (JSON ledger / diagnostik): <input type="file" accept=".json,application/json" disabled={!state.report || state.reviewRequired} onChange={async e=>{
-      const file=e.currentTarget.files?.[0]; e.currentTarget.value="";
-      if(!file)return;
-      try { if(file.size>25*1024*1024) throw new Error("File terlalu besar (maksimal 25 MB)."); setHistoryMessage(state.restoreHistory(JSON.parse(await file.text()))); }
-      catch(error){setHistoryMessage(error instanceof Error?error.message:"Gagal membaca arsip.");}
-    }}/></label><p>Hanya hasil LIVE selesai yang benar-benar tercatat di file asli. TP/SL/CUT diimpor bersama, hasil terminal yang ada tidak ditimpa. SIM tidak dipromosikan menjadi LIVE.</p>{historyMessage&&<p role="status">{historyMessage}</p>}</div>
+    <p className="golden-replay-note">Server {state.source} · revisi #{state.revision}. Riwayat lokal lama disimpan terpisah dan tidak memengaruhi hasil bersama.</p>
+
+
+
+
+
+
     <div className="golden-replay-note"><label><input type="checkbox" checked={showReplay} onChange={onToggleReplay}/> Tampilkan hasil SIM di chart</label><p><strong>{filter === "archive" ? "Arsip SIM · terbit lebih dari 7 hari lalu" : "SIM 7 hari · berdasarkan tanggal terbit"}</strong> · {replayClosed} selesai · WR {value(replayMetrics.winRate) === null ? "—" : number(value(replayMetrics.winRate), 1) + "%"} · {replayClosed ? `${outcomeCounts(replayMetrics)} · Net ${number(value(replayMetrics.netR), 2)}R setelah biaya.` : "Belum ada hasil SIM yang selesai."} {(value(replayMetrics.pending) ?? 0) + (value(replayMetrics.active) ?? 0)} rencana SIM terbuka.</p><p>{market.id === "XAUUSD" ? "Replay teknikal memakai jadwal news yang sudah diketahui, tanpa backfill actual atau DXY historis. Sejak v4.49, posisi SIM yang masih terbuka dapat di-cut atau di-cancel ketika arah LIVE/SIM pada timeframe yang sama bertentangan dan arah dominan terkonfirmasi" : "Replay teknikal tanpa fundamental historis"}; hasil ini terpisah dari LIVE. Resolusi eksekusi mengikuti label tiap signal. Status abu-abu disembunyikan 3 jam sejak terbit; ledger audit tetap lengkap. Hasil dari seluruh cakupan tersedia di tab Hasil posisi.</p></div>
     </details>
     <details className="golden-details"><summary>{newsWatch ? "Rekomendasi WATCH saat news" : "Kandidat WATCH terbaru"}</summary>
@@ -221,14 +219,14 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
         <option value="balanced">Balanced</option><option value="extended">Extended (30+ pip)</option><option value="intraday">Intraday (range HTF extended)</option>
       </select></label>
     </details>}
-    <details className="golden-details"><summary>Biaya &amp; metode penghitungan</summary><p>Asumsi dalam satuan harga {market.quote || "USD"}; sesuaikan dengan broker / bursa. Spread dan komisi adalah biaya round-trip. Biaya setiap sinyal dikunci saat terbit.</p>
-      {costs && market.category === "Crypto" && <><p>{costs.rateModel === CRYPTO_COST_MODEL ? "Mode persentase otomatis: spread 0,015%, komisi round-trip 0,20%, slippage stop 0,02% dari harga setiap entry. Ini asumsi default, bukan tarif bursa terverifikasi." : looksLikeLegacyCryptoDefault(costs) ? "Biaya nominal tersimpan cocok dengan pola default lama dan mungkin dihitung pada harga BTC/crypto yang berbeda. Konfirmasi perubahan mode jika sesuai tarifmu." : "Mode nominal manual: biaya tersimpan tidak diubah otomatis."}</p>{costs.rateModel === CRYPTO_COST_MODEL ? <button className="subtle-button" onClick={() => { const price=state.frames["5m"]?.bars.at(-1)?.close; const fixed=typeof price === "number" ? cryptoRateCosts(price,10 ** -(market.precision ?? 2)) : null; onCosts(fixed ?? {spread:costs.spread,commission:costs.commission,slippage:costs.slippage}); }}>Ubah ke nominal manual</button> : <button className="subtle-button" onClick={() => onCosts(toCryptoRateModel(costs))}>Gunakan tarif default persentase (asumsi)</button>}</>}
-      {costs && costs.rateModel !== CRYPTO_COST_MODEL && <div className="golden-costs">{([["spread", "Spread"], ["commission", "Komisi round-trip"], ["slippage", "Slippage stop"]] as const).map(([key, label]) => <label key={key}>{label}<input type="number" min="0" step="any" inputMode="decimal" value={costs[key]} onChange={event => {
-        const next = Number(event.target.value); if (event.target.value !== "" && Number.isFinite(next) && next >= 0) onCosts({ ...costs, [key]: next });
-      }}/></label>)}</div>}
+    <details className="golden-details"><summary>Biaya dan metode penghitungan</summary><p>{market.id==="BTCUSDT"?"Binance Spot · spread 0,015%, komisi 0,20%, slippage 0,02%.":"Gold · spread 0,30, komisi 0,10, slippage 0,10."} Asumsi biaya sama untuk semua pengguna.</p>
+
+
+
+
       <p>Gold LIVE memakai M1 tertutup jika siap saat penerbitan, selain itu M5. Pending tidak diaktifkan oleh wick sebelum publikasi. Gold SIM M5 memakai M1 bila tersedia, dan swing SIM memakai M5 sejak cakupan M5; candle sumber/pemicu hanya sebelum cakupan itu. Forex/crypto tetap memakai eksekusi LIVE M5. Sistem tidak mengirim order. Jika urutan TP dan SL dalam satu candle tidak diketahui, hasil konservatif digunakan. Fill broker nyata dapat berbeda.</p>
       <p>Drawdown: {number(metric(state, "maxDrawdownR"), 2)}R · Ekspektasi: {number(metric(state, "expectancyR"), 2)}R/trade · Hasil belum lengkap: {metric(state, "unresolved") ?? 0}. R dihitung per trade; posisi bersamaan belum menjadi simulasi ukuran portofolio.</p>
-      <p>Input per timeframe: crypto 400; forex / gold 180. Scanner memantau semua tab pasar yang terbuka (maksimal 5) selama halaman dan Golden aktif, termasuk tab yang tidak sedang dipilih. Menutup tab/halaman menghentikan pemantauan pair tersebut. Bukan layanan server 24 jam. Riwayat perangkat lain belum disinkronkan.</p>
+      <p>Server menghitung sinyal bersama untuk Gold dan BTC. Waktu pembaruan mengikuti ketersediaan data pasar.</p>
     </details>
     {state.updatedAt > 0 && <p className="golden-updated">Diperiksa {time(state.updatedAt, timezone)} · {displayFeed(state.source)}</p>}
   </section>;

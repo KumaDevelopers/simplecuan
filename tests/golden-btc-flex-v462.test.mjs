@@ -52,7 +52,7 @@ test('production dispatch only BTC when fixed offset policy is enabled; prior le
   assert.equal(r.config.btcFlexibleRoutes,market==='BTCUSDT');assert.equal(r.methods.some(m=>BTC_METHODS.includes(m)),market==='BTCUSDT');
  }
  assert.equal(evaluateGoldenSignals({market:'BTCUSDT',asOf:t,options:{limitEntryOffsetPolicy:true,btcFlexibleRoutes:false}}).config.btcFlexibleRoutes,false);
- const source=fs.readFileSync(new URL('../components/use-golden-signals.ts',import.meta.url),'utf8');assert.equal((source.match(/btcFlexibleRoutes: true/g)||[]).length,2);
+ const source=fs.readFileSync(new URL('../server/golden-shared.mjs',import.meta.url),'utf8');assert.equal((source.match(/btcFlexibleRoutes: true/g)||[]).length,1);assert.match(source,/\.\.\.input,mode:'live'/);assert.match(source,/\.\.\.input,mode:'technical-replay'/);
 });
 test('new setup detection is causal and rejects unclosed or discontinuous source',()=>{
  const b=Array.from({length:80},(_,i)=>{const c=47000+i*30+Math.sin(i)*150;return {time:t+i*300,end:t+(i+1)*300,open:c-25,high:c+70,low:c-70,close:c,volume:100,closed:true};});

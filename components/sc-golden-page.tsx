@@ -6,7 +6,7 @@ import {verifiedGoldenMarkets} from '../lib/golden-market-access.mjs';
 import {byId} from '../lib/instruments.mjs';
 import {defaultForexTargetProfile,GOLDEN_RELEASE} from '../lib/golden-engine.mjs';
 import {goldBookConflictFrames,goldBookVisible} from '../lib/golden-book-direction.mjs';
-import {GOLDEN_LABELS,isGoldenOutcome,isOpenGoldenSignal,visibleGoldenSignals,liveGoldenCounterparts,validateCosts,goldenCutLabel} from '../lib/golden-display.mjs';
+import {GOLDEN_LABELS,isGoldenOutcome,isOpenGoldenSignal,visibleGoldenSignals,displayedGoldenCounterparts,validateCosts,goldenCutLabel} from '../lib/golden-display.mjs';
 import {goldenWibDay} from '../lib/golden-daily.mjs';
 import {goldOnePipStats,goldenRealizedAmount} from '../lib/golden-result-label.mjs';
 import type {GoldenCosts,GoldenSignal,ForexTargetProfile} from '../lib/golden-types';
@@ -35,10 +35,10 @@ export default function GoldenPage(){
  const {store:feedStore,state:feed}=useMarketTabsFeed({symbol:pair,frame:'15m'},provider);
  const {store,state}=useGoldenTabs(market,feed.source,ready&&enabled,profiles[pair]??defaultForexTargetProfile(market));
  const initCosts=useCallback((id:string,value:GoldenCosts)=>setCosts(old=>validateCosts(old[id])?old:{...old,[id]:value}),[setCosts]);
- const clock=useGoldenVisibilityClock(),asOf=Math.max(clock,goldenRecentAsOf(state));
+ const asOf=goldenRecentAsOf(state);
  const blocked=useMemo(()=>goldBookConflictFrames(state.signals,state.replayReport?.signals??[]),[state.signals,state.replayReport]);
  const live=useMemo(()=>goldBookVisible(visibleGoldenSignals(state.signals,asOf),blocked),[state.signals,asOf,blocked]);
- const sim=useMemo(()=>{const all=state.replayReport?.signals??[],matches=liveGoldenCounterparts(state.signals,all);return recentGoldenSignals(goldBookVisible(visibleGoldenSignals(all.filter(s=>!matches.has(s.id)),asOf),blocked),asOf)},[state.signals,state.replayReport,blocked,asOf]);
+ const sim=useMemo(()=>{const all=state.replayReport?.signals??[],matches=displayedGoldenCounterparts(state.signals,all);return recentGoldenSignals(goldBookVisible(visibleGoldenSignals(all.filter(s=>!matches.has(s.id)),asOf),blocked),asOf)},[state.signals,state.replayReport,blocked,asOf]);
  const rows=(mode==='live'?live:sim).filter(s=>(!s.market||s.market===pair)&&(frame==='all'||s.timeframe===frame)&&(status==='all'||(status==='open'?isOpenGoldenSignal(s):isGoldenOutcome(s)))).sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt));
  const daily=(mode==='live'?state.report:state.replayReport)?.daily;
  const today=daily?.days[goldenWibDay(asOf)??''];
@@ -60,7 +60,7 @@ export default function GoldenPage(){
  <small>Semua timeframe · Hasil berdasarkan waktu posisi selesai. Cut profit dihitung menang, cut loss dihitung kalah. Jumlah terbit termasuk limit yang batal.</small>
  </div>}
  <div className="sc-news-controls"><select aria-label="Timeframe" value={frame} onChange={e=>{setFrame(e.target.value);setPage(0)}}><option value="all">Semua timeframe</option>{frames.map(tf=><option key={tf} value={tf}>{GOLDEN_LABELS[tf]??tf}</option>)}</select><select aria-label="Status sinyal" value={status} onChange={e=>{setStatus(e.target.value);setPage(0)}}><option value="all">Semua status</option><option value="open">Pending & aktif</option><option value="closed">Hasil selesai</option></select></div>
- <div className="sc-feed-notice"><span className={'sc-feed-dot '+(enabled&&!state.error?'is-on':'')}/>{!enabled?'Scanner dijeda':state.error?'Data pasar belum tersedia':state.loading?'Memuat candle & kalender…':state.refreshing?'Memperbarui sinyal…':'Scanner aktif'}{state.updatedAt>0&&<small> · {formatDate(state.updatedAt*1000)} WIB</small>}</div>
+ <div className="sc-feed-notice"><span className={'sc-feed-dot '+(enabled&&!state.error?'is-on':'')}/>{!enabled?'Scanner dijeda':state.error?state.error:state.loading?'Memuat candle & kalender…':state.refreshing?'Memperbarui sinyal…':'Server · '+state.source+' · #'+state.revision}{state.updatedAt>0&&<small> · {formatDate(state.updatedAt*1000)} WIB</small>}</div>
  {state.storageError&&<p className="sc-feed-notice" role="alert">{state.storageError}</p>}
  {rows.length>0?<div className="sc-golden-grid">{rows.slice(current*size,(current+1)*size).map(s=><GoldenCard key={s.id} signal={s} pair={pair}/>)}</div>:<div className="panel sc-feed-empty">{!enabled?'Aktifkan scanner untuk membaca sinyal.':state.loading?'Menunggu data pasar…':state.error?'Belum dapat membaca feed. Coba perbarui.':'Belum ada sinyal yang cocok dengan filter ini.'}</div>}
  {rows.length>size&&<div className="sc-list-pagination"><small>{rows.length} sinyal</small><div><button aria-label="Sebelumnya" disabled={!current} onClick={()=>setPage(current-1)}><ChevronLeft size={19}/></button><span>{current+1} / {pages}</span><button aria-label="Berikutnya" disabled={current+1>=pages} onClick={()=>setPage(current+1)}><ChevronRight size={19}/></button></div></div>}

@@ -44,5 +44,5 @@ test('app policy can enable flex while old LIVE history version remains supporte
  const r=evaluateGoldenSignals(args);assert.equal(r.signals.length,0);assert.equal(r.config.goldFlexibleRoutes,true);assert.equal(r.config.goldM15ReverseOnActivation,true);assert.equal(r.config.goldM30ReverseOnActivation,true);assert.equal(r.config.goldH1ReverseOnActivation,true);
 });
 test('flex route enabled in both production LIVE and SIM',()=>{
- const source=fs.readFileSync(new URL('../components/use-golden-signals.ts',import.meta.url),'utf8');assert.equal((source.match(/goldFlexibleRoutes: true/g)||[]).length,2);
+ const source=fs.readFileSync(new URL('../server/golden-shared.mjs',import.meta.url),'utf8');assert.equal((source.match(/goldFlexibleRoutes: true/g)||[]).length,1);assert.match(source,/\.\.\.input,mode:'live'/);assert.match(source,/\.\.\.input,mode:'technical-replay'/);
 });

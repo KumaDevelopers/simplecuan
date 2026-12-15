@@ -44,17 +44,7 @@ const GoldenWorker=memo(function GoldenWorker({symbol,frame,provider,feedStore,s
  provider:string;feedStore:MarketFeedStore;store:Store;enabled:boolean;costs:GoldenCosts|null;profile:ForexTargetProfile;onInitialCosts:(id:string,costs:GoldenCosts)=>void;
 }){
  const market=byId[symbol];
- const feed=useMarketTabFeedState({symbol,frame},provider,feedStore);
- const [observedSource,setObservedSource]=useState("");
- const crypto=market.category==="Crypto";
- useEffect(()=>{if(feed.source==="Binance Spot"||feed.source==="OKX Spot")setObservedSource(feed.source);},[feed.source]);
- const source=crypto?(provider==="okx"?"OKX Spot":provider==="binance"?"Binance Spot":observedSource):"biquote MT5";
- const reference=feed.bars.at(-1)?.close;
- const supported=supportsGoldenMarket(symbol);
- useEffect(()=>{
-  if(enabled&&supported&&!validateCosts(costs)&&typeof reference==="number"&&reference>0)onInitialCosts(symbol,initialGoldenCosts(market,reference));
- },[enabled,supported,costs,reference,symbol,market,onInitialCosts]);
- const result=useGoldenSignals(market,provider,source,enabled&&supported&&Boolean(source)&&Boolean(validateCosts(costs)),costs,profile);
+ const result=useGoldenSignals(market,enabled&&supportsGoldenMarket(symbol));
  useLayoutEffect(()=>()=>store.publish(symbol),[store,symbol]);
  useLayoutEffect(()=>{store.publish(symbol,result);},[store,symbol,result]);
  return null;

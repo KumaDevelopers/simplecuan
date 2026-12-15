@@ -19,18 +19,18 @@ export default function SignalHistory({state}:{state:Props}){
    for(const key of Object.keys(localStorage)){
     if(!key.startsWith('azusa:')||!key.endsWith(':sim:'+state.key))continue;
     const version=key.split(':')[1];
-    if(!/^\d+(\.\d+){1,3}$/.test(version)||version===goldenStrategyVersion(state.market.id))continue;
+    if(!/^\d+(\.\d+){1,3}$/.test(version))continue;
     try{
      const raw=JSON.parse(localStorage.getItem(key)||'null');
      const ledger=readGoldenLedger(raw,{market:state.market.id,source:state.source});
      if(!ledger){setError(true);continue}
-     books['SIM v'+version]=ledger.signals.filter(s=>s.mode==='technical-replay'&&s.version===version);
+     books['Arsip lokal SIM v'+version]=ledger.signals.filter(s=>s.mode==='technical-replay'&&s.version===version);
     }catch{setError(true)}
    }
   }catch{setError(true)}
   setSaved(books);
  },[open,state.key,state.source,state.market.id]);
- const label=state.market.id==='XAUUSD'?'SIM Gold · arsip otomatis':'SIM v'+goldenStrategyVersion(state.market.id);
+ const label=state.market.id==='XAUUSD'?'SIM Gold · server':'SIM v'+goldenStrategyVersion(state.market.id);
  const books:Record<string,GoldenSignal[]>={LIVE:state.signals,[label]:state.replayReport?.signals??[],...saved};
  const selected=book||label;
  const rows=open?(books[selected]??[]).filter(s=>!s.reverseAtActivation&&!['active','pending'].includes(s.status)&&(!date||goldenWibDay(s.resolvedAt??s.createdAt)===date)).sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt)):[];

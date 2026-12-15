@@ -20,7 +20,7 @@ import { useIndicators } from "./use-indicators";
 import {GoldenTabWorkers,useGoldenTabs} from "./golden-tabs";
 import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary, recentGoldenSignals, goldenRecentAsOf, useGoldenVisibilityClock } from "./golden-panels";
 import { goldBookConflictFrames, goldBookVisible } from "../lib/golden-book-direction.mjs";
-import { signalVisuals, goldenWatchVisuals, validateCosts, visibleGoldenSignals, liveGoldenCounterparts, isGoldenOutcome, isOpenGoldenSignal, goldenLabelTime } from "../lib/golden-display.mjs";
+import { signalVisuals, goldenWatchVisuals, validateCosts, visibleGoldenSignals, displayedGoldenCounterparts, isGoldenOutcome, isOpenGoldenSignal, goldenLabelTime } from "../lib/golden-display.mjs";
 import { GOLDEN_RELEASE, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
 import { goldenResultLabel } from "../lib/golden-result-label.mjs";
 import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
@@ -134,17 +134,17 @@ export default function Terminal() {
   const marketIndicators = useMemo(() => marketIndicatorConfigs(market.id, indicators, scripts), [market.id, indicators, scripts]);
   const indicatorState = useIndicators(marketIndicators, scripts, marketState.bars, market, frame, marketState.source, ready && scriptsReady, runnerKey, runRevision);
   const last = marketState.bars.at(-1);
-  const selectedCosts = validateCosts(goldenCosts[market.id]) ? goldenCosts[market.id] : null;
+
   const goldenRunning=ready&&goldenReady&&costsReady&&profilesReady&&goldenEnabled;
   const forexProfile:ForexTargetProfile=forexProfiles[market.id] ?? defaultForexTargetProfile(market);
   const initGoldenCosts=useCallback((id:string,costs:GoldenCosts)=>setGoldenCosts(previous=>validateCosts(previous[id])?previous:{...previous,[id]:costs}),[setGoldenCosts]);
   const {store:goldenStore,state:golden}=useGoldenTabs(market,marketState.source,goldenRunning&&goldenMarket,forexProfile);
-  const goldenClock = useGoldenVisibilityClock();
-  const goldenAsOf = Math.max(goldenClock, goldenRecentAsOf(golden));
+  const selectedCosts:GoldenCosts|null=golden.costKey?JSON.parse(golden.costKey):null;
+  const goldenAsOf = goldenRecentAsOf(golden);
   const { replayForDisplay, liveByReplayId } = useMemo(() => {
     const replay = golden.replayReport?.signals ?? [];
     // Compare against the full LIVE ledger before applying chart or age filters.
-    const liveByReplayId = liveGoldenCounterparts(golden.signals, replay);
+    const liveByReplayId = displayedGoldenCounterparts(golden.signals, replay);
     return { liveByReplayId, replayForDisplay: replay.filter(signal => !liveByReplayId.has(signal.id)) };
   }, [golden.replayReport, golden.signals]);
   const blockedDirectionFrames = useMemo(() => goldBookConflictFrames(golden.signals, golden.replayReport?.signals ?? []), [golden.signals, golden.replayReport]);
@@ -565,7 +565,7 @@ export default function Terminal() {
               {goldenMarket && <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Azusa Golden · Native v{GOLDEN_RELEASE}</strong><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
+                  <div className="manager-title"><strong>Azusa Golden · Native v{GOLDEN_RELEASE}</strong><small>Server · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
@@ -583,7 +583,7 @@ export default function Terminal() {
                   const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
                   const replayReport = golden.replayReport;
                   download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
-                    schemaVersion: 3, engineVersion: GOLDEN_RELEASE, reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
+                    schemaVersion: 3, serverRevision:golden.revision, engineVersion: GOLDEN_RELEASE, reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
                     market: market.id, source: golden.source, asOf: report.evaluatedAt,
                     frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental, newsSchedule: golden.newsSchedule, newsWatch: report.newsWatch,
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,

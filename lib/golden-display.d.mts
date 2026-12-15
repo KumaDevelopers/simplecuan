@@ -18,3 +18,4 @@ export function readGoldenLedger(raw: unknown, identity: { market: string; sourc
 
 export function goldenWatchVisuals(candidates: Record<string, unknown>[], bars: Bar[], period: number): PineVisuals["labels"];
 export function pineGoldenDiagnostics(visuals: PineVisuals): string;
+export const displayedGoldenCounterparts: typeof liveGoldenCounterparts;

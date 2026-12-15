@@ -1,0 +1,94 @@
+import {apiFetch} from './api.mjs';
+import {getFundamentalSnapshot} from './fundamentals.mjs';
+import {byId,frames as seconds} from '../lib/instruments.mjs';
+import {GOLDEN_FRAMES,evaluateGoldenSignals,defaultForexTargetProfile,candleLimit,summarizeGoldenSignals} from '../lib/golden-engine.mjs';
+import {initialGoldenCosts} from '../lib/golden-display.mjs';
+import {goldHistoryDepth,sessionReplay} from '../lib/golden-session-replay.mjs';
+import {rememberGoldenNews} from '../lib/golden-news-protection.mjs';
+import {buildMacroContext} from '../lib/fundamentals.mjs';
+import {applyDollarTrend,measureDollarTrend} from '../lib/dollar-context.mjs';
+import {reconcileGoldBooks} from '../lib/golden-book-direction.mjs';
+import {goldenDailyReport} from '../lib/golden-daily.mjs';
+
+async function history(symbol,frame,limit){
+ const provider=symbol==='BTCUSDT'?'binance':'auto';
+ const query=new URLSearchParams({symbol,frame,provider,limit:String(limit)});
+ const response=await apiFetch(new Request('https://internal.invalid/api/history?'+query),process.env);
+ if(!response?.ok)throw Error('Feed unavailable');
+ const feed=await response.json();
+ if(feed.stale||feed.observation||!feed.bars?.length||feed.source!==(provider==='binance'?'Binance Spot':'biquote MT5'))
+   throw Error('Invalid feed');
+ return feed.bars;
+}
+
+export async function scanMarket(symbol,prior){
+ const gold=symbol==='XAUUSD',market=byId[symbol],frames={};
+ const keys=gold?[...GOLDEN_FRAMES,'1m']:GOLDEN_FRAMES;
+ const [snapshot,dxy]=await Promise.all([
+   getFundamentalSnapshot({env:process.env}).catch(()=>null),
+   gold?history('DXY','1h',48).catch(()=>[]):[],
+   ...keys.map(async tf=>{
+     const limit=gold?(goldHistoryDepth[tf]??180):400;
+     const old=prior?.frames?.[tf];
+     if(old?.bars.length && tf!=='1m' && tf!=='5m' && old.nextCheckAt>Date.now()/1000){
+       frames[tf]=old.bars;
+       return;
+     }
+     frames[tf]=await history(symbol,tf,limit);
+   })
+ ]);
+ return calculate(symbol,prior,frames,snapshot,dxy,Date.now()/1000);
+}
+
+export const sharedOptions={
+ goldFlexibleRoutes: true, btcFlexibleRoutes: true, limitEntryOffsetPolicy:true,
+ expand:true,trendGuard:true,goldM5ReverseOnActivation:false,goldM15ReverseOnActivation:true,
+ goldM30ReverseOnActivation:true,goldH1ReverseOnActivation:true,nonGoldProtection:true,
+ goldAdaptiveDirection:true,wibSessionPolicy:true
+};
+export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
+ const gold=symbol==='XAUUSD',market=byId[symbol],source=gold?'biquote MT5':'Binance Spot';
+ const frames={},bars={},frameAvailability={};
+ for(const tf of gold?[...GOLDEN_FRAMES,'1m']:GOLDEN_FRAMES){
+   const rows=historyBars[tf]?.slice(-candleLimit(market)),last=rows?.at(-1);
+   if(!last)throw Error('Missing '+tf);
+   const end=last.end??last.time+seconds[tf];
+   const stale=end<asOf-seconds[tf]*1.5-90;
+   if(stale && ['1m','5m','15m','30m','1h'].includes(tf))throw Error('Stale '+tf);
+   bars[tf]=rows;
+   frames[tf]={bars:rows,source,checkedAt:asOf,nextCheckAt:Math.min(end+2,asOf+seconds[tf]),error:stale?'Candle belum diperbarui.':undefined};
+   frameAvailability[tf]={available:!stale,checkedAt:asOf,reason:frames[tf].error??null};
+ }
+ const costs=initialGoldenCosts(market,bars['5m'].at(-1).close);
+ const trend=gold?measureDollarTrend(dxy,asOf):null;
+ const observations=[...(prior?.observations??[]),snapshot].filter(Boolean).slice(-8);
+ const dollarObservations=gold?[...(prior?.dollarObservations??[]),trend].slice(-8):[];
+ const macroAt=(at,instrument)=>{
+   const context=buildMacroContext(observations.findLast(x=>x.observedAt<=at)??null,at,instrument);
+   return gold?applyDollarTrend(context,dollarObservations.findLast(x=>x.observedAt<=at),at):context;
+ };
+ const context=macroAt(asOf,market);
+ const newsSchedule=gold?rememberGoldenNews(prior?.newsSchedule??[],context.entryBlackouts??[],asOf):[];
+ const forexTargetProfile=defaultForexTargetProfile(market);
+ const options={...sharedOptions,forexTargetProfile,newsSchedule};
+ const input={market,frames:bars,asOf,costs,frameAvailability,options};
+ const keep=s=>['active','pending'].includes(s.status)||(s.resolvedAt??s.createdAt)>=asOf-90*86400;
+ const report=evaluateGoldenSignals({...input,mode:'live',macroAt,previousSignals:(prior?.report.signals??[]).filter(keep)});
+ const checkpoint=gold?prior?.replayReport:null;
+ const sim={...input,mode:'technical-replay',asOf:Math.floor(asOf),options:{...options,replayFrom:checkpoint?.evaluatedAt},
+   previousSignals:(checkpoint?.signals??[]).filter(keep)};
+ const rebuild=gold&&(!checkpoint||asOf-checkpoint.evaluatedAt>=10800);
+ const replayReport=rebuild?sessionReplay({...sim,frames:historyBars}).report:evaluateGoldenSignals(sim);
+ if(gold){
+   const sync=reconcileGoldBooks({live:report.signals,replay:replayReport.signals,feeds:frames,at:replayReport.evaluatedAt,ready:true});
+   if(sync.decisions.length){
+     for(const [r,list] of [[report,sync.live],[replayReport,sync.replay]]){
+       r.signals=list;
+       r.metrics=summarizeGoldenSignals(list,r.mode);
+       r.daily=goldenDailyReport(list,r.evaluatedAt,summarizeGoldenSignals,r.mode,GOLDEN_FRAMES,r.coverage);
+     }
+   }
+ }
+ return {market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+   newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
+}

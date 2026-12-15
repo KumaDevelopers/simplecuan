@@ -15,7 +15,13 @@ for(const [name,offset] of [['XAUUSD-1796813499',3],['BTCUSDT-1796805740',200]])
   assert.equal(rows.length,new Set(rows.map(s=>s.id)).size);
   for(const row of rows){
     const s=row.activationSource??row;
-    assert.ok(Math.abs(s.entry-row.limitOffset.baseEntry-(s.side==='buy'?-offset:offset))<1e-6);
+    if(row.method==="btc-intraday"){
+      assert.equal(row.market,"BTCUSDT");
+      assert.equal(row.limitOffset.policy,"btc-adaptive");
+      assert.equal(row.limitOffset.priceOffset,0);
+      assert.equal(row.entry,row.limitOffset.baseEntry);
+      assert.ok(row.netRR>=1.25);
+    }else assert.ok(Math.abs(s.entry-row.limitOffset.baseEntry-(s.side==='buy'?-offset:offset))<1e-6);
     assert.ok(s.side==='buy'?s.sl<s.entry&&s.entry<s.tp:s.sl>s.entry&&s.entry>s.tp);
     assert.ok(row.reasons.length);
     if(row.sweepReturn)assert.ok((row.entry-row.edge)*(row.side==='buy'?1:-1)>0);

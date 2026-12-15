@@ -1,3 +1,4 @@
+import {extendBtcHistory,btcDepth} from './btc-history.mjs';
 import {apiFetch} from './api.mjs';
 import {getFundamentalSnapshot} from './fundamentals.mjs';
 import {byId,frames as seconds} from '../lib/instruments.mjs';
@@ -52,6 +53,9 @@ export async function scanMarket(symbol,prior){
      frames[tf]=restore ? await backfill(tf,rows,target,history) : rows;
    })
  ]);
+ if(symbol==='BTCUSDT')await Promise.all(Object.keys(btcDepth).map(async tf=>{
+   frames[tf]=await extendBtcHistory(tf,frames[tf],history);
+ }));
  return calculate(symbol,prior,frames,snapshot,dxy,Date.now()/1000);
 }
 
@@ -94,6 +98,11 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const sim={...input,mode:'technical-replay',asOf:Math.floor(asOf),options:{...options,replayFrom:checkpoint?.evaluatedAt},
    previousSignals:(checkpoint?.signals??[]).filter(keep)};
  const rebuild=gold&&(!checkpoint||asOf-checkpoint.evaluatedAt>=7200);
+ if(symbol==='BTCUSDT'){
+   sim.frames={...bars};
+   for(const [tf,n] of Object.entries(btcDepth))sim.frames[tf]=historyBars[tf].slice(-n);
+   sim.options.btcHistory=true;
+ }
  const rebuilt=rebuild?replayGoldWindows({...sim,frames:historyBars}):null;
  const replayReport=rebuilt?.report??evaluateGoldenSignals(sim);
  if(gold){

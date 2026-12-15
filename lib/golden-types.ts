@@ -62,6 +62,7 @@ export type FundamentalSnapshot = {
 export type GoldenFrameState = { bars: Bar[]; source: string; checkedAt: number; nextCheckAt: number; error?: string };
 export type GoldenReplayCheckpoint = { startedAt: number; asOf: number; costKey: string; signals: GoldenSignal[] };
 export type GoldenState = {
+  previousGoldSim?: {version:string;asOf:number;signals:GoldenSignal[]};
   key: string; market: Market; source: string; loading: boolean; refreshing: boolean;
   report: GoldenReport | null; replayReport?: GoldenReport | null; snapshot: FundamentalSnapshot | null;
   newsSchedule: GoldenNewsWindow[];

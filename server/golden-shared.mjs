@@ -3,16 +3,18 @@ import {getFundamentalSnapshot} from './fundamentals.mjs';
 import {byId,frames as seconds} from '../lib/instruments.mjs';
 import {GOLDEN_FRAMES,evaluateGoldenSignals,defaultForexTargetProfile,candleLimit,summarizeGoldenSignals} from '../lib/golden-engine.mjs';
 import {initialGoldenCosts} from '../lib/golden-display.mjs';
-import {goldHistoryDepth,sessionReplay} from '../lib/golden-session-replay.mjs';
+import {backfill,replayGoldWindows} from './gold-replay.mjs';
+import {goldenStrategyVersion} from '../lib/golden-engine.mjs';
 import {rememberGoldenNews} from '../lib/golden-news-protection.mjs';
 import {buildMacroContext} from '../lib/fundamentals.mjs';
 import {applyDollarTrend,measureDollarTrend} from '../lib/dollar-context.mjs';
 import {reconcileGoldBooks} from '../lib/golden-book-direction.mjs';
 import {goldenDailyReport} from '../lib/golden-daily.mjs';
 
-async function history(symbol,frame,limit){
+async function history(symbol,frame,limit,before){
  const provider=symbol==='BTCUSDT'?'binance':'auto';
  const query=new URLSearchParams({symbol,frame,provider,limit:String(limit)});
+ if(before)query.set("before",String(before));
  const response=await apiFetch(new Request('https://internal.invalid/api/history?'+query),process.env);
  if(!response?.ok)throw Error('Feed unavailable');
  const feed=await response.json();
@@ -23,18 +25,25 @@ async function history(symbol,frame,limit){
 
 export async function scanMarket(symbol,prior){
  const gold=symbol==='XAUUSD',market=byId[symbol],frames={};
+ const restore=gold && (prior?.replayReport?.version!==goldenStrategyVersion(symbol) || Date.now()/1000-prior.replayReport.evaluatedAt>=7200);
+ const depth={'1m':3000,'5m':1000,'15m':500,'30m':340,'1h':260,'4h':200};
  const keys=gold?[...GOLDEN_FRAMES,'1m']:GOLDEN_FRAMES;
  const [snapshot,dxy]=await Promise.all([
    getFundamentalSnapshot({env:process.env}).catch(()=>null),
    gold?history('DXY','1h',48).catch(()=>[]):[],
    ...keys.map(async tf=>{
-     const limit=gold?(goldHistoryDepth[tf]??180):400;
+     const target=gold?(restore?(depth[tf]??180):180):400;
+     const limit=Math.min(target,1000);
      const old=prior?.frames?.[tf];
-     if(old?.bars.length && tf!=='1m' && tf!=='5m' && old.nextCheckAt>Date.now()/1000){
+     if(!restore && old?.bars.length && tf!=='1m' && tf!=='5m' && old.nextCheckAt>Date.now()/1000){
        frames[tf]=old.bars;
        return;
      }
-     frames[tf]=await history(symbol,tf,limit);
+     const rows=await history(symbol,tf,limit).catch(err=>{
+       if(limit<=180||!gold)throw err;
+       return history(symbol,tf,180);
+     });
+     frames[tf]=restore ? await backfill(tf,rows,target,history) : rows;
    })
  ]);
  return calculate(symbol,prior,frames,snapshot,dxy,Date.now()/1000);
@@ -70,15 +79,16 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const context=macroAt(asOf,market);
  const newsSchedule=gold?rememberGoldenNews(prior?.newsSchedule??[],context.entryBlackouts??[],asOf):[];
  const forexTargetProfile=defaultForexTargetProfile(market);
- const options={...sharedOptions,forexTargetProfile,newsSchedule};
+ const options={...sharedOptions,forexTargetProfile,newsSchedule,...(gold?{goldIntraday28:true}:{})};
  const input={market,frames:bars,asOf,costs,frameAvailability,options};
  const keep=s=>['active','pending'].includes(s.status)||(s.resolvedAt??s.createdAt)>=asOf-90*86400;
  const report=evaluateGoldenSignals({...input,mode:'live',macroAt,previousSignals:(prior?.report.signals??[]).filter(keep)});
- const checkpoint=gold?prior?.replayReport:null;
+ const upgrade=gold && prior?.replayReport && prior.replayReport.version!==goldenStrategyVersion(symbol);
+ const checkpoint=gold&&!upgrade?prior?.replayReport:null;
  const sim={...input,mode:'technical-replay',asOf:Math.floor(asOf),options:{...options,replayFrom:checkpoint?.evaluatedAt},
    previousSignals:(checkpoint?.signals??[]).filter(keep)};
- const rebuild=gold&&(!checkpoint||asOf-checkpoint.evaluatedAt>=10800);
- const replayReport=rebuild?sessionReplay({...sim,frames:historyBars}).report:evaluateGoldenSignals(sim);
+ const rebuild=gold&&(!checkpoint||asOf-checkpoint.evaluatedAt>=7200);
+ const replayReport=rebuild?replayGoldWindows({...sim,frames:historyBars}).report:evaluateGoldenSignals(sim);
  if(gold){
    const sync=reconcileGoldBooks({live:report.signals,replay:replayReport.signals,feeds:frames,at:replayReport.evaluatedAt,ready:true});
    if(sync.decisions.length){
@@ -89,6 +99,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
      }
    }
  }
- return {market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+ const archive=upgrade?{version:prior.replayReport.version,asOf:prior.replayReport.evaluatedAt,signals:prior.replayReport.signals}:prior?.previousGoldSim;
+ return {...(archive?{previousGoldSim:archive}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
    newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
 }

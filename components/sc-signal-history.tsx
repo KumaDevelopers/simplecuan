@@ -6,7 +6,7 @@ import {readGoldenLedger,isGoldenOutcome,goldenCutLabel,GOLDEN_STATUS} from '../
 import {goldenWibDay} from '../lib/golden-daily.mjs';
 import {goldenStrategyVersion} from '../lib/golden-engine.mjs';
 
-type Props=Pick<GoldenState,'key'|'source'|'market'|'signals'|'replayReport'>;
+type Props=Pick<GoldenState,'key'|'source'|'market'|'signals'|'replayReport'|'previousGoldSim'>;
 // Isolated, read-only view. Never seed the engine or current metrics from old SIM.
 export default function SignalHistory({state}:{state:Props}){
  const [open,setOpen]=useState(false),[date,setDate]=useState(''),[book,setBook]=useState(''),[error,setError]=useState(false);
@@ -32,7 +32,8 @@ export default function SignalHistory({state}:{state:Props}){
  },[open,state.key,state.source,state.market.id]);
  const label=state.market.id==='XAUUSD'?'SIM Gold · server':'SIM v'+goldenStrategyVersion(state.market.id);
  const books:Record<string,GoldenSignal[]>={LIVE:state.signals,[label]:state.replayReport?.signals??[],...saved};
- const selected=book||label;
+ if(state.previousGoldSim)books['Arsip server SIM Gold v'+state.previousGoldSim.version]=state.previousGoldSim.signals;
+ const selected=books[book]?book:label;
  const rows=open?(books[selected]??[]).filter(s=>!s.reverseAtActivation&&!['active','pending'].includes(s.status)&&(!date||goldenWibDay(s.resolvedAt??s.createdAt)===date)).sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt)):[];
  const closed=rows.filter(isGoldenOutcome),wins=closed.filter(s=>Number(s.r)>0).length;
  const strict=state.market.id==="XAUUSD"?goldOnePipStats(closed):null;

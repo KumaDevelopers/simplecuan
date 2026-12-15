@@ -29,14 +29,14 @@ function DeviceDetails({member,busy,save}:{member:Member;busy:boolean;save:(data
   <summary><MonitorSmartphone size={18}/><b>{member.active_devices} / {member.device_limit} perangkat aktif</b><ChevronDown size={16}/></summary>
   <div className="sc-device-body">
    <form className="sc-device-limit" onSubmit={e=>{e.preventDefault();if(Number(limit)<member.active_devices&&!confirm('Batas baru akan mengeluarkan seluruh perangkat. Lanjutkan?'))return;void save({action:'device_limit',username:member.username,limit:Number(limit)});}}>
-    <label>Batas perangkat<input type="number" min={1} max={20} required value={limit} onChange={e=>setLimit(e.target.value)}/></label><button className="outline" disabled={busy}>Simpan batas</button>
+    <label>Batas perangkat<input type="number" min={1} max={3} required value={limit} onChange={e=>setLimit(e.target.value)}/></label><button className="outline" disabled={busy}>Simpan batas</button>
     <button className="outline sc-danger" type="button" disabled={busy||!member.active_devices} onClick={()=>{if(confirm('Keluarkan semua perangkat akun ini?'))void save({action:'logout_all',username:member.username});}}>Logout semua</button>
    </form>
    <div className="sc-device-list">{member.devices?.length?member.devices.map(d=><div className="sc-device-entry" key={d.id}>
     <div className="sc-device-label"><MonitorSmartphone size={21}/><div><b>{d.label}</b><small>{d.location||'Tidak tersedia'}</small></div><span className={d.active?'sc-device-status active':'sc-device-status'}>{d.active?'Aktif':'Nonaktif'}</span></div>
     <div className="sc-device-times"><div><small>Login terakhir</small><b>{d.last_login_at?deviceTime(d.last_login_at):'Belum berhasil'}</b></div><div><small>Aktivitas terakhir</small><b>{deviceTime(d.last_seen_at)}</b></div><div><small>Terdaftar</small><b>{deviceTime(d.first_seen_at)}</b></div></div>
    </div>):<p className="empty">Belum ada perangkat tercatat.</p>}</div>
-   <small>Lokasi perkiraan dari koneksi internet. Perangkat dibedakan berdasarkan browser dan cookie.</small>
+   <small>Lokasi perkiraan dari koneksi internet. Satu perangkat dihitung dari cookie browser dan IP saat login. Maksimal tiga perangkat aktif per akun.</small>
   </div>
  </details>;
 }

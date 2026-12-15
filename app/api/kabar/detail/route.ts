@@ -5,7 +5,7 @@ import {memberDenied} from '../../../../server/member-auth';
 import {privateJson} from '../../../../server/editorial';
 import {generatedSummary} from '../../../../server/news-summary';
 import {readNewsBody,publisherPreview,publicArticleParagraphs} from '../../../../server/news-preview';
-import {findPublisherArticle,matchingArticle,publicArticleLinks} from '../../../../server/news-resolve';
+import {publisherMatch,matchingArticle,publicArticleLinks} from '../../../../server/news-resolve';
 import {articleHighlights,articlePriceFacts} from '../../../../lib/news-context.mjs';
 import {newsSources,detailFetchUrl,isGoogleNewsLink,safeNewsLink,previewText,type NewsSource} from '../../../../lib/market-news.mjs';
 
@@ -51,9 +51,10 @@ async function fetchArticle(url:string,source:NewsSource,title:string,signal:Abo
    const paragraphs=paywalled?[]:publicArticleParagraphs(html,$,title);
    const context=paragraphs.join('\n').slice(0,14000);
    const lead=paragraphs.map(p=>previewText(p,title)).find(Boolean)||null;
-   const summary=previews[0]||lead;
+   const preferLead=!!lead&&['Investing.com','Kontan','FXStreet'].includes(source.name);
+   const summary=preferLead?lead:previews[0]||lead;
    const priceFacts=articlePriceFacts(paragraphs);
-   return {context,summary,url:current,kind:previews[0]?'publisher':lead?'excerpt':undefined,priceFacts,highlights:priceFacts.length||!previews[0]?[]:articleHighlights(paragraphs,summary||''),articleRead:context.length>=150||priceFacts.length>0};
+   return {context,summary,url:current,kind:preferLead?'excerpt':previews[0]?'publisher':lead?'excerpt':undefined,priceFacts,highlights:priceFacts.length||!summary?[]:articleHighlights(paragraphs,summary),articleRead:context.length>=150||priceFacts.length>0};
   }
  }catch{/* Timeout and blocked publishers retain the honest fallback. */}
  return {summary:null,url:current&&detailFetchUrl(current,source)||url};
@@ -64,7 +65,12 @@ async function metadata(url:string,source:NewsSource,title:string):Promise<Metad
  // publisher's configured public RSS/listing in parallel, by exact headline.
  const signal=AbortSignal.timeout(6500);
  const direct=fetchArticle(url,source,title,signal);
- const resolved=findPublisherArticle(source,title).then(link=>link&&!signal.aborted?fetchArticle(link,source,title,signal):{summary:null,url} as Metadata);
+ const resolved=(async():Promise<Metadata>=>{
+   const match=await publisherMatch(source,title);
+   if(!match)return {summary:null,url};
+   const article:Metadata=signal.aborted?{url:match.url,summary:null}:await fetchArticle(match.url,source,title,signal);
+   return article.summary||!match.summary?article:{...article,summary:match.summary,kind:'publisher'};
+ })();
  // Return the first usable result, without waiting for the other slow branch.
  try{return await Promise.any([direct,resolved].map(async task=>{const value=await task;if(!value.summary&&!value.articleRead)throw Error('No publisher text');return value;}));}
  catch{const values=await Promise.all([direct,resolved]);return values.find(v=>detailFetchUrl(v.url,source))||{summary:null,url};}
@@ -78,7 +84,7 @@ export async function GET(request:NextRequest){
  const url=params.get('url')||'',title=(params.get('title')||'').slice(0,240);
  if(!source||!url||url.length>2048||!safeNewsLink(url,source,true)||(!detailFetchUrl(url,source)&&!isGoogleNewsLink(url)))return privateJson({summary:null,url:null},400);
  const key=JSON.stringify([source.name,url,title]);
- const {context='',...preview}=await previews.load(key,()=>metadata(url,source,title));
+ const {context='',...preview}=await previews.load(key,()=>metadata(url,source,title),params.get('retry')==='1');
  const canGenerate=!!(context.length>=300&&process.env.OPENAI_API_KEY?.trim()&&process.env.OPENAI_NEWS_MODEL?.trim());
  if(params.get('preview')==='1')return privateJson({...preview,canGenerate});
  if(canGenerate){

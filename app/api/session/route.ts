@@ -14,7 +14,8 @@ export async function GET(request: NextRequest) {
   try {
     const state = await sessionState(request);
     if (state.user?.role === "member" && !state.reason) await touchMemberDevice(request).catch(() => {});
-    return reply(state);
+    const response=reply(state);
+    return !state.user && state.reason==='device_limit'?memberCookie(response):response;
   } catch {
     return reply({ error: "Sesi belum dapat diperiksa." }, 503);
   }
@@ -43,8 +44,8 @@ export async function POST(request: NextRequest) {
     if (!await verifyAdminPassword(password, hash)) return invalid();
     if (username !== "admin" && !member) return invalid();
     await closeAdminSession(request, config);
-    await closeMemberSession(request);
     if (username === "admin") {
+      await closeMemberSession(request);
       const token = await openAdminSession(config);
       return adminCookie(memberCookie(reply({ user: { username, role: "admin" } })), token);
     }

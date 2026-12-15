@@ -1,4 +1,4 @@
-export type NewsSource = {name:string;domain:string;topic:string;url:string;query?:string;rss?:string[];filter?:boolean;english?:boolean};
+export type NewsSource = {name:string;domain:string;topic:string;url:string;query?:string;rss?:string[];indexes?:string[];filter?:boolean;english?:boolean};
 export type NewsArticle = {title:string;url:string;source:string;category:string;publishedAt:string|null;summary?:string|null};
 export const newsSources: NewsSource[];
 export function classifyNews(title:string,fallback?:string):string;

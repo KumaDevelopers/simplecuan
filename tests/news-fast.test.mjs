@@ -14,7 +14,7 @@ import {newsSources} from '../lib/market-news.mjs';
 const cache=compile('lib/news-cache.ts');
 // Minimal parser mock for route/cache tests. Real Cheerio fixtures are tested below.
 const emptyParser={load:()=>()=>({first:()=>({attr:()=>undefined}),each:()=>{}})};
-const noResolver={findPublisherArticle:async()=>null,matchingArticle:()=>null,publicArticleLinks:()=>[]};
+const noResolver={publisherMatch:async()=>null,matchingArticle:()=>null,publicArticleLinks:()=>[]};
 test('parallel requests share work, hot lookup is synchronous and failures can retry',async()=>{
  const c=cache.newsCache(2,()=>1000);
  let n=0;
@@ -81,7 +81,7 @@ test('opaque Google link falls back to publisher index, and unapproved redirect 
  const requested=[];const original='https://news.google.com/rss/articles/opaque';const target='https://mifx.com/news/exact-match';
  t.mock.method(globalThis,'fetch',async url=>{requested.push(String(url));return String(url)===original?new Response('',{status:302,headers:{location:'https://evil.example/attack'}}):new Response('<article/>',{headers:{'Content-Type':'text/html'}})});
  const {GET}=compile('app/api/kabar/detail/route.ts',{
-  'cheerio':emptyParser,'../../../../server/news-resolve':{...noResolver,findPublisherArticle:async()=>target},
+  'cheerio':emptyParser,'../../../../server/news-resolve':{...noResolver,publisherMatch:async()=>({url:target})},
   '../../../../lib/news-cache':cache,'../../../../server/member-auth':{memberDenied:()=>null},'../../../../server/editorial':{privateJson:v=>v},
   '../../../../server/news-summary':{generatedSummary:async()=>null},'../../../../server/news-preview':{readNewsBody:async r=>r.text(),publisherPreview:()=>null,publicArticleParagraphs:()=>['Harga emas menguat setelah laporan ekonomi terbaru diterbitkan oleh otoritas.']}
  });
@@ -104,4 +104,32 @@ test('actual Cheerio recovers only exact, unambiguous and approved publisher lin
  const rows=publicArticleLinks(`<a href="https://mifx.com/news/valid"><h3>Harga emas naik menjelang rilis CPI!</h3></a><a href="https://evil.example/x">${title}</a><a href="/news/other">Harga emas turun menjelang rilis CPI</a>`,source.url,source);
  assert.equal(matchingArticle(rows,title,source),'https://mifx.com/news/valid');
  assert.equal(matchingArticle([...rows,{title,url:'https://mifx.com/news/ambiguous'}],title,source),null);
+});
+
+test('publisher listings, RSS and visible article text resolve three separate news stories',async t=>{
+ const preview=compile('server/news-preview.ts');
+ const resolve=compile('server/news-resolve.ts',{'../lib/news-cache':cache,'./news-preview':preview});
+ const rows=[
+  ['Kontan','Harga emas melemah setelah rapat bank sentral','https://investasi.kontan.co.id/news/emas','tmpt-desk-kon','Harga emas mencatat penurunan setelah pengumuman bank sentral pada hari Senin.'],
+  ['FXStreet','Gold trades below $3,700 after rate decision','https://www.fxstreet.com/news/gold','post-content-section','Spot gold traded lower on Monday as the dollar recovered from earlier losses.'],
+  ['Investing.com','Banks raise estimates for European autos','https://www.investing.com/news/stock-market-news/auto','article_WYSIWYG__abc','Researchers revised sales estimates for the sector in a report published on Monday.']
+ ];
+ const responses=new Map();
+ for(const [name,title,url,cls,body] of rows){
+  const src=newsSources.find(s=>s.name===name);
+  responses.set(src.indexes?.[0]??src.rss.at(-1),src.indexes?
+   '<urlset><url><loc><![CDATA[ '+url+' ]]></loc><news:news><news:title>'+title+'</news:title></news:news></url></urlset>':
+   '<rss><channel><item><title>'+title+'</title><link>'+url+'</link></item></channel></rss>');
+  responses.set(url,'<div class="'+cls+'"><p>'+body+'</p></div>');
+ }
+ t.mock.method(globalThis,'fetch',async u=>responses.has(u)?new Response(responses.get(u),{headers:{'content-type':'text/html'}}):new Response('',{status:403}));
+ const {GET}=compile('app/api/kabar/detail/route.ts',{'../../../../server/news-resolve':resolve,'../../../../lib/news-cache':cache,
+  '../../../../server/member-auth':{memberDenied:()=>null},'../../../../server/editorial':{privateJson:v=>v},
+  '../../../../server/news-summary':{generatedSummary:async()=>null},'../../../../server/news-preview':preview});
+ for(const [source,title,url,,body] of rows){
+  const call=heading=>GET({nextUrl:new URL('https://example.org/?'+new URLSearchParams({source,title:heading,url:'https://news.google.com/rss/articles/abc',preview:'1'}))});
+  const found=await call(title+(source==='Investing.com'?' By Investing.com':''));
+  assert.equal(found.url,url);assert.equal(found.summary,body);assert.equal(found.kind,'excerpt');
+  assert.equal((await call(title+' unrelated')).summary,null);
+ }
 });

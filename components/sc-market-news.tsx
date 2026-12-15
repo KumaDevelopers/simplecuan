@@ -2,7 +2,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {ArrowUpRight,ChevronLeft,ChevronRight,Newspaper,RefreshCw,Search,X} from 'lucide-react';
 import {newsCache} from '../lib/news-cache';
-import {newsContext} from '../lib/news-context.mjs';
+
 import type {NewsArticle} from '../lib/market-news.mjs';
 import {isRecentNews,NEWS_PAGE_SIZE,NEWS_CATEGORIES} from '../lib/news-retention.mjs';
 import {formatDate,siteRequest} from './sc-shared';
@@ -20,7 +20,7 @@ function endpoint(article:NewsArticle){
 }
 function preview(article:NewsArticle,force=false){
  const key=endpoint(article);
- return previews.load(key,()=>siteRequest<Detail>(key+'&preview=1',undefined,'GET',9500),force);
+ return previews.load(key,()=>siteRequest<Detail>(key+'&preview=1'+(force?'&retry=1':''),undefined,'GET',9500),force);
 }
 let warming=false;
 function warm(article:NewsArticle){
@@ -76,15 +76,15 @@ function ArticlePreview({article,onClose}:{article:NewsArticle;onClose:()=>void}
        <div className="sc-news-dialog-meta"><b>{article.source}</b><span>{article.category}</span>{article.publishedAt&&<time dateTime={article.publishedAt}>{formatDate(article.publishedAt)} WIB</time>}</div>
        <h2 id="sc-news-dialog-title">{article.title}</h2>
        <div className="sc-news-preview-box" aria-live="polite">
-         <h3>{detail.kind==='generated'?'Ringkasan dan penjelasan':detail.summary?'Inti berita':'Informasi dari judul'}</h3>
-         {detail.summary?<><div className="sc-news-summary-text">{detail.summary.split(/\n+/).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div><small>{detail.kind==='generated'?'Ringkasan AI berdasarkan teks publik penerbit.':detail.kind==='excerpt'?'Cuplikan isi artikel yang dapat dibaca secara publik.':'Deskripsi resmi penerbit; isi lengkap dapat berbeda cakupannya.'}</small></>:<><p>{article.title}</p><small>{busy?'Judul dari penerbit; isi artikel sedang diperiksa.':'Hanya judul yang terverifikasi. Isi artikel belum dapat dibaca dari sumber.'}</small></>}
+         <h3>{detail.kind==='generated'?'Ringkasan dan penjelasan':detail.summary?'Inti berita':busy?'Memeriksa sumber':'Artikel belum dapat dibaca'}</h3>
+         {detail.summary?<><div className="sc-news-summary-text">{detail.summary.split(/\n+/).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div><small>{detail.kind==='generated'?'Ringkasan AI berdasarkan teks publik penerbit.':detail.kind==='excerpt'?'Cuplikan isi artikel yang dapat dibaca secara publik.':'Deskripsi resmi penerbit; isi lengkap dapat berbeda cakupannya.'}</small></>:!busy&&<p>Isi artikel belum tersedia dari {article.source}. Buka artikel asli atau coba lagi.</p>}
          {(busy||enriching)&&<p className="sc-news-loading"><RefreshCw size={16} className="sc-news-spin"/> {busy?'Mengambil informasi dari penerbit…':'Menyusun ringkasan lebih lengkap…'}</p>}
          {!busy&&!enriching&&(failed||!detail.summary)&&<button type="button" className="outline sc-news-retry" onClick={()=>{setBusy(true);retry(v=>v+1)}}><RefreshCw size={14}/> Coba ambil ulang</button>}
        </div>
        {detail.kind!=='generated'&&<>
         {!!detail.priceFacts?.length&&<div className="sc-news-context"><h3>Daftar harga yang disebut artikel</h3><ul>{detail.priceFacts.map(point=><li key={point}>{point}</li>)}</ul><small>Angka yang ditemukan pada artikel. Daftar mungkin tidak lengkap; cek sumber untuk merek, satuan dan harga lainnya.</small></div>}
         {!!detail.highlights?.length&&<div className="sc-news-context"><h3>Data penting dari artikel</h3><ul>{detail.highlights.map((point,index)=><li key={index}><q>{point}</q></li>)}</ul><small>Cuplikan singkat dari artikel penerbit.</small></div>}
-        <div className="sc-news-context"><h3>Konteks umum dan penjelasan</h3>{newsContext(article.title,article.category).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div>
+
        </>}
      </div>
      <footer className="sc-news-dialog-foot"><button type="button" className="outline" onClick={close}>Tutup</button><a className="solid" href={sourceUrl} target="_blank" rel="noopener noreferrer">Baca di sumber <ArrowUpRight size={17}/></a></footer>

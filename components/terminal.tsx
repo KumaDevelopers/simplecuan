@@ -20,6 +20,7 @@ import { useIndicators } from "./use-indicators";
 import {GoldenTabWorkers,useGoldenTabs} from "./golden-tabs";
 import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary, recentGoldenSignals, goldenRecentAsOf, useGoldenVisibilityClock } from "./golden-panels";
 import { goldBookConflictFrames, goldBookVisible } from "../lib/golden-book-direction.mjs";
+import {goldDisplayReplay} from "../lib/gold-shared-history.mjs";
 import { signalVisuals, goldenWatchVisuals, validateCosts, visibleGoldenSignals, displayedGoldenCounterparts, isGoldenOutcome, isOpenGoldenSignal, goldenLabelTime } from "../lib/golden-display.mjs";
 import { GOLDEN_RELEASE, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
 import { goldenResultLabel } from "../lib/golden-result-label.mjs";
@@ -142,11 +143,11 @@ export default function Terminal() {
   const selectedCosts:GoldenCosts|null=golden.costKey?JSON.parse(golden.costKey):null;
   const goldenAsOf = goldenRecentAsOf(golden);
   const { replayForDisplay, liveByReplayId } = useMemo(() => {
-    const replay = golden.replayReport?.signals ?? [];
+    const replay = goldDisplayReplay(golden);
     // Compare against the full LIVE ledger before applying chart or age filters.
     const liveByReplayId = displayedGoldenCounterparts(golden.signals, replay);
     return { liveByReplayId, replayForDisplay: replay.filter(signal => !liveByReplayId.has(signal.id)) };
-  }, [golden.replayReport, golden.signals]);
+  }, [golden.market.id, golden.replayReport, golden.signals, golden.previousGoldSim, golden.goldSimArchives, golden.goldRecoveryBooks]);
   const blockedDirectionFrames = useMemo(() => goldBookConflictFrames(golden.signals, golden.replayReport?.signals ?? []), [golden.signals, golden.replayReport]);
   const visibleReplay = useMemo(() => goldBookVisible(visibleGoldenSignals(replayForDisplay, goldenAsOf), blockedDirectionFrames), [replayForDisplay, goldenAsOf, blockedDirectionFrames]);
   const recentReplay = useMemo(() => recentGoldenSignals(visibleReplay, goldenAsOf), [visibleReplay, goldenAsOf]);
@@ -182,7 +183,7 @@ export default function Terminal() {
     for (const label of visuals.labels) {
       const signal = bySignal.get(label.id);
       if (signal) {
-        label.text = goldenResultLabel(signal, market, prefs.tz);
+        label.text = goldenResultLabel(signal, market, prefs.tz) + (signal.historyOrigin ? "\nArsip SIM" + (signal.historyOrigin === "audit" ? " · audit" : "") : "");
         label.tooltip = `${label.text}\n${signal.version ? "Engine v" + signal.version + "\n" : ""}${label.tooltip ?? ""}`;
       }
     }
@@ -588,6 +589,7 @@ export default function Terminal() {
                     frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental, newsSchedule: golden.newsSchedule, newsWatch: report.newsWatch,
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,
                     metrics: report.metrics, daily: report.daily, signals: report.signals,
+                    ...(market.id === "XAUUSD" ? {goldSimArchives: golden.goldSimArchives, goldRecoveryBooks: golden.goldRecoveryBooks} : {}),
                     replay: replayReport ? { version: replayReport.version, mode: "technical-replay", asOf: replayReport.evaluatedAt,
                       sessionRecovery: golden.replaySession, checkpointStartedAt: golden.replayCheckpoint?.startedAt ?? null,
                       metrics: replayReport.metrics, daily: replayReport.daily, signals: replayReport.signals, diagnostics: replayReport.diagnostics,

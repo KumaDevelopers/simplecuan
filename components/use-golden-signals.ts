@@ -2,6 +2,8 @@
 import {useState,useEffect,useMemo,useCallback} from "react";
 import {defaultForexTargetProfile} from "../lib/golden-engine.mjs";
 import {supportsGoldenMarket} from "../lib/golden-market-access.mjs";
+import {goldHistoryBooks} from "../lib/gold-shared-history.mjs";
+import {goldenWibDay} from "../lib/golden-daily.mjs";
 import {buildMacroContext} from "../lib/fundamentals.mjs";
 import type {Market} from "../lib/types";
 import type {GoldenState,ForexTargetProfile} from "../lib/golden-types";
@@ -15,7 +17,8 @@ function blank(market:Market):Shared{
    forexTargetProfile:defaultForexTargetProfile(market)};
 }
 function view(current:Shared,enabled:boolean,refresh:()=>void){
- return {...current,enabled,refresh,supported:supportsGoldenMarket(current.market.id),archivedDays:0,archiveError:""};
+ const days=new Set(goldHistoryBooks(current).flatMap(b=>b.signals.map(s=>goldenWibDay(s.filledAt??s.resolvedAt??s.createdAt))).filter(Boolean));
+ return {...current,enabled,refresh,supported:supportsGoldenMarket(current.market.id),archivedDays:days.size,archiveError:""};
 }
 export function emptyGoldenView(market:Market,_source:string,enabled:boolean,_profile:ForexTargetProfile){
  return view(blank(market),enabled,()=>{});

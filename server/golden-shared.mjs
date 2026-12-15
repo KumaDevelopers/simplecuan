@@ -10,6 +10,8 @@ import {buildMacroContext} from '../lib/fundamentals.mjs';
 import {applyDollarTrend,measureDollarTrend} from '../lib/dollar-context.mjs';
 import {reconcileGoldBooks} from '../lib/golden-book-direction.mjs';
 import {goldenDailyReport} from '../lib/golden-daily.mjs';
+import {retainGoldSimArchives,GOLD_HISTORY_SECONDS} from '../lib/gold-shared-history.mjs';
+import {recoveredGoldBooks} from './gold-history-recovered.mjs';
 
 async function history(symbol,frame,limit,before){
  const provider=symbol==='BTCUSDT'?'binance':'auto';
@@ -26,7 +28,11 @@ async function history(symbol,frame,limit,before){
 export async function scanMarket(symbol,prior){
  const gold=symbol==='XAUUSD',market=byId[symbol],frames={};
  const restore=gold && (prior?.replayReport?.version!==goldenStrategyVersion(symbol) || Date.now()/1000-prior.replayReport.evaluatedAt>=7200);
- const depth={'1m':3000,'5m':1000,'15m':500,'30m':340,'1h':260,'4h':200};
+ // Fetch a full seven-calendar-day window plus warmup on first recovery;
+ // normal checkpoint catch-up only requests the missing time + warmup.
+ const checkpoint=prior?.replayReport?.version===goldenStrategyVersion(symbol)?prior.replayReport.evaluatedAt:null;
+ const gap=Number.isFinite(checkpoint)?Math.min(7*86400,Math.max(0,Date.now()/1000-checkpoint)):7*86400;
+ const depth=Object.fromEntries(['1m','5m','15m','30m','1h','4h'].map(tf=>[tf,180+Math.ceil(gap/seconds[tf])]));
  const keys=gold?[...GOLDEN_FRAMES,'1m']:GOLDEN_FRAMES;
  const [snapshot,dxy]=await Promise.all([
    getFundamentalSnapshot({env:process.env}).catch(()=>null),
@@ -88,7 +94,8 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const sim={...input,mode:'technical-replay',asOf:Math.floor(asOf),options:{...options,replayFrom:checkpoint?.evaluatedAt},
    previousSignals:(checkpoint?.signals??[]).filter(keep)};
  const rebuild=gold&&(!checkpoint||asOf-checkpoint.evaluatedAt>=7200);
- const replayReport=rebuild?replayGoldWindows({...sim,frames:historyBars}).report:evaluateGoldenSignals(sim);
+ const rebuilt=rebuild?replayGoldWindows({...sim,frames:historyBars}):null;
+ const replayReport=rebuilt?.report??evaluateGoldenSignals(sim);
  if(gold){
    const sync=reconcileGoldBooks({live:report.signals,replay:replayReport.signals,feeds:frames,at:replayReport.evaluatedAt,ready:true});
    if(sync.decisions.length){
@@ -100,6 +107,11 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    }
  }
  const archive=upgrade?{version:prior.replayReport.version,asOf:prior.replayReport.evaluatedAt,signals:prior.replayReport.signals}:prior?.previousGoldSim;
- return {...(archive?{previousGoldSim:archive}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+ // Preserve historical books separately from active strategy and its metrics.
+ const replaySession=gold&&rebuilt?{asOf:replayReport.evaluatedAt,steps:rebuilt.steps,partial:(!checkpoint||prior?.replaySession?.partial===true)&&
+   (historyBars['5m'][0]?.time>asOf-7*86400||historyBars['1m'][0]?.time>asOf-7*86400)}:prior?.replaySession;
+ const history=gold?{...(replaySession?{replaySession}:{}),goldSimArchives:retainGoldSimArchives(prior,replayReport,asOf),
+   goldRecoveryBooks:recoveredGoldBooks.filter(b=>b.asOf<=asOf&&b.asOf>=asOf-GOLD_HISTORY_SECONDS)}:{};
+ return {...history,...(archive?{previousGoldSim:archive}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
    newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
 }

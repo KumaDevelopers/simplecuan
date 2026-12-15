@@ -1,5 +1,6 @@
 "use client";
 import SignalHistory from "./sc-signal-history";
+import {goldDisplayReplay} from "../lib/gold-shared-history.mjs";
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {ArrowUpRight,Sparkles,RefreshCw,ChevronLeft,ChevronRight} from 'lucide-react';
 import {verifiedGoldenMarkets} from '../lib/golden-market-access.mjs';
@@ -21,7 +22,7 @@ const states:Record<string,string>={pending:'Pending',active:'Aktif',tp:'TP',sl:
 function GoldenCard({signal,pair}:{signal:GoldenSignal;pair:string}){
  const market=byId[pair],result=goldenRealizedAmount(signal,market),status=signal.status==='cut'?goldenCutLabel(signal):states[signal.status]??signal.status;
  const number=(value:number)=>Number.isFinite(value)?value.toFixed(market.precision):'—';
- return <div className="sc-golden-card"><div className="sc-golden-card-head"><b>{pair} <span className={signal.side==='buy'?'plus':'minus'}>{signal.side.toUpperCase()}</span></b><span className="sc-golden-status" data-status={signal.status}>{status}</span></div><small>{GOLDEN_LABELS[signal.timeframe]??signal.timeframe} · {formatDate(signal.createdAt*1000)} WIB{signal.version ? " · v"+signal.version : ""}</small><dl className="sc-levels">{([['Entry',signal.entry],['TP',signal.tp],['SL',signal.trailingStop?.price??signal.sl]] as const).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{number(value)}</dd></div>)}</dl><div className="sc-golden-card-foot"><span>{signal.mode==='technical-replay'?'SIM':'LIVE'}</span>{result&&isGoldenOutcome(signal)&&<SignalResult value={result.value} unit={result.unit}/>}</div>{!!signal.reasons?.length&&<details className="sc-trade-why"><summary>Alasan entry</summary><ul>{signal.reasons.map((r,i)=><li key={i}>{r}</li>)}</ul></details>}</div>;
+ return <div className="sc-golden-card"><div className="sc-golden-card-head"><b>{pair} <span className={signal.side==='buy'?'plus':'minus'}>{signal.side.toUpperCase()}</span></b><span className="sc-golden-status" data-status={signal.status}>{status}</span></div><small>{GOLDEN_LABELS[signal.timeframe]??signal.timeframe} · {formatDate(signal.createdAt*1000)} WIB{signal.version ? " · v"+signal.version : ""}</small><dl className="sc-levels">{([['Entry',signal.entry],['TP',signal.tp],['SL',signal.trailingStop?.price??signal.sl]] as const).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{number(value)}</dd></div>)}</dl><div className="sc-golden-card-foot"><span>{signal.mode==='technical-replay'?(signal.historyOrigin?'SIM · Arsip':'SIM'):'LIVE'}</span>{result&&isGoldenOutcome(signal)&&<SignalResult value={result.value} unit={result.unit}/>}</div>{!!signal.reasons?.length&&<details className="sc-trade-why"><summary>Alasan entry</summary><ul>{signal.reasons.map((r,i)=><li key={i}>{r}</li>)}</ul></details>}</div>;
 }
 export default function GoldenPage(){
  const [pair,setPair]=useState<string>('XAUUSD'),[mode,setMode]=useState<'live'|'sim'>('live'),[frame,setFrame]=useState('all'),[status,setStatus]=useState('all'),[page,setPage]=useState(0);
@@ -38,7 +39,7 @@ export default function GoldenPage(){
  const asOf=goldenRecentAsOf(state);
  const blocked=useMemo(()=>goldBookConflictFrames(state.signals,state.replayReport?.signals??[]),[state.signals,state.replayReport]);
  const live=useMemo(()=>goldBookVisible(visibleGoldenSignals(state.signals,asOf),blocked),[state.signals,asOf,blocked]);
- const sim=useMemo(()=>{const all=state.replayReport?.signals??[],matches=displayedGoldenCounterparts(state.signals,all);return recentGoldenSignals(goldBookVisible(visibleGoldenSignals(all.filter(s=>!matches.has(s.id)),asOf),blocked),asOf)},[state.signals,state.replayReport,blocked,asOf]);
+ const sim=useMemo(()=>{const all=goldDisplayReplay(state),matches=displayedGoldenCounterparts(state.signals,all);return recentGoldenSignals(goldBookVisible(visibleGoldenSignals(all.filter(s=>!matches.has(s.id)),asOf),blocked),asOf)},[state.market.id,state.signals,state.replayReport,state.previousGoldSim,state.goldSimArchives,state.goldRecoveryBooks,blocked,asOf]);
  const rows=(mode==='live'?live:sim).filter(s=>(!s.market||s.market===pair)&&(frame==='all'||s.timeframe===frame)&&(status==='all'||(status==='open'?isOpenGoldenSignal(s):isGoldenOutcome(s)))).sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt));
  const daily=(mode==='live'?state.report:state.replayReport)?.daily;
  const today=daily?.days[goldenWibDay(asOf)??''];
@@ -57,7 +58,7 @@ export default function GoldenPage(){
  <span><small>Cut profit · cut loss</small><b>{outcomes.cutProfits} · {outcomes.cutLosses}</b></span>
  <span><small>Winrate · target ≥70%</small><b className={outcomes.winRate==null?'':outcomes.winRate>=70?'plus':'minus'}>{outcomes.winRate==null?'—':outcomes.winRate.toLocaleString('id-ID',{maximumFractionDigits:2})+'%'}</b></span>
  {strict&&<small>Profit ≥1 pip {strict.wins}/{strict.closed} ({strict.rate.toFixed(2)}%) · Hampir impas {strict.nearFlat}. Semua posisi selesai tetap dihitung.</small>}
- <small>Semua timeframe · Hasil berdasarkan waktu posisi selesai. Cut profit dihitung menang, cut loss dihitung kalah. Jumlah terbit termasuk limit yang batal.</small>
+ <small>Semua timeframe · {pair==='XAUUSD'&&'Statistik engine aktif, tanpa arsip pemulihan. '}Hasil berdasarkan waktu posisi selesai. Cut profit dihitung menang, cut loss dihitung kalah. Jumlah terbit termasuk limit yang batal.</small>
  </div>}
  <div className="sc-news-controls"><select aria-label="Timeframe" value={frame} onChange={e=>{setFrame(e.target.value);setPage(0)}}><option value="all">Semua timeframe</option>{frames.map(tf=><option key={tf} value={tf}>{GOLDEN_LABELS[tf]??tf}</option>)}</select><select aria-label="Status sinyal" value={status} onChange={e=>{setStatus(e.target.value);setPage(0)}}><option value="all">Semua status</option><option value="open">Pending & aktif</option><option value="closed">Hasil selesai</option></select></div>
  <div className="sc-feed-notice"><span className={'sc-feed-dot '+(enabled&&!state.error?'is-on':'')}/>{!enabled?'Scanner dijeda':state.error?state.error:state.loading?'Memuat candle & kalender…':state.refreshing?'Memperbarui sinyal…':'Server · '+state.source+' · #'+state.revision}{state.updatedAt>0&&<small> · {formatDate(state.updatedAt*1000)} WIB</small>}</div>

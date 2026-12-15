@@ -30,6 +30,7 @@ export type GoldenSignal = {
   reason?: string; reasons?: string[]; ambiguity?: string; mode?: string;
   priceAction?: { microPullback?: boolean; confirmationClosedAt?: number; pivot?: number; level?: number; pattern?: string; fib?: { ratio: number; origin: number; peak: number }; firstRetest?: boolean; zone?: { kind: string; low: number; high: number }; sweep?: number; bos?: number; fvg?: number };
   fundamental?: { bias?: string; reason?: string; dollarTrend?: DollarTrend };
+  historyOrigin?: "audit" | "diagnostic" | "server";
   [key: string]: unknown;
 };
 export type GoldenNewsWindow = { eventId: string; title: string; knownAt: number; from: number; until: number };
@@ -61,7 +62,10 @@ export type FundamentalSnapshot = {
 };
 export type GoldenFrameState = { bars: Bar[]; source: string; checkedAt: number; nextCheckAt: number; error?: string };
 export type GoldenReplayCheckpoint = { startedAt: number; asOf: number; costKey: string; signals: GoldenSignal[] };
+export type GoldHistoryBook = {key:string;kind:"audit"|"diagnostic"|"server";version:string;asOf:number;signals:GoldenSignal[]};
 export type GoldenState = {
+  goldRecoveryBooks?:GoldHistoryBook[];
+  goldSimArchives?:GoldHistoryBook[];
   previousGoldSim?: {version:string;asOf:number;signals:GoldenSignal[]};
   key: string; market: Market; source: string; loading: boolean; refreshing: boolean;
   report: GoldenReport | null; replayReport?: GoldenReport | null; snapshot: FundamentalSnapshot | null;

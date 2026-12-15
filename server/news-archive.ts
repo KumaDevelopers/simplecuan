@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import type {database} from './member-auth';
-import {newsSources,type NewsArticle} from '../lib/market-news.mjs';
+import {newsSources,detailFetchUrl,previewText,type NewsArticle} from '../lib/market-news.mjs';
 import {headlineKey,isRecentNews,NEWS_ARCHIVE_LIMIT,NEWS_PAGE_SIZE,type NewsQuery} from '../lib/news-retention.mjs';
 type Sql=NonNullable<ReturnType<typeof database>>;
 type ArchiveRow={article_key:string;source:string;title:string;url:string;category:string;published_at:string;summary:string|null};
@@ -10,7 +10,7 @@ const batchSize=300;
 // Failed/aborted refreshes release the lease automatically after 90 seconds.
 export async function refreshNewsArchive(sql:Sql,collect:()=>Promise<NewsArticle[]>){
  const token=randomUUID();
- const [lease]=await sql`UPDATE sc_market_news_refresh SET lease_until=now()+interval '90 seconds',refresh_token=${token} WHERE id=1 AND next_refresh_at<=now() AND lease_until<=now() RETURNING id`;
+ const [lease]=await sql`UPDATE sc_market_news_refresh SET lease_until=now()+interval '90 seconds',refresh_token=${token} WHERE id=1 AND lease_until<=now() AND (next_refresh_at<=now() OR (NOT last_error AND NOT EXISTS (SELECT 1 FROM sc_market_news_archive WHERE article_key LIKE 'pub:%'))) RETURNING id`;
  if(!lease)return;
  let success=false;
  try{
@@ -19,7 +19,10 @@ export async function refreshNewsArchive(sql:Sql,collect:()=>Promise<NewsArticle
   const now=Date.now(),records=new Map<string,ArchiveRow>();
   for(const item of news){
    if(!item.publishedAt||!isRecentNews(item,now))continue;
-   const article_key=createHash('sha256').update(headlineKey({...item,publishedAt:item.publishedAt})).digest('hex');
+   const source=newsSources.find(s=>s.name===item.source);
+   if(!source||!detailFetchUrl(item.url,source)||!previewText(item.summary,item.title))continue;
+   // Distinguish publisher-only records from old, mixed-origin previews.
+   const article_key='pub:'+createHash('sha256').update(headlineKey({...item,publishedAt:item.publishedAt})).digest('hex');
    const old=records.get(article_key);
    if(old&&!old.url.startsWith('https://news.google.com/')&&item.url.startsWith('https://news.google.com/'))continue;
    records.set(article_key,{article_key,source:item.source,title:item.title.slice(0,240),url:item.url,category:item.category,published_at:item.publishedAt,summary:item.summary?.slice(0,800)||null});
@@ -35,7 +38,7 @@ export async function refreshNewsArchive(sql:Sql,collect:()=>Promise<NewsArticle
       summary=CASE WHEN length(coalesce(excluded.summary,''))>length(coalesce(sc_market_news_archive.summary,'')) THEN excluded.summary ELSE sc_market_news_archive.summary END`;
   }
   // Reissued links (for example, an updated title) do not create duplicate articles.
-  await sql`DELETE FROM sc_market_news_archive WHERE article_key IN (SELECT article_key FROM (SELECT article_key,row_number() OVER(PARTITION BY source,url ORDER BY published_at ASC,article_key) AS duplicate FROM sc_market_news_archive) AS d WHERE duplicate>1)`;
+  await sql`DELETE FROM sc_market_news_archive WHERE article_key IN (SELECT article_key FROM (SELECT article_key,row_number() OVER(PARTITION BY source,url ORDER BY (article_key LIKE 'pub:%') DESC,(summary IS NOT NULL) DESC,published_at ASC,article_key) AS duplicate FROM sc_market_news_archive) AS d WHERE duplicate>1)`;
   // Trim oldest rows above the storage capacity; readers always enforce the age cutoff.
   await sql`DELETE FROM sc_market_news_archive WHERE article_key IN (SELECT article_key FROM sc_market_news_archive ORDER BY published_at DESC,article_key OFFSET ${NEWS_ARCHIVE_LIMIT})`;
   success=rows.length>0;
@@ -48,7 +51,9 @@ export async function refreshNewsArchive(sql:Sql,collect:()=>Promise<NewsArticle
 // Filter, count and page on Neon, so the browser never downloads thousands of rows.
 export async function archiveFeed(sql:Sql,{source,category,query,page}:NewsQuery){
  const [row]=await sql`WITH fresh AS (
-   SELECT * FROM sc_market_news_archive WHERE published_at>now()-interval '168 hours' AND published_at<=now() ORDER BY published_at DESC,article_key LIMIT ${NEWS_ARCHIVE_LIMIT}
+   SELECT * FROM sc_market_news_archive WHERE article_key LIKE 'pub:%'
+   AND length(btrim(summary))>=35 AND url NOT LIKE 'https://news.google.com/%'
+   AND published_at>now()-interval '168 hours' AND published_at<=now() ORDER BY published_at DESC,article_key LIMIT ${NEWS_ARCHIVE_LIMIT}
  ), filtered AS (
    SELECT * FROM fresh WHERE (${source}='' OR source=${source})
    AND (${category}='Semua' OR category=${category} OR (category='Forex & emas' AND ${category} IN ('Emas','Forex')))
@@ -61,9 +66,9 @@ export async function archiveFeed(sql:Sql,{source,category,query,page}:NewsQuery
    (SELECT count(*)::int FROM fresh) AS article_count,
    coalesce((SELECT jsonb_agg(jsonb_build_object('title',title,'url',url,'source',source,'category',category,'publishedAt',published_at,'summary',summary) ORDER BY published_at DESC,article_key) FROM page_rows),'[]'::jsonb) AS articles,
    coalesce((SELECT jsonb_object_agg(source,total) FROM (SELECT source,count(*)::int AS total FROM fresh GROUP BY source) AS per_source),'{}'::jsonb) AS source_counts,
-   r.last_success_at,r.last_error,r.lease_until>now() AS refreshing, (r.next_refresh_at<=now() AND r.lease_until<=now()) AS due
+   r.last_success_at,r.last_error,r.lease_until>now() AS refreshing, ((r.next_refresh_at<=now() OR (NOT r.last_error AND NOT EXISTS (SELECT 1 FROM fresh))) AND r.lease_until<=now()) AS due
  FROM bounds CROSS JOIN sc_market_news_refresh r WHERE r.id=1`;
  if(!row)throw Error('News archive migration required');
  const counts=(row.source_counts||{}) as Record<string,number>;
- return {due:!!row.due,articles:(Array.isArray(row.articles)?row.articles:[]) as NewsArticle[],total:Number(row.total),totalArticles:Number(row.article_count),page:Number(row.page),pageSize:NEWS_PAGE_SIZE,sources:newsSources.map(s=>({name:s.name,url:s.url,count:Number(counts[s.name]||0)})),updatedAt:row.last_success_at?new Date(row.last_success_at).toISOString():null,refreshing:!!row.refreshing,refreshError:!!row.last_error};
+ return {due:!!row.due,articles:(Array.isArray(row.articles)?row.articles:[]) as NewsArticle[],total:Number(row.total),totalArticles:Number(row.article_count),page:Number(row.page),pageSize:NEWS_PAGE_SIZE,sources:newsSources.filter(s=>Number(counts[s.name])>0).map(s=>({name:s.name,url:s.url,count:Number(counts[s.name]||0)})),updatedAt:row.last_success_at?new Date(row.last_success_at).toISOString():null,refreshing:!!row.refreshing,refreshError:!!row.last_error};
 }

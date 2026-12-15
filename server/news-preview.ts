@@ -14,6 +14,10 @@ export async function readNewsBody(response:Response,limit:number):Promise<strin
 export function publisherPreview(value:string,title:string):string|null{
  if(!value||value.length>500_000)return null;
  const $=load(value);$('script,style,noscript,iframe,img,svg,form,ul,ol').remove();
+ $('p').each((_,el)=>{
+  const p=$(el),text=p.text().trim();
+  if(/^(?:this|the) post .+ (?:first )?appeared (?:first )?on /is.test(text)||p.find('a').toArray().some(a=>headlineMatch($(a).text(),title)&&p.text().length-$(a).text().length<35))p.remove();
+ });
  // Preserve whitespace at paragraph boundaries; use text only, never render publisher HTML.
  $('p,div,br,li').each((_,el)=>{$(el).append(' ');});
  return extendedPreviewText($.root().text(),title);

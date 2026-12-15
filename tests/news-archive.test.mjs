@@ -33,7 +33,7 @@ test('same-source same-day headline variants deduplicate but a legitimate next-d
 test('archive persistence uses a shared lease, expiration deletion, upserts, deduplication and retention-aware server pagination',()=>{
  const server=read('server/news-archive.ts'),route=read('app/api/kabar/route.ts'),ui=read('components/sc-market-news.tsx'),sql=read('db/news-archive.sql');
  assert.match(sql,/CREATE TABLE IF NOT EXISTS sc_market_news_archive/);assert.match(sql,/CREATE TABLE IF NOT EXISTS sc_market_news_refresh/);
- assert.match(server,/next_refresh_at<=now\(\) AND lease_until<=now\(\)/);
+ assert.match(server,/lease_until<=now\(\) AND \(next_refresh_at<=now\(\)/);assert.match(server,/length\(btrim\(summary\)\)>=35/);
  assert.match(server,/DELETE FROM sc_market_news_archive WHERE published_at<=now\(\)-interval '168 hours'/);
  assert.match(server,/ON CONFLICT\(article_key\) DO UPDATE/);assert.match(server,/PARTITION BY source,url/);
  assert.match(server,/OFFSET \$\{NEWS_ARCHIVE_LIMIT\}/);assert.match(server,/LIMIT \$\{NEWS_PAGE_SIZE\}/);

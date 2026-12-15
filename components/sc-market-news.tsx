@@ -20,7 +20,7 @@ function endpoint(article:NewsArticle){
 }
 function preview(article:NewsArticle,force=false){
  const key=endpoint(article);
- return previews.load(key,()=>siteRequest<Detail>(key+'&preview=1'+(force?'&retry=1':''),undefined,'GET',9500),force);
+ return previews.load(key,()=>siteRequest<Detail>(key+'&preview=1'+(force?'&retry=1':''),undefined,'GET',12000),force);
 }
 let warming=false;
 function warm(article:NewsArticle){
@@ -77,7 +77,7 @@ function ArticlePreview({article,onClose}:{article:NewsArticle;onClose:()=>void}
        <h2 id="sc-news-dialog-title">{article.title}</h2>
        <div className="sc-news-preview-box" aria-live="polite">
          <h3>{detail.kind==='generated'?'Ringkasan dan penjelasan':detail.summary?'Inti berita':busy?'Memeriksa sumber':'Artikel belum dapat dibaca'}</h3>
-         {detail.summary?<><div className="sc-news-summary-text">{detail.summary.split(/\n+/).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div><small>{detail.kind==='generated'?'Ringkasan AI berdasarkan teks publik penerbit.':detail.kind==='excerpt'?'Cuplikan isi artikel yang dapat dibaca secara publik.':'Deskripsi resmi penerbit; isi lengkap dapat berbeda cakupannya.'}</small></>:!busy&&<p>Isi artikel belum tersedia dari {article.source}. Buka artikel asli atau coba lagi.</p>}
+         {detail.summary?<><div className="sc-news-summary-text">{detail.summary.split(/\n+/).filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div><small>{detail.kind==='generated'?'Ringkasan AI berdasarkan teks publik penerbit.':detail.kind==='excerpt'?'Cuplikan isi artikel yang dapat dibaca secara publik.':'Cuplikan dari sumber asli.'}</small></>:!busy&&<p>Isi artikel belum tersedia dari {article.source}. Buka artikel asli atau coba lagi.</p>}
          {(busy||enriching)&&<p className="sc-news-loading"><RefreshCw size={16} className="sc-news-spin"/> {busy?'Mengambil informasi dari penerbit…':'Menyusun ringkasan lebih lengkap…'}</p>}
          {!busy&&!enriching&&(failed||!detail.summary)&&<button type="button" className="outline sc-news-retry" onClick={()=>{setBusy(true);retry(v=>v+1)}}><RefreshCw size={14}/> Coba ambil ulang</button>}
        </div>
@@ -127,24 +127,24 @@ export default function MarketNews(){
   return()=>{current=false;clearTimeout(retry);clearTimeout(debounce);clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
  },[source,category,query,page,revision]);
  useEffect(()=>{
-  if(selected||!feed||document.visibilityState!=='visible'||(navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData)return;
-  const candidate=feed.articles.find(a=>isRecentNews(a)&&!a.summary&&!previews.peek(endpoint(a)));
-  if(!candidate)return;
-  const timer=setTimeout(()=>{if(!selectedRef.current)warm(candidate);},650);
-  return()=>clearTimeout(timer);
- },[feed,selected]);
+  if(feed&&source&&!feed.sources.some(s=>s.name===source)){setSource('');setPage(0);}
+ },[feed,source]);
  // Server enforces the seven-day boundary; the local check also hides an article
  // that expires while a tab is open, even if the refresh request is still pending.
- const rows=(feed?.articles??[]).filter(a=>isRecentNews(a));
+ const rows=(feed?.articles??[]).filter(a=>isRecentNews(a)&&a.summary?.trim());
  const sources=[...(feed?.sources??[])].sort((a,b)=>Number(b.count>0)-Number(a.count>0)||a.name.localeCompare(b.name,'id'));
  const size=feed?.pageSize??NEWS_PAGE_SIZE,total=Math.max(1,Math.ceil((feed?.total??0)/size)),current=feed?.page??0;
- return <section id="berita" className="sc-news-page"><div className="sc-feature-head"><div><h2><Newspaper/>Berita pasar</h2><small>{feed?`${feed.totalArticles.toLocaleString('id-ID')} artikel · ${feed.sources.filter(s=>s.count>0).length}/${feed.sources.length} sumber · 7 hari terakhir`:'Forex, emas, kripto & ekonomi · 7 hari terakhir'}</small></div><button className="outline sc-compact-button" disabled={busy} onClick={()=>refresh(v=>v+1)}><RefreshCw size={16}/><span>{busy?'Memuat':'Perbarui'}</span></button></div>
+ return <section id="berita" className="sc-news-page"><div className="sc-feature-head"><div><h2><Newspaper/>Berita pasar</h2><small>{feed?`${feed.totalArticles.toLocaleString('id-ID')} artikel · ${feed.sources.length} sumber · 7 hari terakhir`:'Forex, emas, kripto & ekonomi · 7 hari terakhir'}</small></div><button className="outline sc-compact-button" disabled={busy} onClick={()=>refresh(v=>v+1)}><RefreshCw size={16}/><span>{busy?'Memuat':'Perbarui'}</span></button></div>
  <div className="sc-news-controls"><div className="sc-news-search"><Search size={17}/><input aria-label="Cari berita" placeholder="Cari berita..." value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/></div><select aria-label="Sumber berita" value={source} onChange={e=>{setSource(e.target.value);setPage(0)}}><option value="">Semua sumber{feed?` (${feed.sources.length})`:''}</option>{sources.map(s=><option key={s.name} value={s.name}>{s.name} ({s.count})</option>)}</select></div>
  <div className="sc-chip-row" aria-label="Kategori berita">{categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);setPage(0)}}>{c}</button>)}</div>
  {error&&<p className="sc-feed-notice" role="alert">{error}</p>}
  {feed?.refreshing&&<p className="sc-feed-notice">{feed.totalArticles?'Sumber berita sedang diperbarui. Arsip yang tersedia tetap dapat dibaca.':'Mengumpulkan berita dari seluruh sumber…'}</p>}
  {!feed?.refreshing&&feed?.refreshError&&<p className="sc-feed-notice">Sumber belum mengirim berita baru. Artikel yang masih tersimpan tetap ditampilkan.</p>}
- <div className="sc-news-list" aria-busy={busy}>{!busy&&rows.map(a=><button type="button" className="sc-news-item" key={a.source+'|'+a.url} onPointerEnter={()=>scheduleWarm(a)} onPointerLeave={()=>clearTimeout(hoverTimer.current)} onFocus={()=>scheduleWarm(a)} onBlur={()=>clearTimeout(hoverTimer.current)} onClick={()=>selectArticle(a)} aria-haspopup="dialog"><div className="sc-news-glyph"><Newspaper size={19}/></div><div className="sc-news-copy"><div className="sc-news-meta"><b>{a.source}</b><span>{a.category}</span>{a.publishedAt&&<time dateTime={a.publishedAt}>{formatDate(a.publishedAt)} WIB</time>}</div><h3>{a.title}</h3><span className="sc-news-read">Baca ringkasan</span></div><ChevronRight size={19} className="sc-news-arrow"/></button>)}</div>
+ <div className="sc-news-list" aria-busy={busy}>{!busy&&rows.map(a=>{
+   const key=endpoint(a);
+   const card=<><div className="sc-news-glyph"><Newspaper size={19}/></div><div className="sc-news-copy"><div className="sc-news-meta"><b>{a.source}</b><span>{a.category}</span>{a.publishedAt&&<time dateTime={a.publishedAt}>{formatDate(a.publishedAt)} WIB</time>}</div><h3>{a.title}</h3><span className="sc-news-read">Baca ringkasan</span></div><ChevronRight size={19} className="sc-news-arrow"/></>;
+   return <button type="button" className="sc-news-item" key={key} onPointerEnter={()=>scheduleWarm(a)} onPointerLeave={()=>clearTimeout(hoverTimer.current)} onFocus={()=>scheduleWarm(a)} onBlur={()=>clearTimeout(hoverTimer.current)} onClick={()=>selectArticle(a)} aria-haspopup="dialog">{card}</button>;
+ })}</div>
  {(busy||!rows.length)&&<div className="panel sc-feed-empty">{busy||feed?.refreshing?'Memuat berita pasar…':feed?'Tidak ada artikel pada filter ini.':'Berita belum tersedia.'}{!busy&&source&&feed?.sources.find(s=>s.name===source)&&<a className="sc-news-source-link" href={feed.sources.find(s=>s.name===source)!.url} target="_blank" rel="noopener noreferrer">Buka situs sumber <ArrowUpRight size={15}/></a>}</div>}
  {!!feed?.total&&<div className="sc-list-pagination"><small>{current*size+1}–{Math.min(feed.total,(current+1)*size)} dari {feed.total.toLocaleString('id-ID')}</small><div><button aria-label="Halaman sebelumnya" disabled={busy||current===0} onClick={()=>setPage(current-1)}><ChevronLeft size={19}/></button><span>{current+1} / {total}</span><button aria-label="Halaman berikutnya" disabled={busy||current+1>=total} onClick={()=>setPage(current+1)}><ChevronRight size={19}/></button></div></div>}
  {feed?.updatedAt&&<small className="sc-feed-updated">Diperbarui {formatDate(feed.updatedAt)} WIB · Berita dalam tujuh hari terakhir.</small>}

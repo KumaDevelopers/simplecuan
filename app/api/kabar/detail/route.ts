@@ -1,7 +1,7 @@
 import {newsCache} from '../../../../lib/news-cache';
 import {load} from 'cheerio';
-import type {NextRequest} from 'next/server';
-import {memberDenied} from '../../../../server/member-auth';
+import {after,type NextRequest} from 'next/server';
+import {database,memberDenied} from '../../../../server/member-auth';
 import {privateJson} from '../../../../server/editorial';
 import {generatedSummary} from '../../../../server/news-summary';
 import {readNewsBody,publisherPreview,publicArticleParagraphs} from '../../../../server/news-preview';
@@ -23,6 +23,7 @@ async function fetchArticle(url:string,source:NewsSource,title:string,signal:Abo
     const location=response.headers.get('location');await response.body?.cancel().catch(()=>{});
     if(!location)break;
     const target:string=new URL(location,current).href;
+    if(new URL(target).pathname===new URL(source.url).pathname)break;
     current=detailFetchUrl(target,source)||(isGoogleNewsLink(target)?target:null);
     continue;
    }
@@ -60,7 +61,15 @@ async function fetchArticle(url:string,source:NewsSource,title:string,signal:Abo
  return {summary:null,url:current&&detailFetchUrl(current,source)||url};
 }
 async function metadata(url:string,source:NewsSource,title:string):Promise<Metadata>{
- if(!isGoogleNewsLink(url))return fetchArticle(url,source,title,AbortSignal.timeout(5500));
+ if(!isGoogleNewsLink(url)){
+  const article=await fetchArticle(url,source,title,AbortSignal.timeout(4800));
+  if(article.summary)return article;
+  // The archive may already contain a direct URL, even if the site rejects
+  // article requests. Its publisher can still supply a public listing deck.
+  const match=await publisherMatch(source,title);
+  if(match?.summary&&match.url===detailFetchUrl(url,source))return {...article,summary:match.summary,kind:'publisher',url:match.url};
+  return article;
+ }
  // Google may return an opaque reader page instead of a redirect. Search the
  // publisher's configured public RSS/listing in parallel, by exact headline.
  const signal=AbortSignal.timeout(6500);
@@ -84,7 +93,23 @@ export async function GET(request:NextRequest){
  const url=params.get('url')||'',title=(params.get('title')||'').slice(0,240);
  if(!source||!url||url.length>2048||!safeNewsLink(url,source,true)||(!detailFetchUrl(url,source)&&!isGoogleNewsLink(url)))return privateJson({summary:null,url:null},400);
  const key=JSON.stringify([source.name,url,title]);
- const {context='',...preview}=await previews.load(key,()=>metadata(url,source,title),params.get('retry')==='1');
+ const {context='',...preview}=await previews.load(key,async()=>{
+  const value=await metadata(url,source,title);
+  const text=value.summary,canonical=detailFetchUrl(value.url,source);
+  // Save only server-extracted, bounded text for the exact archived record.
+  // Never store generated output, the request body or a complete article.
+  if(text&&canonical&&title&&process.env.DATABASE_URL){
+   after(async()=>{
+    try{
+     const sql=database();if(!sql)return;
+     await sql`UPDATE sc_market_news_archive SET summary=${text.slice(0,800)},url=${canonical}
+       WHERE source=${source.name} AND title=${title} AND url=${url}
+         AND published_at>now()-interval '168 hours' AND coalesce(summary,'')=''`;
+    }catch{/* A temporary archive failure must not block reading. */}
+   });
+  }
+  return value;
+ },params.get('retry')==='1');
  const canGenerate=!!(context.length>=300&&process.env.OPENAI_API_KEY?.trim()&&process.env.OPENAI_NEWS_MODEL?.trim());
  if(params.get('preview')==='1')return privateJson({...preview,canGenerate});
  if(canGenerate){

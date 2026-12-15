@@ -133,3 +133,76 @@ test('publisher listings, RSS and visible article text resolve three separate ne
   assert.equal((await call(title+' unrelated')).summary,null);
  }
 });
+
+test('a direct link denied by the host still reads the matching listing description, never its neighbor',async t=>{
+ const preview=compile('server/news-preview.ts');
+ const resolve=compile('server/news-resolve.ts',{'../lib/news-cache':cache,'./news-preview':preview});
+ const title='Goldman explains how to position in FX for more frequent growth shocks';
+ const deck='Researchers outlined how slower growth could affect foreign exchange markets.';
+ const url='https://www.investing.com/news/forex-news/test-1';
+ const listing='<a href="'+url+'">'+title+'</a><p data-test="article-description">'+deck+'</p>';
+ t.mock.method(globalThis,'fetch',async u=>u==='https://www.investing.com/news/forex-news'?new Response(listing):new Response('',{status:403}));
+ const detail=compile('app/api/kabar/detail/route.ts',{'../../../../server/news-resolve':resolve,'../../../../lib/news-cache':cache,
+  '../../../../server/member-auth':{memberDenied:()=>null},'../../../../server/editorial':{privateJson:v=>v},
+  '../../../../server/news-summary':{generatedSummary:async()=>null},'../../../../server/news-preview':preview});
+ const call=link=>detail.GET({nextUrl:new URL('https://example.org/?'+new URLSearchParams({source:'Investing.com',title,url:link,preview:'1'}))});
+ assert.equal((await call(url)).summary,deck);
+ assert.equal((await call(url+'2')).summary,null);
+ assert.equal((await call('https://news.google.com/rss/articles/opaque')).summary,deck);
+ assert.equal(preview.publisherPreview('<p><a>Bitcoin Magazine</a><a>'+title+'</a></p><p>'+deck+'</p><p>This post example first appeared on Bitcoin Magazine.</p>',title),deck);
+});
+test('publication requires matching publisher content, even if other feeds have a summary',async t=>{
+ const preview=compile('server/news-preview.ts');
+ const {readableArticles}=compile('server/news-resolve.ts',{'../lib/news-cache':cache,'./news-preview':preview});
+ const source=newsSources.find(s=>s.name==='Kompas Money');
+ const title='Rupiah menguat dalam perdagangan hari ini';
+ const summary='Nilai tukar rupiah menguat terhadap dolar Amerika pada perdagangan pagi ini.';
+ const a={source:source.name,title,url:'https://money.kompas.com/read/123',summary:null};
+ const requests=[];
+ t.mock.method(globalThis,'fetch',async url=>{
+  requests.push(url);
+  return new Response('<article><h1>'+title+'</h1><p>'+summary+'</p></article>',{headers:{'content-type':'text/html'}});
+ });
+ const list=await readableArticles([[a,{...a,title:'Rupiah melemah pada sesi perdagangan',url:a.url+'4'},{...a,url:'https://news.google.com/rss/articles/abc',summary},{...a,url:'https://other.example/abc',summary}]], [source],Date.now()+5000);
+ assert.deepEqual(list,[{...a,summary}]);assert.deepEqual(requests,[a.url,a.url+'4']);
+ assert.deepEqual(await readableArticles([[{...a,summary},{...a,url:a.url+'5',summary}]], [source], Date.now()+1000),[]);
+ assert.deepEqual(await readableArticles([[a]],[source],0),[]);
+});
+test('only sources with readable archive rows appear in the selector',async()=>{
+ const {archiveFeed}=compile('server/news-archive.ts');
+ const result=await archiveFeed(async()=>[{source_counts:{Reuters:0,Kontan:2},articles:[],article_count:2,total:2,page:0}],{source:'',category:'Semua',query:'',page:0});
+ assert.deepEqual(result.sources.map(s=>s.name),['Kontan']);
+ assert.doesNotMatch(read('app/api/kabar/route.ts'),/partnerFeed|NEWSAPI_KEY/);
+ assert.doesNotMatch(read('components/sc-market-news.tsx'),/Mencari ringkasan/);
+});
+
+test('all 36 publisher profiles resolve a unique direct article from an opaque link, even without RSS',async t=>{
+ const preview=compile('server/news-preview.ts');
+ const resolver=compile('server/news-resolve.ts',{'../lib/news-cache':cache,'./news-preview':preview});
+ const route=compile('app/api/kabar/detail/route.ts',{'../../../../server/news-resolve':resolver,'../../../../lib/news-cache':cache,
+  '../../../../server/member-auth':{memberDenied:()=>null},'../../../../server/editorial':{privateJson:v=>v},'next/server':{after:()=>{}},
+  '../../../../server/news-summary':{generatedSummary:async()=>null},'../../../../server/news-preview':preview});
+ const responses=new Map();
+ t.mock.method(globalThis,'fetch',async url=>new Response(responses.get(url)||'',{status:responses.has(url)?200:403,headers:{'content-type':'text/html'}}));
+ for(const [i,s] of newsSources.entries()){
+  const title='Gold market report number '+i+' for the morning session';
+  const url=new URL('/newsevents/pressreleases/sample-'+i,s.url).href;
+  const summary='Trading volume increased by '+(i+1)+' percent during the morning session.';
+  responses.set(s.url,'<article><a href="'+url+'">'+title+'</a></article>');
+  responses.set(url,'<article><h1>'+title+'</h1><p>'+summary+'</p></article>');
+  const result=await route.GET({nextUrl:new URL('https://example.org/?'+new URLSearchParams({source:s.name,title,url:'https://news.google.com/rss/articles/sample',preview:'1'}))});
+  assert.equal(result.url,url,s.name);assert.equal(result.summary,summary,s.name);
+ }
+});
+test('publisher news sitemap preserves publication time and drops off-site entries',async t=>{
+ const preview=compile('server/news-preview.ts');
+ const resolver=compile('server/news-resolve.ts',{'../lib/news-cache':cache,'./news-preview':preview});
+ const source=newsSources.find(s=>s.name==='Kompas Money');
+ const publishedAt='2026-12-14T17:24:00+07:00';
+ const title='Harga emas turun dalam perdagangan sore';
+ const xml=['money.kompas.com','unrelated.example'].map(host=>'<url><loc>https://'+host+'/read/2026/12/14/123/emas</loc><news:news><news:title><![CDATA['+title+']]></news:title><news:publication_date>'+publishedAt+'</news:publication_date></news:news></url>').join('');
+ t.mock.method(globalThis,'fetch',async()=>new Response('<urlset>'+xml+'</urlset>'));
+ const results=await resolver.publisherIndexes(source);
+ assert.deepEqual(results,[{title,publishedAt,url:'https://money.kompas.com/read/2026/12/14/123/emas'}]);
+ assert.equal(preview.publisherPreview('The Federal Reserve Board of Governors in Washington DC.',title),null);
+});

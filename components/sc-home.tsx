@@ -217,7 +217,7 @@ export default function Home() {
    <div><h2>Akses member</h2><p>Promo mulai Rp100.000 untuk 3 bulan.</p></div>
    <div className="row"><a className="outline" href="/masuk">Sudah punya akun</a><a className="solid" href="/paket">Lihat paket promo <ArrowUpRight size={17}/></a></div>
  </section></div></main>
- <footer><div className="wrap row"><Brand href="#home"/><small>Yuk, pantau pasar bareng SimpleCuan!</small></div></footer></div>;
+ <footer><div className="wrap row"><Brand href="#home" indonesia/><small>Yuk, pantau pasar bareng SimpleCuan Indonesia!</small></div></footer></div>;
 }
 
 export function MemberPortal({user,section}:{user:User;section:string}) {

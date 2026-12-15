@@ -17,8 +17,8 @@ export async function siteRequest<T>(url: string, body?: object, method = body ?
   return data;
 }
 
-export function Brand({ href = "/" }: { href?: string }) {
-  return <a href={href} className="sc-logo"><img src="/simplecuan.svg" width="25" alt=""/>SimpleCuan</a>;
+export function Brand({ href = "/", indonesia = false }: { href?: string; indonesia?: boolean }) {
+  return <a href={href} className="sc-logo"><img src="/simplecuan.svg" width="25" alt=""/>{indonesia ? <span style={{display:"grid",lineHeight:1.05}}>SimpleCuan{" "}<span style={{fontSize:"0.47em",letterSpacing:"0.22em",textTransform:"uppercase",marginTop:3}}>Indonesia</span></span> : "SimpleCuan"}</a>;
 }
 
 export function ThemeToggle() {

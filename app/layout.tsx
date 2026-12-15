@@ -4,22 +4,22 @@ import "./globals.css";
 import "./portal.css";
 import { themeBootstrap } from "../lib/site-theme.mjs";
 
-import { siteUrl, siteTitle, siteDescription, socialTitle, socialImage } from "../lib/site-seo";
+import { siteName, siteUrl, siteTitle, siteDescription, socialTitle, socialImage } from "../lib/site-seo";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: siteTitle,
   description: siteDescription,
-  applicationName: "SimpleCuan",
+  applicationName: siteName,
   icons: {
     icon: [
-      { url: "/simplecuan-icon.png", type: "image/png", sizes: "96x96" },
-      { url: "/favicon.ico", type: "image/x-icon", sizes: "96x96" },
+      { url: siteUrl + "/simplecuan-icon.png", type: "image/png", sizes: "96x96" },
+      { url: siteUrl + "/favicon.ico", type: "image/vnd.microsoft.icon", sizes: "96x96" },
     ],
-    shortcut: "/favicon.ico",
+    shortcut: siteUrl + "/favicon.ico",
   },
   openGraph: {
-    type: "website", locale: "id_ID", siteName: "SimpleCuan",
+    type: "website", locale: "id_ID", siteName,
     title: socialTitle, description: siteDescription, images: [socialImage],
   },
   twitter: { card: "summary_large_image", title: socialTitle, description: siteDescription, images: [socialImage.url] },

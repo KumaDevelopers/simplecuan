@@ -9,7 +9,7 @@ import { goldenRealizedAmount } from "../lib/golden-result-label.mjs";
 import { SignalResult } from "./sc-shared";
 import { GOLDEN_LABELS, GOLDEN_STATUS, visibleGoldenSignals, isGoldenOutcome, isOpenGoldenSignal, goldenCutLabel } from "../lib/golden-display.mjs";
 import { CRYPTO_COST_MODEL, cryptoRateCosts, looksLikeLegacyCryptoDefault, toCryptoRateModel } from "../lib/golden-crypto-costs.mjs";
-import { GOLDEN_VERSION, GOLDEN_FRAMES, summarizeGoldenSignals } from "../lib/golden-engine.mjs";
+import { GOLDEN_RELEASE, GOLDEN_FRAMES, summarizeGoldenSignals } from "../lib/golden-engine.mjs";
 import { goldenWibDay } from "../lib/golden-daily.mjs";
 import { predictionScenarios } from "../lib/fundamentals.mjs";
 import type { GoldenCosts, GoldenSignal, ForexTargetProfile, GoldenDayGroup, GoldenDailyReport } from "../lib/golden-types";
@@ -152,11 +152,11 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
   const recentCandidates = state.report?.candidates?.length ? state.report.candidates : state.replayReport?.candidates ?? [];
   const dollarLabel = dollar?.direction === 1 ? "Menguat · prioritas SELL XAUUSD" :
     dollar?.direction === -1 ? "Melemah · prioritas BUY XAUUSD" : "Netral";
-  const exportLedger = () => download("Azusa-Golden-" + market.id + "-ledger.json", JSON.stringify({ version: "golden-v3.0", engineVersion: GOLDEN_VERSION, market: market.id, source: state.source, startedAt: state.ledgerStartedAt,
+  const exportLedger = () => download("Azusa-Golden-" + market.id + "-ledger.json", JSON.stringify({ version: "golden-v3.0", engineVersion: GOLDEN_RELEASE, market: market.id, source: state.source, startedAt: state.ledgerStartedAt,
     exportedAt: Date.now() / 1000, assumptions: costs, report: state.report,
     note: "Observasi forward di browser ini; bukan broker fill. Semua versi penerbitan tetap tercatat. Target 70–80% belum diverifikasi out-of-sample. Data yang terputus dilaporkan sebagai unresolved." }, null, 2), "application/json");
   return <section className="golden-panel">
-    <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL + FUNDAMENTAL · v{GOLDEN_VERSION}</span><h3><Sparkles size={18}/>Azusa Golden</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
+    <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL + FUNDAMENTAL · v{GOLDEN_RELEASE}</span><h3><Sparkles size={18}/>Azusa Golden</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
     <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "M5–W1 · verifikasi limit M1/M5" : market.category === "Crypto" ? "Crypto · regime adaptif M5–W1" : market.category === "Forex" ? "Forex · pullback & range" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
     {market.category === "Crypto" && <p className="golden-validation">Crypto v4.29 · metode khusus tren, range, breakout/retest, sweep/reclaim. Versi eksperimen; target performa belum terverifikasi. Riwayat LIVE lama tetap tercatat.</p>}
     {!state.supported && <p className="golden-notice">Mesin ini tersedia untuk crypto, logam, dan forex. Data yield / indeks belum digunakan sebagai setup.</p>}

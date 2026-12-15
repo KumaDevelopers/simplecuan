@@ -4,7 +4,7 @@ import {useEffect,useState} from 'react';
 import type {GoldenSignal,GoldenState} from '../lib/golden-types';
 import {readGoldenLedger,isGoldenOutcome,goldenCutLabel,GOLDEN_STATUS} from '../lib/golden-display.mjs';
 import {goldenWibDay} from '../lib/golden-daily.mjs';
-import {GOLDEN_VERSION} from '../lib/golden-engine.mjs';
+import {goldenStrategyVersion} from '../lib/golden-engine.mjs';
 
 type Props=Pick<GoldenState,'key'|'source'|'market'|'signals'|'replayReport'>;
 // Isolated, read-only view. Never seed the engine or current metrics from old SIM.
@@ -19,7 +19,7 @@ export default function SignalHistory({state}:{state:Props}){
    for(const key of Object.keys(localStorage)){
     if(!key.startsWith('azusa:')||!key.endsWith(':sim:'+state.key))continue;
     const version=key.split(':')[1];
-    if(!/^\d+(\.\d+){1,3}$/.test(version)||version===GOLDEN_VERSION)continue;
+    if(!/^\d+(\.\d+){1,3}$/.test(version)||version===goldenStrategyVersion(state.market.id))continue;
     try{
      const raw=JSON.parse(localStorage.getItem(key)||'null');
      const ledger=readGoldenLedger(raw,{market:state.market.id,source:state.source});
@@ -30,7 +30,7 @@ export default function SignalHistory({state}:{state:Props}){
   }catch{setError(true)}
   setSaved(books);
  },[open,state.key,state.source,state.market.id]);
- const label=state.market.id==='XAUUSD'?'SIM Gold · arsip otomatis':'SIM v'+GOLDEN_VERSION;
+ const label=state.market.id==='XAUUSD'?'SIM Gold · arsip otomatis':'SIM v'+goldenStrategyVersion(state.market.id);
  const books:Record<string,GoldenSignal[]>={LIVE:state.signals,[label]:state.replayReport?.signals??[],...saved};
  const selected=book||label;
  const rows=open?(books[selected]??[]).filter(s=>!s.reverseAtActivation&&!['active','pending'].includes(s.status)&&(!date||goldenWibDay(s.resolvedAt??s.createdAt)===date)).sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt)):[];

@@ -21,7 +21,7 @@ import {GoldenTabWorkers,useGoldenTabs} from "./golden-tabs";
 import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary, recentGoldenSignals, goldenRecentAsOf, useGoldenVisibilityClock } from "./golden-panels";
 import { goldBookConflictFrames, goldBookVisible } from "../lib/golden-book-direction.mjs";
 import { signalVisuals, goldenWatchVisuals, validateCosts, visibleGoldenSignals, liveGoldenCounterparts, isGoldenOutcome, isOpenGoldenSignal, goldenLabelTime } from "../lib/golden-display.mjs";
-import { GOLDEN_VERSION, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
+import { GOLDEN_RELEASE, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
 import { goldenResultLabel } from "../lib/golden-result-label.mjs";
 import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
 import type { GoldenCosts, ForexTargetProfile } from "../lib/golden-types";
@@ -565,7 +565,7 @@ export default function Terminal() {
               {goldenMarket && <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Azusa Golden · Native v{GOLDEN_VERSION}</strong><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
+                  <div className="manager-title"><strong>Azusa Golden · Native v{GOLDEN_RELEASE}</strong><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button className="icon-btn tiny" title="Visibilitas Golden" onClick={() => setGoldenEnabled(v => !v)}>{goldenEnabled ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
@@ -583,7 +583,7 @@ export default function Terminal() {
                   const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
                   const replayReport = golden.replayReport;
                   download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
-                    schemaVersion: 3, engineVersion: GOLDEN_VERSION, reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
+                    schemaVersion: 3, engineVersion: GOLDEN_RELEASE, reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
                     market: market.id, source: golden.source, asOf: report.evaluatedAt,
                     frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental, newsSchedule: golden.newsSchedule, newsWatch: report.newsWatch,
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,

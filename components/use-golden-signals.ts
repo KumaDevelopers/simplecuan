@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { evaluateGoldenSignals, summarizeGoldenSignals, GOLDEN_FRAMES, GOLDEN_VERSION as ENGINE_VERSION, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
+import { evaluateGoldenSignals, summarizeGoldenSignals, GOLDEN_FRAMES, goldenStrategyVersion, candleLimit, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
 import { reconcileGoldBooks, goldBookConflictFrames } from "../lib/golden-book-direction.mjs";
 import { readLiveHistory, mergeLiveHistory, liveHistorySnapshot } from "../lib/golden-live-history.mjs";
 import { goldenWibDay, goldenDailyReport } from "../lib/golden-daily.mjs";
@@ -46,7 +46,7 @@ function sharedCalendar(): Promise<FundamentalSnapshot> {
 }
 const storageKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":ledger:" + key;
 const historyKey = (key: string) => "azusa:" + GOLDEN_VERSION + ":live-history:" + key;
-const replayKey = (key: string) => "azusa:" + ENGINE_VERSION + ":sim:" + key;
+const replayKey = (key: string) => "azusa:" + goldenStrategyVersion(key.split(":")[0]) + ":sim:" + key;
 const replayRetention = 90 * 86400;
 const observationAt = <T extends { observedAt: number }>(items: T[], at: number): T | undefined =>
   [...items].reverse().find(item => item.observedAt <= at);
@@ -55,11 +55,11 @@ function savedReplay(state: GoldenState, costKey: string, asOf: number): GoldenR
   // Keep earlier SIM keys intact for audit. Never seed a new engine with
   // a different version's outcomes. The LIVE ledger uses its own key.
   const raw=JSON.parse(localStorage.getItem(replayKey(state.key)) || "null");
-  if(!raw || (raw.version!==ENGINE_VERSION && raw.version!==GOLDEN_VERSION))return undefined;
+  if(!raw || (raw.version!==goldenStrategyVersion(state.market.id) && raw.version!==GOLDEN_VERSION))return undefined;
   const ledger=readGoldenLedger({...raw,version:GOLDEN_VERSION},{market:state.market.id,source:state.source});
   if(!ledger || raw.costKey!==costKey || !Number.isFinite(raw.asOf) || raw.asOf>asOf ||
      !Number.isFinite(raw.startedAt) || raw.startedAt>raw.asOf)return undefined;
-  return ledger.signals.every(s=>s.mode==="technical-replay" && s.version===ENGINE_VERSION &&
+  return ledger.signals.every(s=>s.mode==="technical-replay" && s.version===goldenStrategyVersion(state.market.id) &&
     s.market===state.market.id && typeof s.lastEvaluatedAt==="number" && Number.isFinite(s.lastEvaluatedAt) &&
     s.createdAt<=raw.asOf && s.lastEvaluatedAt<=raw.asOf) ? raw : undefined;
 }

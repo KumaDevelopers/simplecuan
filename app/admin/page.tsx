@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { pageSession } from "../../server/member-auth";
 import Admin from "../../components/sc-admin";
+
+export const metadata: Metadata = { title: "Admin | SimpleCuan", robots: { index: false, follow: false } };
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{tab?: string}> }) {
   const state=await pageSession();

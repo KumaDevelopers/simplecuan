@@ -9,7 +9,7 @@ import {goldenStrategyVersion} from '../lib/golden-engine.mjs';
 import {rememberGoldenNews} from '../lib/golden-news-protection.mjs';
 import {buildMacroContext} from '../lib/fundamentals.mjs';
 import {applyDollarTrend,measureDollarTrend} from '../lib/dollar-context.mjs';
-import {reconcileGoldBooks} from '../lib/golden-book-direction.mjs';
+import {reconcileDirection,closedQuote} from '../lib/golden-dominance.mjs';
 import {goldenDailyReport} from '../lib/golden-daily.mjs';
 import {retainGoldSimArchives,GOLD_HISTORY_SECONDS} from '../lib/gold-shared-history.mjs';
 import {recoveredGoldBooks} from './gold-history-recovered.mjs';
@@ -60,6 +60,7 @@ export async function scanMarket(symbol,prior){
 }
 
 export const sharedOptions={
+ oneDirection:true,
  goldFlexibleRoutes: true, btcFlexibleRoutes: true, limitEntryOffsetPolicy:true,
  expand:true,trendGuard:true,goldM5ReverseOnActivation:false,goldM15ReverseOnActivation:true,
  goldM30ReverseOnActivation:true,goldH1ReverseOnActivation:true,nonGoldProtection:true,
@@ -105,14 +106,15 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  }
  const rebuilt=rebuild?replayGoldWindows({...sim,frames:historyBars}):null;
  const replayReport=rebuilt?.report??evaluateGoldenSignals(sim);
- if(gold){
-   const sync=reconcileGoldBooks({live:report.signals,replay:replayReport.signals,feeds:frames,at:replayReport.evaluatedAt,ready:true});
-   if(sync.decisions.length){
-     for(const [r,list] of [[report,sync.live],[replayReport,sync.replay]]){
-       r.signals=list;
-       r.metrics=summarizeGoldenSignals(list,r.mode);
-       r.daily=goldenDailyReport(list,r.evaluatedAt,summarizeGoldenSignals,r.mode,GOLDEN_FRAMES,r.coverage);
-     }
+ if(gold || symbol==='BTCUSDT'){
+   const at=replayReport.evaluatedAt;
+   const live=report.signals.filter(s=>!s.directionHeld && ["active","pending"].includes(s.status));
+   if(live.length){
+     const rows=reconcileDirection(replayReport.signals,()=>({aligned:0}),at,
+       s=>closedQuote(s,frames,at),live);
+     replayReport.signals=rows;
+     replayReport.metrics=summarizeGoldenSignals(rows,replayReport.mode);
+     replayReport.daily=goldenDailyReport(rows,at,summarizeGoldenSignals,replayReport.mode,GOLDEN_FRAMES,replayReport.coverage);
    }
  }
  const archive=upgrade?{version:prior.replayReport.version,asOf:prior.replayReport.evaluatedAt,signals:prior.replayReport.signals}:prior?.previousGoldSim;

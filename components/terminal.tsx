@@ -577,6 +577,16 @@ export default function Terminal() {
                 </div>
                 <p className="runtime-error">{!golden.enabled ? "Pemindaian dijeda." : golden.loading ? "Memuat candle dan kalender…" : golden.error ||
                   `${visibleLive.filter(isOpenGoldenSignal).length} live aktif/pending · ${recentReplay.length} SIM 7 hari · ${visibleReplay.length - recentReplay.length} arsip SIM · ${signalLabels} label sinyal`}</p>
+                {golden.market.id==="XAUUSD" && golden.enabled && !golden.loading && !golden.error &&
+                  [golden.report, golden.replayReport].map((report,index)=>{
+                    const daily=report?.daily;
+                    const day=daily?.today ? daily.days[daily.today] : null;
+                    if(!day)return null;
+                    const {closed,wins,winRate}=day.outcomes;
+                    return <p className="golden-replay-note" key={index}>
+                      {index===0?"LIVE":"SIM"} · {daily?.today} WIB · {day.fills}/7 terisi · {wins} menang dari {closed} selesai · WR {winRate==null?"—":winRate.toFixed(1)+"%"} (target ≥70%)
+                    </p>;
+                  })}
                 {golden.enabled && !golden.loading && !golden.error && !visibleLive.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "live")}</p>}
                 {golden.enabled && !golden.loading && !golden.error && !golden.replayReport?.signals.length && <p className="golden-replay-note">{goldenEmptyReason(golden, "sim")}</p>}
                 {golden.enabled && !golden.loading && !golden.error && <div className="golden-replay-note">

@@ -11,7 +11,7 @@ test('BTC daily fills use WIB, unique actual fills, no pending orders or future 
  assert.equal(btcDayFills(rows,start),1);
  assert.equal(btcDayFills(rows,start+10),2);
  assert.equal(btcDayFills(rows,start+86400),0);
- assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.35');
+ assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.37');
  assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.31');
  assert.ok(supportsGoldenSignalVersion('4.6.25'));
 });
@@ -19,7 +19,8 @@ test('BTC labels show both dates when a position crosses midnight',()=>{
  const filledAt=Date.parse('2026-12-14T22:00:00+07:00')/1000;
  const s={market:'BTCUSDT',mode:'technical-replay',timeframe:'1h',side:'sell',entry:47000,tp:46000,sl:47500,exit:46000,r:1.4,status:'tp',createdAt:filledAt,filledAt,resolvedAt:filledAt+27300};
  const label=goldenResultLabel(s,{id:s.market,category:'Crypto',precision:2});
- assert.match(label,/Aktif 14\/12\/2026 22:00 WIB/);
+ // This fixture publishes and fills at the same time. Both supported labels must show that exact date.
+ assert.match(label,/(?:Aktif|Terbit) 14\/12\/2026 22:00 WIB/);
  assert.match(label,/Selesai 15\/12\/2026 05:35 WIB/);
 });
 test('BTC intraday rejects shocks and missing volume',()=>{

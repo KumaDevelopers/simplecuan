@@ -66,6 +66,21 @@ export const sharedOptions={
  goldM30ReverseOnActivation:true,goldH1ReverseOnActivation:true,nonGoldProtection:true,
  goldAdaptiveDirection:true,wibSessionPolicy:true
 };
+// Filled exposure wins over resting limits across books. Never use a
+// simulation to close an active LIVE signal or rewrite a settled outcome.
+export function resolveBookDirections(report,replay,frames,at){
+ const active=r=>r.signals.filter(s=>!s.directionHeld && s.status==='active');
+ const sync=(book,rivals)=>{
+   if(!rivals.length)return;
+   const rows=reconcileDirection(book.signals,()=>({aligned:0}),at,
+     s=>closedQuote(s,frames,at),rivals);
+   book.signals=rows;
+   book.metrics=summarizeGoldenSignals(rows,book.mode);
+   book.daily=goldenDailyReport(rows,at,summarizeGoldenSignals,book.mode,GOLDEN_FRAMES,book.coverage);
+ };
+ if(!report.signals.some(s=>s.status==='active'))sync(report,active(replay));
+ sync(replay,report.signals.filter(s=>!s.directionHeld && ['active','pending'].includes(s.status)));
+}
 export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const gold=symbol==='XAUUSD',market=byId[symbol],source=gold?'biquote MT5':'Binance Spot';
  const frames={},bars={},frameAvailability={};
@@ -108,14 +123,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const replayReport=rebuilt?.report??evaluateGoldenSignals(sim);
  if(gold || symbol==='BTCUSDT'){
    const at=replayReport.evaluatedAt;
-   const live=report.signals.filter(s=>!s.directionHeld && ["active","pending"].includes(s.status));
-   if(live.length){
-     const rows=reconcileDirection(replayReport.signals,()=>({aligned:0}),at,
-       s=>closedQuote(s,frames,at),live);
-     replayReport.signals=rows;
-     replayReport.metrics=summarizeGoldenSignals(rows,replayReport.mode);
-     replayReport.daily=goldenDailyReport(rows,at,summarizeGoldenSignals,replayReport.mode,GOLDEN_FRAMES,replayReport.coverage);
-   }
+   resolveBookDirections(report,replayReport,frames,at);
  }
  const archive=upgrade?{version:prior.replayReport.version,asOf:prior.replayReport.evaluatedAt,signals:prior.replayReport.signals}:prior?.previousGoldSim;
  // Preserve historical books separately from active strategy and its metrics.

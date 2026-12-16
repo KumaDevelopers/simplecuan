@@ -495,7 +495,7 @@ export default function Terminal() {
             <IconButton title="Muat riwayat lebih lama" onClick={() => void marketState.loadOlder()} disabled={!last || marketState.loadingHistory}><ScanLine size={17}/></IconButton>
           </aside>
           <div className="plot-wrap">
-            <Chart ref={chart} market={market} period={frames[frame as keyof typeof frames]} scene={chartKey} bars={marketState.bars} theme={theme} timezone={prefs.tz} type={prefs.view} bull={prefs.bull} bear={prefs.bear} indicators={hideAllIndicators ? [] : chartIndicators} drawings={hideAllDrawings ? [] : listed} tool={tool} onDraw={addDrawing} onChangeDrawing={changeDrawing} onHover={setHoverBar}/>
+            <Chart key={chartKey + ":" + prefs.provider} ref={chart} market={market} period={frames[frame as keyof typeof frames]} scene={chartKey} bars={marketState.bars} theme={theme} timezone={prefs.tz} type={prefs.view} bull={prefs.bull} bear={prefs.bear} indicators={hideAllIndicators ? [] : chartIndicators} drawings={hideAllDrawings ? [] : listed} tool={tool} onDraw={addDrawing} onChangeDrawing={changeDrawing} onHover={setHoverBar}/>
             <div className="chart-caption">
               <div className="chart-caption-title"><strong>{market.id}</strong><span>·</span><span>{frame}</span><span>·</span><span>{displayFeed(marketState.source || market.category)}</span>
                 <span className={"feed-badge feed-" + marketState.status} title={displayFeed(marketState.message || labels[marketState.status])}>{live && <span className="status-dot"/>}{labels[marketState.status]}</span>

@@ -101,7 +101,19 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
       setSelectedId(id);
       setEditingId(current => current === id ? current : null);
     });
-    const resize = new ResizeObserver(repaint);
+    // A hidden or collapsed pane has no usable logical viewport.
+    let waitingForSize = !canvas.current.clientWidth || !canvas.current.clientHeight;
+    const resize = new ResizeObserver(([entry]) => {
+      if (!entry || api.current !== chart) return;
+      const { width, height } = entry.contentRect;
+      if (width < 1 || height < 1) { waitingForSize = true; return; }
+      if (waitingForSize && latest.current.bars.length && main.current) {
+        main.current.priceScale().applyOptions({ autoScale: true });
+        showRecent(chart.timeScale(), latest.current.bars);
+      }
+      waitingForSize = false;
+      repaint();
+    });
     const node = canvas.current;
     resize.observe(node);
     node.addEventListener("wheel", repaint, { passive: true });
@@ -117,6 +129,7 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
       node.removeEventListener("pointermove", repaintDuringDrag);
       cancelAnimationFrame(drawFrame.current);
       drawFrame.current = 0;
+      lastSeries.current = null;
       chart.remove();
       api.current = null;
       main.current = null;

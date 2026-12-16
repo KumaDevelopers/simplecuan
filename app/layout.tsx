@@ -14,9 +14,9 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: siteUrl + "/simplecuan-icon.png", type: "image/png", sizes: "96x96" },
-      { url: siteUrl + "/favicon.ico", type: "image/x-icon", sizes: "96x96" },
     ],
     shortcut: siteUrl + "/favicon.ico",
+    apple: { url: siteUrl + "/simplecuan-icon.png", type: "image/png", sizes: "96x96" },
   },
   openGraph: {
     type: "website", locale: "id_ID", siteName,

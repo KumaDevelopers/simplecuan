@@ -166,7 +166,7 @@ export function Predictions({ user }: { user: User | null }) {
     return () => { current = false; clearTimeout(timer); };
   }, [user?.role]);
 
-  return <section id="prediksi"><div className="row heading"><h2><Radio/>Prediksi news</h2>
+  return <section id="prediksi"><div className="row heading"><h2><Radio/>{user ? "Prediksi news" : "Prediksi News (Akses Terbatas)"}</h2>
     {user?.role === "admin" && <a className="outline" href="/admin?tab=prediksi">Tulis prediksi</a>}
   </div>
   {feed && <PredictionCounts feed={feed}/>}
@@ -189,7 +189,7 @@ export function FreeSignals({ admin }: { admin: boolean }) {
 const benefits = [
  { label: "Azusa Golden", detail: "Sinyal Private Akurat Untuk Market Dan Di Uji Coba Lebih Dari 300x", Icon: Sparkles },
  { label: "Chart & indikator", detail: "Pasang indikator atau buat sendiri", Icon: CandlestickChart },
- { label: "Berita & prediksi", detail: "30+ Sumber Berita Pasar + Prediksi News USD Akurat", Icon: Newspaper },
+ { label: "Berita & prediksi", detail: "30+ Sumber Berita Pasar + Prediksi News USD Akurat Tak Terbatas", Icon: Newspaper },
 ];
 
 function MemberOffer() {
@@ -211,7 +211,7 @@ export default function Home() {
  <PublicHeader/> 
  <main><div className="hero"><div className="wrap split"><div className="copy">
    <h1>Trading jadi<br/>lebih <em>simpel.</em></h1>
-   <p>Pantau sinyal gratis, Prediksi News, dan jadwal rilis ekonomi.</p>
+   <p>Pantau sinyal gratis, Prediksi News (Akses Terbatas), dan jadwal rilis ekonomi.</p>
    <div className="row"><a className="solid" href="/paket"><LockKeyhole size={18}/> Lihat Akses Member</a>
    <a className="outline" href="/sinyal">Sinyal gratis <ArrowRight size={17}/></a></div>
  </div><MemberOffer/></div></div>

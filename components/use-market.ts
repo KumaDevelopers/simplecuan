@@ -78,6 +78,8 @@ export function useMarket(market: Market, frame: string, provider: string, enabl
     let retry: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
     let requested: Promise<void> | null = null;
+    let retryHistory: ReturnType<typeof setTimeout> | undefined;
+    let historyFailures = 0;
     let activeSource = "";
     let lastEvent = 0;
     let connectedAt = 0;
@@ -118,6 +120,13 @@ export function useMarket(market: Market, frame: string, provider: string, enabl
       if (requested) return requested;
       requested = fetchHistory(market, frame, selectedProvider, undefined, signal).then(history => {
         if (signal.aborted) return;
+        // A transient empty history must never replace a usable chart.
+        const unique = new Map<number, Bar>();
+        for (const bar of history.bars) if (bar && validBar(bar)) unique.set(bar.time, bar);
+        if (!unique.size) throw new Error("Riwayat kosong. Menunggu data pasar.");
+        history = { ...history, bars: [...unique.values()].sort((a, b) => a.time - b.time) };
+        clearTimeout(retryHistory);
+        historyFailures = 0;
         const sameSource = history.source === activeSource;
         if (activeSource && !sameSource) sourceBars = [];
         activeSource = history.source;
@@ -142,6 +151,12 @@ export function useMarket(market: Market, frame: string, provider: string, enabl
       }).catch(error => {
         if (signal.aborted) return;
         if (!(lastEvent && Date.now() - lastEvent < 25000)) status("disconnected", error.message);
+        if (!activeSource && historyFailures < 3) {
+          clearTimeout(retryHistory);
+          retryHistory = setTimeout(() => {
+            if (!signal.aborted && !activeSource) void reload();
+          }, 1000 * 2 ** historyFailures++);
+        }
       }).finally(() => { requested = null; });
       return requested;
     }
@@ -353,6 +368,7 @@ export function useMarket(market: Market, frame: string, provider: string, enabl
     });
     return () => {
       controller.abort();
+      clearTimeout(retryHistory);
       socket?.close();
       biquoteStream?.close();
       clearInterval(watchdog);

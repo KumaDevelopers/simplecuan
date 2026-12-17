@@ -22,7 +22,7 @@ export type GoldenSignal = {
   nonGoldProtectionFrom?: number;
   structureExit?: { side:number; level:number; firstFrom:number; firstAt:number; confirmedAt:number; timeframe:string; atr:number; price:number };
   profitProtectionFrom?: number;
-  trailingStop?: { price: number; from: number; updatedAt: number; step: number };
+  trailingStop?: { price: number; from: number; updatedAt: number; step: number; lockPips?: number };
   trailingExit?: boolean;
   dominanceExit?: { side: "buy" | "sell"; confirmedAt: number; confirmationTimeframe: string; price: number; policy: string };
   conflictExit?: { signalId: string; timeframe: string; side: string; observedAt?: number; price?: number; confirmedAt?: number; confirmationTimeframe?: string; rawDominance?: string; policy?: string; winnerMode?: string };

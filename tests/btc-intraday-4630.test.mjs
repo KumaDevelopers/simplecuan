@@ -11,7 +11,7 @@ test('BTC daily fills use WIB, unique actual fills, no pending orders or future 
  assert.equal(btcDayFills(rows,start),1);
  assert.equal(btcDayFills(rows,start+10),2);
  assert.equal(btcDayFills(rows,start+86400),0);
- assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.38');
+ assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.40');
  assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.31');
  assert.ok(supportsGoldenSignalVersion('4.6.25'));
 });

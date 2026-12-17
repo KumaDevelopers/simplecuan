@@ -1,6 +1,7 @@
 "use client";
+import GoldReview from "./gold-review";
 import SignalHistory from "./sc-signal-history";
-import {combinedRows,combinedDaily,statusGroups} from "../lib/golden-combined.mjs";
+import {reviewedRows,combinedDaily,statusGroups} from "../lib/golden-combined.mjs";
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {ArrowUpRight,Sparkles,RefreshCw,ChevronLeft,ChevronRight} from 'lucide-react';
 import {verifiedGoldenMarkets} from '../lib/golden-market-access.mjs';
@@ -36,7 +37,7 @@ export default function GoldenPage(){
  const {store,state}=useGoldenTabs(market,feed.source,ready&&enabled,profiles[pair]??defaultForexTargetProfile(market));
  const initCosts=useCallback((id:string,value:GoldenCosts)=>setCosts(old=>validateCosts(old[id])?old:{...old,[id]:value}),[setCosts]);
  const asOf=goldenRecentAsOf(state);
- const combined=useMemo(()=>combinedRows(state).filter(s=>(!s.market||s.market===pair)&&(frame==='all'||s.timeframe===frame)),[state,pair,frame]);
+ const combined=useMemo(()=>reviewedRows(state).filter(s=>(!s.market||s.market===pair)&&(frame==='all'||s.timeframe===frame)),[state,pair,frame]);
  const groups=statusGroups(state,combined);
  const rows=groups[status];
  const daily=useMemo(()=>combinedDaily(combined,asOf),[combined,asOf]);
@@ -45,8 +46,9 @@ export default function GoldenPage(){
  const strict=pair==="XAUUSD"?goldOnePipStats(combined.filter(s=>goldenWibDay(s.resolvedAt??0)===goldenWibDay(asOf))):null;
  const size=8,pages=Math.max(1,Math.ceil(rows.length/size)),current=Math.min(page,pages-1);
  return <section id="golden" className="sc-golden-page"><MarketTabFeeds tabs={tabs} provider={provider} store={feedStore} enabled={ready&&enabled}/><GoldenTabWorkers tabs={tabs} provider={provider} feedStore={feedStore} store={store} enabled={ready&&enabled} costs={costs} profiles={profiles} onInitialCosts={initCosts}/>
- <div className="sc-feature-head"><div><h2><Sparkles/>Azusa Golden</h2><small>Gold & Bitcoin · M5–W1 · v{GOLDEN_RELEASE}</small></div><a className="outline sc-compact-button" href={'/chart?signals&symbol='+pair+'&tf=15m'}>Buka chart <ArrowUpRight size={16}/></a></div>
+ <div className="sc-feature-head"><div><h2><Sparkles/>Azusa Golden</h2><small>Gold & Bitcoin · M5–W1 · v4.6.42 · mesin v{GOLDEN_RELEASE}</small></div><a className="outline sc-compact-button" href={'/chart?signals&symbol='+pair+'&tf=15m'}>Buka chart <ArrowUpRight size={16}/></a></div>
  <div className="sc-golden-pairs">{verifiedGoldenMarkets.map(id=><button key={id} aria-pressed={pair===id} onClick={()=>{setPair(id);setPage(0)}}><span className={'sc-pair-icon '+(id==='XAUUSD'?'gold':'bitcoin')}>{id==='XAUUSD'?'Au':'₿'}</span><span><b>{id}</b><small>{id==='XAUUSD'?'Gold':'Bitcoin'}</small></span></button>)}</div>
+ <GoldReview state={state}/>
  <SignalHistory key={state.key} state={state}/>
  <div className="sc-golden-toolbar"><div className="sc-chip-row">{[['open','Aktif'],['closed','Selesai'],['cancel','Cancel']].map(([id,name])=><button key={id} aria-pressed={status===id} onClick={()=>{setStatus(id);setPage(0)}}>{name} ({groups[id].length})</button>)}</div><div className="sc-golden-actions"><button className="outline sc-compact-button" onClick={()=>setEnabled(!enabled)}>{enabled?'Jeda':'Aktifkan'}</button><button className="outline sc-compact-button" aria-label="Perbarui sinyal" disabled={!enabled||state.refreshing} onClick={state.refresh}><RefreshCw size={16}/></button></div></div>
  {today&&outcomes&&<div className="sc-goal-strip" aria-label="Statistik harian WIB">

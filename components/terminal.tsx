@@ -20,7 +20,7 @@ import { useIndicators } from "./use-indicators";
 import {GoldenTabWorkers,useGoldenTabs} from "./golden-tabs";
 import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary, recentGoldenSignals, goldenRecentAsOf, useGoldenVisibilityClock } from "./golden-panels";
 import { goldBookConflictFrames, goldBookVisible } from "../lib/golden-book-direction.mjs";
-import {combinedRows,combinedDaily} from "../lib/golden-combined.mjs";
+import {reviewedRows,combinedDaily,inReview,combinedRows} from "../lib/golden-combined.mjs";
 import {goldDisplayReplay} from "../lib/gold-shared-history.mjs";
 import { signalVisuals, goldenWatchVisuals, validateCosts, visibleGoldenSignals, displayedGoldenCounterparts, isGoldenOutcome, isOpenGoldenSignal, goldenLabelTime } from "../lib/golden-display.mjs";
 import { GOLDEN_RELEASE, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
@@ -144,18 +144,18 @@ export default function Terminal() {
   const {store:goldenStore,state:golden}=useGoldenTabs(market,marketState.source,goldenRunning&&goldenMarket,forexProfile);
   const selectedCosts:GoldenCosts|null=golden.costKey?JSON.parse(golden.costKey):null;
   const goldenAsOf = goldenRecentAsOf(golden);
-  const merged=useMemo(()=>combinedRows(golden),[golden]);
+  const merged=useMemo(()=>reviewedRows(golden),[golden]);
   const mergedDaily=useMemo(()=>combinedDaily(merged,goldenAsOf),[merged,goldenAsOf]);
   const { replayForDisplay, liveByReplayId } = useMemo(() => {
     const replay = goldDisplayReplay(golden);
     // Compare against the full LIVE ledger before applying chart or age filters.
     const liveByReplayId = displayedGoldenCounterparts(golden.signals, replay);
-    return { liveByReplayId, replayForDisplay: replay.filter(signal => !liveByReplayId.has(signal.id)) };
-  }, [golden.market.id, golden.replayReport, golden.signals, golden.previousGoldSim, golden.goldSimArchives, golden.goldRecoveryBooks]);
+    return { liveByReplayId, replayForDisplay: merged.filter(signal => signal.mode==="technical-replay") };
+  }, [merged, golden.market.id, golden.replayReport, golden.signals, golden.previousGoldSim, golden.goldSimArchives, golden.goldRecoveryBooks]);
   const blockedDirectionFrames = useMemo(() => goldBookConflictFrames(golden.signals, golden.replayReport?.signals ?? []), [golden.signals, golden.replayReport]);
   const visibleReplay = useMemo(() => goldBookVisible(visibleGoldenSignals(replayForDisplay, goldenAsOf), blockedDirectionFrames), [replayForDisplay, goldenAsOf, blockedDirectionFrames]);
   const recentReplay = useMemo(() => recentGoldenSignals(visibleReplay, goldenAsOf), [visibleReplay, goldenAsOf]);
-  const visibleLive = useMemo(() => goldBookVisible(visibleGoldenSignals(golden.signals, goldenAsOf), blockedDirectionFrames), [golden.signals, goldenAsOf, blockedDirectionFrames]);
+  const visibleLive = useMemo(() => goldBookVisible(visibleGoldenSignals(merged.filter(s=>s.mode!=="technical-replay"), goldenAsOf), blockedDirectionFrames), [merged, goldenAsOf, blockedDirectionFrames]);
   const selectedDisplayId = liveByReplayId.get(selectedGolden)?.id ?? selectedGolden;
   const chartGoldenSignals = useMemo(() => {
     const live = visibleLive.filter(signal => isOpenGoldenSignal(signal) || isGoldenOutcome(signal) ||
@@ -186,7 +186,8 @@ export default function Terminal() {
     for (const label of visuals.labels) {
       const signal = bySignal.get(label.id);
       if (signal) {
-        label.text = goldenResultLabel(signal, market, prefs.tz) + (signal.historyOrigin ? "\nArsip SIM" + (signal.historyOrigin === "audit" ? " · audit" : "") : "");
+        const text=goldenResultLabel(signal,market,prefs.tz);
+        label.text = inReview(signal) ? text.replace(/ \| (LIVE|SIM)( · v[\d.]+)?/," | Simulasi filter") : text + (signal.historyOrigin ? "\nArsip SIM" + (signal.historyOrigin === "audit" ? " · audit" : "") : "");
         label.tooltip = `${label.text}\n${signal.version ? "Engine v" + signal.version + "\n" : ""}${label.tooltip ?? ""}`;
       }
     }
@@ -572,7 +573,7 @@ export default function Terminal() {
               {goldenMarket && <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Azusa Golden · Native v{GOLDEN_RELEASE}</strong><small>Server {golden.report?.version ? "v"+golden.report.version : "…"} · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
+                  <div className="manager-title"><strong>Azusa Golden · Native v{GOLDEN_RELEASE} · UI 4.6.42</strong><small>Server {golden.report?.version ? "v"+golden.report.version : "…"} · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button type="button" className="icon-btn tiny" aria-pressed={goldenChartVisible} title={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} aria-label={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} onClick={() => setGoldenChartVisible(v => !v)}>{goldenChartVisible ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
@@ -590,7 +591,7 @@ export default function Terminal() {
                   const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
                   const replayReport = golden.replayReport;
                   download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
-                    schemaVersion: 3, combined:{daily:mergedDaily,signals:merged}, serverRevision:golden.revision, engineVersion: GOLDEN_RELEASE, reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
+                    schemaVersion: 3, combined:{review:"Simulasi filter XAUUSD 16 Des 2026 WIB berdasarkan tanggal rilis",daily:mergedDaily,signals:merged}, combinedOriginal:combinedRows(golden), serverRevision:golden.revision, engineVersion: GOLDEN_RELEASE, reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
                     market: market.id, source: golden.source, asOf: report.evaluatedAt,
                     frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental, newsSchedule: golden.newsSchedule, newsWatch: report.newsWatch,
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,

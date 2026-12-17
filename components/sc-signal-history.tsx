@@ -3,20 +3,22 @@ import {useState} from 'react';
 import type {GoldenState} from '../lib/golden-types';
 import {goldenCutLabel,GOLDEN_STATUS} from '../lib/golden-display.mjs';
 import {goldenWibDay} from '../lib/golden-daily.mjs';
-import {combinedRows} from '../lib/golden-combined.mjs';
+import {combinedRows,reviewedRows} from '../lib/golden-combined.mjs';
 import {summarizeGoldenSignals} from '../lib/golden-engine.mjs';
 
 type Props=Pick<GoldenState,'market'|'signals'|'replayReport'|'previousGoldSim'|'goldSimArchives'|'goldRecoveryBooks'>;
 export default function SignalHistory({state}:{state:Props}){
  const [open,setOpen]=useState(false),[date,setDate]=useState(''),[limit,setLimit]=useState(20);
+ const [raw,setRaw]=useState(false);
  const [basis,setBasis]=useState<'createdAt'|'filledAt'|'resolvedAt'>('resolvedAt');
- const rows=(open?combinedRows(state):[]).filter(s=>Number.isFinite(s[basis])&&(!date||goldenWibDay(s[basis]!)===date))
+ const rows=(open?(raw?combinedRows(state):reviewedRows(state)):[]).filter(s=>Number.isFinite(s[basis])&&(!date||goldenWibDay(s[basis]!)===date))
    .sort((a,b)=>Number(b[basis])-Number(a[basis]));
  const stats=summarizeGoldenSignals(rows,'combined');
  const clock=(t:number)=>new Date(t*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
  return <details className="sc-history" onToggle={e=>setOpen(e.currentTarget.open)}>
  <summary>Riwayat per tanggal · WIB</summary>
  {open&&<>
+ {state.market.id==="XAUUSD"&&<label><input style={{minWidth:0}} type="checkbox" checked={raw} onChange={e=>{setRaw(e.target.checked);setLimit(20)}}/> Lihat catatan awal tanpa filter ulang di riwayat ini</label>}
  <label>Dasar tanggal<select value={basis} onChange={e=>{setBasis(e.target.value as typeof basis);setLimit(20)}}>
  <option value="createdAt">Tanggal rilis</option><option value="filledAt">Tanggal aktivasi</option><option value="resolvedAt">Tanggal selesai</option></select></label>
  <label>Tanggal<input type="date" value={date} onChange={e=>{setDate(e.target.value);setLimit(20)}}/></label>

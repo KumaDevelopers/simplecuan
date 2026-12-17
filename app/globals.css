@@ -680,3 +680,4 @@ label input, label select, label textarea { width: 100%; }
  .terminal .topbar .top-actions .icon-btn{width:38px;height:38px}.terminal .topbar .top-actions .icon-btn:last-child{display:none}
  .terminal .global-search{height:38px}.terminal .market-tab-select{min-height:35px}.terminal .mobile-nav button{min-height:44px}.terminal .chart-toolbar{overflow-x:auto;scrollbar-width:none}.terminal .chart-actions{flex:none}.terminal .chart-caption{pointer-events:none}.terminal .chart-caption button,.terminal .chart-caption a{pointer-events:auto}
 }
+.golden-daily .golden-metrics > div:only-child { grid-column: 1 / -1; }

@@ -28,7 +28,7 @@ for(const side of [1,-1])test(`structure cut is symmetric, requires two post-fil
  const candles=source('5m',side),p=position({side:side===1?'buy':'sell',sl:100-side*10,tp:100+side*20});
  const first=advanceGoldenSignal(p,attach(candles[4],observe(candles.slice(0,5))));assert.equal(first.status,'active');
  const second=advanceGoldenSignal(first,attach(candles[5],observe(candles)));assert.equal(second.status,'cut');assert.ok(second.r<0);assert.equal(second.structureExit.confirmedAt,candles[5].end);assert.equal(second.exit,side===1?97.4:102.6);
- assert.match(goldenResultLabel(second,byId.BTCUSDT),/CUT LOSS[\s\S]*Break struktur/);assert.match(goldenRealizedMove(second,byId.BTCUSDT),/^-.* USDT$/);
+ assert.match(goldenResultLabel(second,byId.BTCUSDT),/CUT LOSS[\s\S]*Break struktur/);assert.match(goldenRealizedMove(second,byId.BTCUSDT),/^-.* pips$/);
  assert.equal(summarizeGoldenSignals([second]).cutLosses,1);
 });
 test('no cut with one close, unclosed evidence, gaps, pre-fill evidence, stale observation, or winning position',()=>{
@@ -48,7 +48,7 @@ for(const side of [1,-1])test(`trailing only on observed close, never retroactiv
  const moved=advanceGoldenSignal(armed,make(2,114,118.5,112,118));assert.ok(side*(moved.trailingStop.price-armed.trailingStop.price)>0);
  const hold=advanceGoldenSignal(moved,make(3,118,118.5,115,116));assert.equal(hold.trailingStop.price,moved.trailingStop.price);
  const closed=advanceGoldenSignal(hold,make(4,116,117,102,105));assert.equal(closed.status,'cut');assert.equal(closed.trailingExit,true);assert.ok(closed.r>0);
- assert.match(goldenResultLabel(closed,byId.BTCUSDT),/\+.* USDT - Signal .* CUT PROFIT/);
+ assert.match(goldenResultLabel(closed,byId.BTCUSDT),/\+.* pips - Signal .* CUT PROFIT/);
  const gap=advanceGoldenSignal(hold,make(4,99,100,98,99));assert.equal(gap.status,'cut');assert.ok(gap.r<0);
 });
 test('trailing ignores pending, Gold, disabled, same fill candle and coarse LIVE adjustment',()=>{
@@ -72,9 +72,9 @@ test('SIM and LIVE source-timeframe cut without future candles or cross-TF conta
  assert.equal(run(bars.slice(0,5)).status,'active');assert.equal(run(bars).status,'cut');
  const obs=observe(bars,'15m');const wrong=advanceGoldenSignal(position({lastEvaluatedAt:bars[5].time,mode:'technical-replay'}),attach(bars[5],obs));assert.equal(wrong.status,'active');
 });
-test('Forex cut uses standard pips including JPY; crypto uses quote USDT, silver uses USD, not R',()=>{
+test('Forex cut uses standard pips including JPY; BTC uses pips, silver uses USD, not R',()=>{
  const s={side:'buy',status:'cut',entry:1.1,exit:1.102,costs:{spread:.0001,commission:.0001}};assert.equal(goldenRealizedMove(s,byId.EURUSD),'+18 pips');
  assert.equal(goldenRealizedMove({...s,entry:150,exit:150.2,costs:{spread:.01,commission:.01}},byId.USDJPY),'+18 pips');
- assert.equal(goldenRealizedMove({...s,entry:100,exit:102,costs:{spread:.1,commission:.1}},byId.BTCUSDT),'+1.8 USDT');
+ assert.equal(goldenRealizedMove({...s,entry:100,exit:102,costs:{spread:.1,commission:.1}},byId.BTCUSDT),'+0.2 pips');
  assert.equal(goldenRealizedMove({...s,entry:30,exit:30.2,costs:{spread:.01,commission:.01}},byId.XAGUSD),'+0.18 USD');
 });

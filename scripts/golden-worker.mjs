@@ -1,3 +1,4 @@
+import {board} from "../server/market-board.mjs";
 // Optional long-lived Node process outside Vercel. No HTTP server or inbound port.
 import {neon} from '@neondatabase/serverless';
 import {sharedScan} from '../server/golden-store.mjs';
@@ -7,12 +8,10 @@ const sql=neon(process.env.DATABASE_URL);
 let stopping=false;
 for(const event of ['SIGINT','SIGTERM'])process.on(event,()=>{stopping=true});
 async function serve(symbol){
- do{
    try{
      const result=await sharedScan(sql,symbol,scanMarket,-1,true);
      console.log(new Date().toISOString(),symbol,result.revision,result.failed?'failed':'ok');
    }catch(error){console.warn(symbol,error.name)}
-   if(!stopping&&!process.argv.includes('--once'))await new Promise(resolve=>setTimeout(resolve,15500));
- }while(!stopping&&!process.argv.includes('--once'));
 }
-await Promise.all(['XAUUSD','BTCUSDT'].map(serve));
+do{await Promise.all(["XAUUSD","BTCUSDT"].map(serve));try{await board(sql,"members",true)}catch(e){console.warn("Signal Market",e.name)}
+ if(stopping||process.argv.includes("--once"))break;await new Promise(resolve=>setTimeout(resolve,60000));}while(!stopping);

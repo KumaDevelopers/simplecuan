@@ -5,17 +5,15 @@ import { logoutAnimated } from "./sc-session-watch";
 import { Brand, ThemeToggle, type User } from './sc-shared';
 export const portalSections = [
  {id:'beranda',label:'Beranda',Icon:LayoutDashboard},
- {id:'sinyal',label:'Sinyal gratis',Icon:Radio},
  {id:'kalender',label:'Kalender ekonomi',Icon:CalendarDays},
  {id:'prediksi',label:'Prediksi News',Icon:ChartNoAxesCombined},
- {id:'golden',label:'Azusa Golden',Icon:Sparkles},
+ {id:'golden',label:'Signal Market',Icon:Sparkles},
  {id:'berita',label:'Berita pasar',Icon:Newspaper},
  {id:'indikator',label:'Indikator',Icon:Activity},
  {id:'kalkulator',label:'Kalkulator Forex',Icon:Calculator},
  {id:'support',label:'Need Support',Icon:MessageCircle},
 ] as const;
 const adminSections = [
- {id:'signals',label:'Kelola sinyal',Icon:Radio},
  {id:'prediksi',label:'Kelola prediksi',Icon:ChartNoAxesCombined},
  {id:'members',label:'Akun & perangkat',Icon:Users},
  {id:'support',label:'Chat Support',Icon:MessageCircle},
@@ -26,7 +24,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
  const [error,setError]=useState('');
  const links=admin?adminSections:portalSections;
  useEffect(()=>{if(!open)return;const escape=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape)},[open]);
- const quickLinks=admin?adminSections.filter(l=>['signals','members','orlena'].includes(l.id)):portalSections.filter(l=>['beranda','golden','berita'].includes(l.id));
+ const quickLinks=admin?adminSections.filter(l=>['prediksi','members','orlena'].includes(l.id)):portalSections.filter(l=>['beranda','golden','berita'].includes(l.id));
  const label=links.find(l=>l.id===section)?.label||'Beranda';
  const href=(id:string)=>admin?'/admin?tab='+id:'/portal/'+id;
  async function logout(){try{await logoutAnimated();}catch(e){setError((e as Error).message);}}
@@ -48,7 +46,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
   </aside>
   <div className="sc-portal-main"><header className="sc-portal-top"><div className="sc-portal-top-inner"><button className="sc-portal-menu" aria-label="Buka menu" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Menu size={22}/></button><div className="sc-portal-breadcrumb"><small>{admin?'Panel admin':'Portal member'}</small><strong>{label}</strong></div><div className="sc-portal-top-actions"><ThemeToggle/><a href="/chart" className="sc-portal-chart"><CandlestickChart size={18}/><span>Chart</span></a></div></div></header>
    <main className="sc-portal-content">{error&&<p className="sc-error" role="alert">{error}</p>}{children}</main>
-   <nav className="sc-mobile-bottom" aria-label="Navigasi cepat">{quickLinks.map(({id,label,Icon})=><a key={id} href={href(id)} aria-current={section===id?"page":undefined}><Icon size={20}/><span>{admin?(id==='signals'?'Sinyal':id==='orlena'?'OrlenaBot':'Akun'):(id==='golden'?'Golden':id==='berita'?'Berita':label)}</span></a>)}<button aria-expanded={open} aria-label="Menu lainnya" onClick={()=>setOpen(v=>!v)}><Menu size={20}/><span>Menu</span></button></nav>
+   <nav className="sc-mobile-bottom" aria-label="Navigasi cepat">{quickLinks.map(({id,label,Icon})=><a key={id} href={href(id)} aria-current={section===id?"page":undefined}><Icon size={20}/><span>{admin?(id==='prediksi'?'Prediksi':id==='orlena'?'OrlenaBot':'Akun'):(id==='golden'?'Signal Market':id==='berita'?'Berita':label)}</span></a>)}<button aria-expanded={open} aria-label="Menu lainnya" onClick={()=>setOpen(v=>!v)}><Menu size={20}/><span>Menu</span></button></nav>
   </div>
  </div>;
 }

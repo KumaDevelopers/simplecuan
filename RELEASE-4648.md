@@ -1,0 +1,25 @@
+# SimpleCuan 4.6.48 · Signal Market
+
+## Pemasangan
+
+1. Siapkan Git, PowerShell, Node.js 22 atau 24 dan akses push ke main KumaDevelopers/simplecuan. Simpan ZIP dan CMD 4.6.48 di folder yang sama dengan nama asli.
+2. Pada Neon yang dipakai DATABASE_URL, jalankan db/market-4648.sql sekali sebelum deploy. Salinan SQL terpisah identik. Tabel sc_golden_shared dari db/golden-shared.sql harus sudah tersedia. Tabel sinyal lama tidak dihapus. Untuk instalasi dari 4.6.42–46, ikuti persiapan OrlenaBot di RELEASE-4647.md jika belum dilakukan.
+3. Jalankan DEPLOY-SimpleCuan-4648-FULL.cmd. Skrip memeriksa SHA256, mengkloning main ke folder sementara, memilih patch yang cocok, lalu menjalankan uji terpilih. Ketik Y setelah memeriksa perubahan untuk commit dan push. Skrip berhenti jika tidak cocok. Tidak mengubah Neon, rahasia atau kuota.
+4. Periksa hasil build di Vercel. Uji /portal/golden, /chart?signals&symbol=EURUSD&tf=15m, dan /sinyal dari jendela privat. Pastikan endpoint /api/market tanpa sesi menolak akses dan /api/signals tidak menerima POST. Uji unduhan diagnostik dan tanggal WIB. Periksa waktu terbaru sebelum menggunakan data.
+5. Untuk rollback, revert commit 4.6.48. Biarkan tabel tambahan tetap ada.
+
+## Pemindaian dan CPU
+
+- Mode bawaan memakai permintaan halaman aktif. Satu pembaruan bersama per sekitar satu menit untuk seluruh pengunjung. Chart Golden memeriksa server setiap 50 detik dengan jeda penyegaran DB 45 detik. Cek sesi berkala 45 detik. Tab tersembunyi menghentikan polling. Data dapat tertunda.
+- Untuk berjalan tanpa pengunjung, gunakan pemicu terjadwal GET /api/market dengan Authorization Bearer CRON_SECRET setiap menit dari penjadwal eksternal, atau gunakan worker di luar Vercel. Jangan menyalakan keduanya. Pemicu HTTP masih memakai CPU Vercel.
+- Mode paling hemat CPU Vercel memakai Node 24 di host yang terus menyala. Jalankan npm ci, atur DATABASE_URL dan feed yang sama lewat environment privat, lalu node scripts/golden-worker.mjs --once. Setelah verifikasi revisi dan waktu pembaruan sc_market_board, jalankan node scripts/golden-worker.mjs secara persisten. Baru set GOLDEN_EXTERNAL_WORKER=1 di Vercel dan redeploy. Jika worker mati, data akan tertinggal. Pulihkan worker atau hapus variabel dan deploy ulang. Periksa Active CPU per route setelah deploy.
+- Replay BTC melanjutkan candle terakhir saat checkpoint valid dan jeda di bawah dua jam. Bila data tidak mencukupi, pemulihan penuh lebih mahal. Uji CPU lokal calculate() pada snapshot BTC 1797603597, lima kali per versi dengan checkpoint dan waktu +1 detik, tanpa memo yang cocok. Rerata 945 ms pada 4.6.47 dan 98 ms pada 4.6.48. Perhitungan baru mempertahankan buku lama dan tidak merekonstruksi semua simulasi. Jumlah baris replay berbeda. Belum mencakup jaringan, Neon, Gold, Premium, trafik atau penagihan Vercel.
+
+## Aturan dan batasan
+
+- BTC 10 unit harga per pip. XAUUSD 0,1. Forex 0,0001 atau 0,01 untuk kuotasi JPY. Angka pip virtual dibulatkan satu desimal. Golden mengikuti exit tercatat, CUT memperhitungkan spread dan komisi sesuai mesin lama. Premium memakai OHLC tanpa biaya broker. Neto menjumlahkan pip bertanda, bukan hasil uang.
+- BTC M5 baru dibatasi TP 60 dan SL 30 pip. Setup terlalu lebar dilewati. Limit lama tidak digeser. Sinyal chart Golden tetap memiliki versi dasar mesin sendiri.
+- Filter per pair memeriksa hari ini dan kemarin WIB berdasarkan waktu selesai, serta 20 hasil terakhir dalam tujuh hari. Jika salah satu sampel yang ada di bawah 60%, rilis baru ditahan berdasarkan data tersedia pada pemeriksaan. Tanpa sampel, rilis awal boleh berjalan. Simulasi Golden terus berjalan. Kinerja dihitung dari observasi virtual dan simulasi tanpa menduplikasi setup. Skor bukan probabilitas. Posisi terbuka masih dapat rugi.
+- Premium memindai sembilan pair Forex di daftar pasar. Entry limit M15 dikonfirmasi arah rata-rata 5 dan 16 candle pada M15, M30, H1, H4, D1 dan W1. Minimal empat arah selaras termasuk M15 dan M30. Pemindaian M15 menggunakan candle tertutup. Kandidat baru hanya diterima dalam lima menit setelah penutupan. Maksimum tiga per hari WIB, target dua sampai tiga bila lolos. Jeda empat jam per pair. Koneksi feed yang gagal atau pasar tutup dapat mengurangi rilis.
+- Limit Premium berlaku dari awal M15 berikutnya selama satu jam. SL mengikuti ATR 12–35 pip. TP minimal 30 pip. Cut profit pada candle berlawanan saat profit minimal 15 pip, cut loss saat rugi minimal 65% jarak SL dan candle berlawanan. Saat TP dan SL ambigu, SL didahulukan. Gap data diberi status belum lengkap. Tidak ada eksekusi order broker.
+- Publik menerima satu sinyal virtual baru sekaligus, maksimal berusia tiga menit, skor tertinggi lintas mesin, Golden menang saat seri. Simulasi historis tidak dibagikan. Hasil dihitung pada hari posisi selesai WIB. Setelah +36 dan −40, saldo −4 membutuhkan +54 untuk mencapai +50. Sinyal baru berhenti saat neto mencapai 50, kemudian reset harian. Sinyal aktif lintas hari tetap dipantau. Target harian, winrate dan frekuensi tidak dijamin.

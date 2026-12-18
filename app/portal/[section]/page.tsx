@@ -1,13 +1,14 @@
 import { redirect, notFound } from 'next/navigation';
 import { pageSession } from '../../../server/member-auth';
 import { MemberPortal } from '../../../components/sc-home';
-const sections=['beranda','sinyal','kalender','prediksi','golden','berita','indikator','kalkulator','support'];
+const sections=['beranda','kalender','prediksi','golden','berita','indikator','kalkulator','support'];
 export default async function MemberPage({params}:{params:Promise<{section:string}>}){
  const state=await pageSession();
  if(state.reason==='expired') redirect('/paket?reason=expired');
  const user=state.reason?null:state.user;
  if(!user) redirect('/masuk'+(state.reason?'?session='+encodeURIComponent(state.reason):''));
  const {section}=await params;
+ if(section==='sinyal')redirect('/portal/golden');
  if(!sections.includes(section)) notFound();
  return <MemberPortal user={user} section={section}/>;
 }

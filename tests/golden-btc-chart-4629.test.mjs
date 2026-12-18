@@ -45,6 +45,6 @@ test('Eye toggle is a persisted chart preference independent of the scanning swi
  assert.match(source,/const showGolden = goldenMarket && goldenEnabled && goldenChartVisible;/);
  assert.match(source,/const goldenRunning=ready&&goldenReady&&costsReady&&profilesReady&&goldenEnabled;/);
  assert.equal((source.match(/onClick=\{\(\) => setGoldenChartVisible\(v => !v\)\}/g)||[]).length,2);
- assert.match(source,/showGolden \? \[\.\.\.indicatorState\.rendered, goldenRendered\] : indicatorState\.rendered/);
+ assert.match(source,/showSignals \? \[\.\.\.indicatorState\.rendered, goldenRendered\] : indicatorState\.rendered/);
  assert.deepEqual(signalVisuals([one],{bars:bars(3600),period:3600,enabled:false,selectedId:one.id}),{labels:[],lines:[],boxes:[],tables:[],shapes:[]});
 });

@@ -1,4 +1,5 @@
 "use client"
+import {PublicFeed} from "./sc-golden-page";
 import { isBiquote } from "../lib/feed-presentation";
 import { CalendarImpact } from "./calendar-impact";
 import { calendarImpactLevel } from "../lib/calendar-impact.mjs";
@@ -175,19 +176,9 @@ export function Predictions({ user }: { user: User | null }) {
     {!feed?.items.length && <p className="empty">{failed ? "Prediksi belum tersedia." : feed ? "Belum ada prediksi dari admin." : "Memuat prediksi…"}</p>}
   </div></section>;
 }
-export function FreeSignals({ admin }: { admin: boolean }) {
- const [items,set] = useState<Signal[] | null>(null);
- const [failed,setFailed] = useState(false);
- useEffect(() => { siteRequest<Signal[]>("/api/signals").then(set).catch(() => setFailed(true)); }, []);
- return <section id="sinyal"><div className="row heading"><h2><Sparkles/>Sinyal gratis</h2>
-   {admin && <a className="outline" href="/admin?tab=signals">Terbitkan sinyal</a>}
- </div>
- {items?.length ? <div className="cards">{items.map(signal => <article className="panel" key={signal.id}><SignalContent signal={signal}/></article>)}</div>
-   : <p className="empty panel">{failed ? "Sinyal gratis belum tersedia." : items ? "Belum ada sinyal dari admin." : "Memuat sinyal…"}</p>}
- </section>;
-}
+export function FreeSignals(_props:{admin:boolean}){return <PublicFeed/>}
 const benefits = [
- { label: "Azusa Golden", detail: "Sinyal Private Akurat Untuk Market Dan Di Uji Coba Lebih Dari 300x", Icon: Sparkles },
+ { label: "Signal Market", detail: "Azusa Golden untuk Gold dan Bitcoin, Azusa Premium untuk forex", Icon: Sparkles },
  { label: "Chart & indikator", detail: "Pasang indikator atau buat sendiri", Icon: CandlestickChart },
  { label: "Berita & prediksi", detail: "30+ Sumber Berita Pasar + Prediksi News USD Akurat Tak Terbatas", Icon: Newspaper },
 ];
@@ -231,7 +222,6 @@ export function MemberPortal({user,section}:{user:User;section:string}) {
     <div className="sc-dashboard-tickers"><h2>Kripto</h2><div className="ticks">{coins.map((c,i)=><Ticker key={c} i={i}/>)}</div></div>
     <p className="note sc-device-notice">Keamanan akun: sesi, perangkat/browser, waktu aktivitas, dan perkiraan wilayah akses dicatat untuk mencegah penggunaan akun bersama. Lokasi bukan GPS.</p>
   </>}
-  {section==='sinyal'&&<FreeSignals admin={user.role==='admin'}/>}
   {section==='kalender'&&<Calendar/>}
   {section==='prediksi'&&<Predictions user={user}/>}
   {section==='golden'&&<GoldenPage/>}

@@ -54,11 +54,11 @@ test('no forced midnight policy without explicit setting; applies to non-gold to
  assert.equal(advanceGoldenSignal(trade({wibSessionPolicy:false}),bar(midnight-300)).status,'active');
  assert.equal(advanceGoldenSignal(trade({market:'BTCUSDT'}),bar(midnight-300)).status,'cut');
 });
-test('cut uses net pips, not R; crypto uses quote units and missing exits never invent profit',()=>{
+test('cut uses net pips, not R; BTC uses pips and missing exits never invent profit',()=>{
  const market={id:'XAUUSD',category:'Metals',precision:2};
  assert.equal(goldenRealizedMove({side:'buy',status:'cut',entry:100,exit:102,costs:{spread:.3,commission:.1}},market),'+16 pips');
  assert.equal(goldenRealizedMove({side:'sell',status:'cut',entry:100,exit:102,costs:{spread:.3,commission:.1}},market),'-24 pips');
- assert.equal(goldenRealizedMove({side:'buy',status:'cut',entry:100,exit:102},{id:'BTCUSDT',category:'Crypto',quote:'USDT',precision:2}),'+2 USDT');
+ assert.equal(goldenRealizedMove({side:'buy',status:'cut',entry:100,exit:102},{id:'BTCUSDT',category:'Crypto',quote:'USDT',precision:2}),'+0.2 pips');
  assert.equal(goldenRealizedMove({side:'buy',status:'cut',entry:100,exit:null},market),null);
 });
 test('directional pressure is symmetric, causal, and requires closed contiguous candles',()=>{

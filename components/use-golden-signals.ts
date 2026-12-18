@@ -36,7 +36,7 @@ export function useGoldenSignals(market:Market,enabled:boolean){
      if(controller.signal.aborted||busy||document.hidden)return;
      busy=true;
      window.clearTimeout(timer);
-     let delay=15000;
+     let delay=50000;
      try{
        const response=await fetch('/api/golden-shared?symbol='+market.id+'&revision='+revision,
          {cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(55000)])});

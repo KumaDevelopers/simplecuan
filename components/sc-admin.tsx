@@ -8,16 +8,16 @@ import RenewalAdmin from "./sc-renewal-admin";
 import { accessDurations, getAccessDuration, type AccessDurationId } from "../lib/membership.mjs";
 import PortalShell from "./sc-portal-shell";
 import { wibInputTime } from "../lib/high-impact-news.mjs";
-import { PredictionContent, PredictionCounts, biasLabels, SignalContent, siteRequest, type User, type Signal, type Prediction, type PredictionFeed } from "./sc-shared";
+import { PredictionContent, PredictionCounts, biasLabels, siteRequest, type User, type Prediction, type PredictionFeed } from "./sc-shared";
 
-const tabs = [{id:"orlena",label:"OrlenaBot",icon:MessageCircle}, { id: "signals", label: "Sinyal gratis", icon: Radio }, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }, { id: "support", label: "Chat Support", icon: MessageCircle }] as const;
+const tabs = [{id:"orlena",label:"OrlenaBot",icon:MessageCircle}, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }, { id: "support", label: "Chat Support", icon: MessageCircle }] as const;
 type Tab = typeof tabs[number]["id"];
 type Device = {id:string;label:string;location:string;first_seen_at:string;last_login_at:string|null;last_seen_at:string;active:boolean};
 type Member = {customer_name?:string|null;customer_email?:string|null;customer_phone?:string|null; membership_plan:string; membership_expires_at:string|null; expired:boolean; username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
 type NewsEvent = {id:string;title:string;scheduledAt:number};
 const deviceTime=(value:string)=>new Date(value).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB';
 
-export default function Admin({ initialTab = "signals", user }: { initialTab?: Tab; user:User }) {
+export default function Admin({ initialTab = "members", user }: { initialTab?: Tab; user:User }) {
   return <PortalShell user={user} section={initialTab} admin>
     <div className="sc-portal-title"><div><p>ADMINISTRASI</p><h1>{tabs.find(t=>t.id===initialTab)?.label}</h1></div><a href="/portal/beranda" className="outline">Portal member</a></div>
     {initialTab==="orlena"?<OrlenaAdmin/>:initialTab==="support" ? <SupportPage user={user}/> : <Editor key={initialTab} tab={initialTab}/>}{initialTab==="members"&&<RenewalAdmin/>}
@@ -50,19 +50,6 @@ function MembershipDuration({member,busy,save}:{member:Member;busy:boolean;save:
  return <div className="sc-admin-duration"><div><b>{member.expired?'Masa aktif habis':member.membership_expires_at?'Masa aktif berjalan':member.membership_plan==='legacy'?'Akun lama · tanpa batas':'Selamanya'}</b><small>{currentDuration&&member.membership_expires_at?currentDuration.name+' · ':''}{member.membership_expires_at?deviceTime(member.membership_expires_at):'Tidak ada tanggal kedaluwarsa'}</small></div><div className="row"><select aria-label="Durasi baru" value={plan} onChange={e=>setPlan(e.target.value as typeof plan)}>{accessDurations.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><button className="outline" disabled={busy||member.slot===null} onClick={()=>{if(confirm('Atur ulang masa aktif akun mulai hari ini? Sisa durasi lama akan diganti.'))void save({action:'set_plan',username:member.username,plan});}}>Atur durasi</button></div></div>;
 }
 
-function SignalResultForm({ signal, busy, save }: {
-  signal: Signal; busy: boolean; save: (data: object) => Promise<boolean>;
-}) {
-  const [pips, setPips] = useState(signal.result_pips == null ? "" : String(Number(signal.result_pips)));
-  return <form className="row sc-signal-result-form" method="post" onSubmit={event => {
-    event.preventDefault();
-    void save({ action: "result", id: signal.id, pips });
-  }}>
-    <label>Hasil (pips)<input inputMode="decimal" placeholder="+75 / -43 / 0" value={pips} maxLength={11}
-      onChange={event => setPips(event.target.value)}/></label>
-    <button className="outline" disabled={busy}>Simpan hasil</button>
-  </form>;
-}
 
 function Editor({ tab }: { tab: Tab }) {
   const [items, setItems] = useState<unknown[]>([]);
@@ -135,16 +122,7 @@ function Editor({ tab }: { tab: Tab }) {
   const members = tab === "members" ? items as Member[] : [];
   return <>
     <form className="panel sc-admin-form" key={resetUser} method="post" onSubmit={submit}>
-      <h2>{tab === "signals" ? "Terbitkan sinyal gratis" : tab === "prediksi" ? "Tulis prediksi news" : restoring ? "Aktifkan akun kembali" : resetUser ? "Atur kata sandi baru" : "Buat akun member"}</h2>
-      {tab === "signals" && <>
-        <div className="fields">
-          <label>Pair<input name="symbol" maxLength={20} placeholder="XAUUSD" required/></label>
-          <label>Arah<select name="direction"><option>BUY</option><option>SELL</option></select></label>
-          <label>Timeframe<select name="timeframe" defaultValue="M15">{["M1","M5","M15","M30","H1","H4","D1","W1"].map(frame => <option key={frame}>{frame}</option>)}</select></label>
-          {(["entry","tp","sl"] as const).map(level => <label key={level}>{level==="entry" ? "Entry" : level.toUpperCase()}<input name={level} type="number" min="0.000000000001" step="any" required/></label>)}
-        </div>
-        <label>Catatan<textarea name="note" maxLength={1600} rows={3}/></label>
-      </>}
+      <h2>{tab === "prediksi" ? "Tulis prediksi news" : restoring ? "Aktifkan akun kembali" : resetUser ? "Atur kata sandi baru" : "Buat akun member"}</h2>
       {tab === "prediksi" && <>
         <div className="sc-news-auto"><div className="row sc-news-auto-head"><div><b>USD · High impact</b><small>Rilis hari ini (WIB)</small></div><button type="button" className="outline" onClick={()=>void refreshNews()}><RefreshCw size={15}/> Segarkan</button></div>
           {newsError?<p role="alert" className="sc-error">{newsError}</p>:news===null?<p>Memuat agenda…</p>:!news.length?<p>Tidak ada rilis USD high impact dengan jadwal pasti hari ini.</p>:<label>Nama rilis<select name="eventId" value={newsId} onChange={e=>setNewsId(e.target.value)} required>{news.map(e=><option key={e.id} value={e.id}>{e.title} · {wibInputTime(e.scheduledAt).slice(11)} WIB</option>)}</select></label>}
@@ -175,10 +153,6 @@ function Editor({ tab }: { tab: Tab }) {
     {tab === "prediksi" && <PredictionCounts feed={counts}/>}
     <div className="panel sc-admin-list">
       {!items.length && <p className="empty">Belum ada entri.</p>}
-      {tab === "signals" && (items as Signal[]).map(signal => <article key={signal.id}><SignalContent signal={signal}/>
-        <SignalResultForm signal={signal} busy={busy} save={mutate}/>
-        <button className="admin" disabled={busy} onClick={() => { if (confirm("Hapus sinyal publik ini?")) void mutate({ action: "delete", id: signal.id }); }}>Hapus</button>
-      </article>)}
       {tab === "prediksi" && (items as Prediction[]).map(prediction => {
         const gradable = !prediction.waiting && serverTime >= Date.parse(prediction.release_at);
         return <article key={prediction.id}><PredictionContent prediction={prediction} admin/>

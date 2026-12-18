@@ -1,0 +1,87 @@
+import {detailStart,midnight,keepDetail,archiveBatch} from '../lib/market-history.mjs';
+import {randomUUID} from 'node:crypto';
+import {sharedScan,readGolden} from './golden-store.mjs';
+import {history,scanMarket} from './golden-shared.mjs';
+import {scanPremium} from './premium.mjs';
+import {combinedRows,statusGroups} from '../lib/golden-combined.mjs';
+import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
+import {distribute,performance} from '../lib/market-policy.mjs';
+
+export function compact(data){
+ const state={...data,signals:data.report.signals};
+ const all=combinedRows(state);
+ const groups=statusGroups(state,all);
+ groups.incomplete=all.filter(s=>s.status==='unresolved');
+ const rows=Object.values(groups).flat().map(s=>{
+  const {id,market,timeframe,side,status,entry,tp,sl,score,createdAt,filledAt,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version}=s;
+  return {id,market,timeframe,side,status,entry,tp,sl,score,createdAt,filledAt,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
+    engine:'Golden',pips:goldenRealizedAmount(s,data.market)?.value??null};
+ });
+ return {rows,at:data.updatedAt,gate:performance(rows,data.updatedAt)};
+}
+export async function refresh(sql,old={},worker=false){
+ const now=Math.floor(Date.now()/1000),golden={},blocked=[];
+ async function scan(id){
+  const prior=old.golden?.[id],seen=prior?.revision??-1;
+  try{
+   const result=worker?await readGolden(sql,id,seen):await sharedScan(sql,id,scanMarket,seen);
+   golden[id]=result.data?{...compact(result.data),revision:result.revision}:prior;
+   if(result.failed||!golden[id]||now-golden[id].at>120)blocked.push(id);
+  }catch{golden[id]=prior;blocked.push(id)}
+ }
+ const [fx]=await Promise.all([scanPremium(old.fx,now,history),scan('XAUUSD'),scan('BTCUSDT')]);
+ const collect=(forex,books)=>[...(forex?.rows??[]),...Object.values(books??{}).flatMap(x=>x?.rows??[])];
+ const cutoff=detailStart(now),cut=midnight(cutoff);
+ const batch=old.cutoff===cutoff?[]:archiveBatch(collect(old.fx,old.golden),collect(fx,golden),old.cutoff,cutoff);
+ const historyVersion=batch.length?cutoff:old.historyVersion??null;
+ const trim=book=>({...book,rows:book.rows.filter(s=>keepDetail(s,cut))});
+ for(const id of Object.keys(golden))if(golden[id])golden[id]=trim(golden[id]);
+ const recentFx=trim(fx);
+ const rows=collect(recentFx,golden);
+ const at=Math.floor(Date.now()/1000);
+ const gates=Object.fromEntries(Object.entries(golden).map(([id,x])=>[id,x?.gate]));
+ for(const [id,v] of Object.entries(fx.diagnostics)){
+  gates[id]=v.gate;
+  if(v.error)blocked.push(id);
+ }
+ const free=distribute(old.free??[],rows,at,blocked);
+ return {batch,checkpoint:{fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{at,rows,gates,blocked,cutoff,historyVersion,
+  diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:{at,...free}};
+}
+export async function board(sql,kind,worker=false){
+ if(worker||process.env.GOLDEN_EXTERNAL_WORKER!=='1'){
+  const token=randomUUID();
+  const [claim]=await sql`UPDATE sc_market_board SET owner_id=${token},lease_until=now()+interval '55 seconds'
+   WHERE id=1 AND refresh_at<=now() AND (lease_until IS NULL OR lease_until<=now()) RETURNING checkpoint`;
+  if(claim){
+   try{
+    const next=await refresh(sql,claim.checkpoint??{},worker);
+    const result=await sql`WITH saved AS (UPDATE sc_market_board SET checkpoint=${JSON.stringify(next.checkpoint)}::jsonb,
+     members=${JSON.stringify(next.members)}::jsonb,public_feed=${JSON.stringify(next.public_feed)}::jsonb,
+     owner_id=NULL,lease_until=NULL,refresh_at=now()+interval '55 seconds'
+     WHERE id=1 AND owner_id=${token} AND lease_until>now() RETURNING id),
+     archived AS (INSERT INTO sc_market_results(cutoff,summary)
+       SELECT ${next.checkpoint.cutoff}::date,${JSON.stringify(next.batch)}::jsonb FROM saved WHERE ${next.batch.length>0}
+       RETURNING cutoff)
+     SELECT id FROM saved`;
+    if(result.length)return kind==='diagnostic'?{...next.members,inputs:next.checkpoint.fx.diagnostics}:next[kind];
+   }catch(error){
+    console.warn('Market update failed',error.name);
+    await sql`UPDATE sc_market_board SET owner_id=NULL,lease_until=NULL,refresh_at=now()+interval '30 seconds' WHERE owner_id=${token}`;
+   }
+  }
+ }
+ if(kind==='diagnostic'){
+  const [row]=await sql`SELECT members,checkpoint->'fx'->'diagnostics' AS inputs FROM sc_market_board WHERE id=1`;
+  return row?.members?{...row.members,inputs:row.inputs}:null;
+ }
+ const [row]=kind==='public_feed'?await sql`SELECT public_feed FROM sc_market_board WHERE id=1`:await sql`SELECT members FROM sc_market_board WHERE id=1`;
+ return row?.[kind];
+}
+
+// Read once per archive version, independent of the normal minute polling.
+export async function readResults(sql,version){
+ const batches=await sql`SELECT cutoff::text AS stamp,summary FROM sc_market_results WHERE cutoff<=${version}::date ORDER BY cutoff`;
+ if(batches.at(-1)?.stamp!==version)throw Error('Incomplete summary');
+ return batches.flatMap(b=>b.summary);
+}

@@ -9,7 +9,7 @@ import type {Order} from '../server/renewals';
 import {siteRequest,formatDate} from './sc-shared';
 import {logoutAnimated} from './sc-session-watch';
 import PublicHeader from './sc-public-header';
-const benefits=['Sinyal Azusa Golden khusus Gold & Bitcoin','Chart interaktif dan indikator teknikal','Code Editor untuk membuat indikator sendiri','Kalender ekonomi dan prediksi news khusus member','Ringkasan berita pasar dari berbagai penerbit','Kalkulator Forex dan riwayat sinyal'];
+const benefits=['Signal Market · Azusa Golden dan Azusa Premium','Chart interaktif dan indikator teknikal','Code Editor untuk membuat indikator sendiri','Kalender ekonomi dan prediksi news khusus member','Ringkasan berita pasar dari berbagai penerbit','Kalkulator Forex dan riwayat sinyal'];
 type DokuHistory={id:string;plan:string;amount:number;status:string;created_at:string};
 const statusLabel:Record<string,string>={reserved:'Belum bayar',completed:'Selesai',expired:'Kedaluwarsa',refunded:'Refund · perlu ditinjau',pending:'Menunggu pembayaran',paid:'Aktif / dibayar',cancelled:'Dibatalkan',review:'Perlu pemeriksaan admin'};
 export default function MembershipPage({initialState}:{initialState:SessionState;initialPlan:string}){

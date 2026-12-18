@@ -19,14 +19,14 @@ export async function sharedScan(sql,symbol,compute,seen=-1,metadataOnly=false){
      if(next.market.id!==symbol || !Number.isFinite(next.updatedAt) || next.updatedAt<=(previous?.updatedAt??0))
        throw Error('Invalid Golden snapshot');
      const [saved]=await sql`UPDATE sc_golden_shared SET payload=${pack(next)},revision=revision+1,
-       owner_id=NULL,lease_until=NULL,failed=false,refresh_at=now()+interval '15 seconds'
+       owner_id=NULL,lease_until=NULL,failed=false,refresh_at=now()+interval '45 seconds'
        WHERE symbol=${symbol} AND owner_id=${token} AND lease_until>now() AND revision=${claim.revision}
        RETURNING revision`;
      if(saved)return {revision:Number(saved.revision),data:next,failed:false};
    }catch(error){
      console.warn('Golden scan unavailable',symbol,error?.name);
      await sql`UPDATE sc_golden_shared SET owner_id=NULL,lease_until=NULL,failed=true,
-       refresh_at=now()+interval '15 seconds' WHERE symbol=${symbol} AND owner_id=${token}`;
+       refresh_at=now()+interval '45 seconds' WHERE symbol=${symbol} AND owner_id=${token}`;
    }
  }
  return readGolden(sql,symbol,seen,metadataOnly);

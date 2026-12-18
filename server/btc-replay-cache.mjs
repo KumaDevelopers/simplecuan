@@ -7,7 +7,7 @@ import {goldenStrategyVersion} from '../lib/golden-engine.mjs';
 export function btcReplayKey(input){
  const at=input.asOf;
  const hash=createHash('sha256');
- hash.update(JSON.stringify(['btc-cache-1',goldenStrategyVersion('BTCUSDT'),Math.floor(at/300),
+ hash.update(JSON.stringify(['btc-cache-2',goldenStrategyVersion('BTCUSDT'),Math.floor(at/300),
    input.options,input.costs.rateModel??input.costs]));
  for(const [tf,rows] of Object.entries(input.frames)){
    const closed=rows.filter(b=>b.closed===true&&b.end<=at);

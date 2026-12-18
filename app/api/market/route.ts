@@ -1,0 +1,20 @@
+import type { NextRequest } from 'next/server';
+import {database,memberDenied} from '../../../server/member-auth';
+import {board,readResults} from '../../../server/market-board.mjs';
+export const maxDuration=60;
+export async function GET(req:NextRequest){
+ const job=!!process.env.CRON_SECRET&&req.headers.get('authorization')==='Bearer '+process.env.CRON_SECRET;
+ if(!job){const denied=await memberDenied(req);if(denied)return denied}
+ const headers={'Cache-Control':'private, no-store'};
+ try{
+  const sql=database();
+  if(!sql)throw Error();
+  const archive=req.nextUrl.searchParams.get('history');
+  if(!job&&archive!==null){
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(archive))return Response.json({error:'Tanggal tidak valid.'},{headers,status:400});
+   return Response.json({version:archive,rows:await readResults(sql,archive)},{headers});
+  }
+  const data=await board(sql,req.nextUrl.searchParams.has('diagnostic')?'diagnostic':'members');
+  return Response.json(job?{at:data?.at}:data??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
+ }catch{return Response.json({error:'Signal Market belum tersedia.'},{headers,status:503})}
+}

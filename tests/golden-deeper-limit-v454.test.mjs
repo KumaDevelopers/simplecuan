@@ -77,3 +77,12 @@ test('known entry at open before expiry remains active even when the bar ends af
  const p=plan('BTCUSDT','1h','buy'),s=deepenLimitProposal(p,{close:p.decisionClose,costAt:()=>fees}).signal;s.expiresAt=at+120;
  const r=advanceGoldenSignal(s,candle(at,s.entry-.5,s.entry+2,s.entry-1,s.entry+1));assert.equal(r.status,'active');assert.equal(r.filledAt,at);
 });
+test('M5 cap still applies, obsolete WR hold no longer blocks publication',()=>{
+ const input=snapshot('XRPUSDT'),scale=46500/input.frames['5m'].at(-1).close;
+ const frames=Object.fromEntries(Object.entries(input.frames).map(([tf,b])=>[tf,b.map(x=>({...x,open:x.open*scale,high:x.high*scale,low:x.low*scale,close:x.close*scale}))]));
+ const asOf=1795398605,fundamental={available:true,fresh:true,allowNewSignals:true,blocked:false,bias:'neutral',knownAt:asOf-1,validUntil:asOf+120};
+ const run=options=>evaluateGoldenSignals({market:'BTCUSDT',frames,mode:'live',asOf,fundamental,costs:initialGoldenCosts(byId.BTCUSDT,46500),options:{limitEntryOffsetPolicy:true,nonGoldProtection:true,...options}});
+ assert.ok(run({}).signals.some(s=>s.timeframe==='5m'&&(Math.abs(s.entry-s.tp)>600||Math.abs(s.entry-s.sl)>300)));
+ assert.deepEqual(run({releaseHold:true}).signals,run({}).signals);
+ assert.ok(run({compactFrom:asOf}).signals.every(s=>s.timeframe!=='5m'||Math.abs(s.entry-s.tp)<=600&&Math.abs(s.entry-s.sl)<=300));
+});

@@ -69,11 +69,11 @@ test('Public read returns only selected feed when another scanner owns the lease
  };
  assert.deepEqual(await board(sql,'public_feed'),{rows:[a]});
 });
-test('Late FX feed retries once, no repeated scan per reader',async()=>{
+test('Late FX feed retries at bounded intervals, no repeated scan per reader',async()=>{
  let calls=0;
  const old=await scanPremium(null,now,()=>{calls++;throw Error()});
- const second=await scanPremium(old,now+60,()=>{calls++;throw Error()});
- const third=await scanPremium(second,now+120,()=>{calls++;throw Error()});
+ const second=await scanPremium(old,now+180,()=>{calls++;throw Error()});
+ const third=await scanPremium(second,now+240,()=>{calls++;throw Error()});
  assert.equal(calls,18);assert.equal(third,second);
 });
 test('Premium sell, no profit credited on ambiguous first touch',()=>{
@@ -99,7 +99,7 @@ test('4.6.49 zero wins does not block a valid Premium limit or its public select
 test('4.6.49 old WR hold flags in a persisted checkpoint cannot block public distribution',async()=>{
  const at=Math.floor(Date.now()/1000);
  const golden={BTCUSDT:{revision:12,at,gate:{wr:25,hold:true},rows:[{...a,createdAt:at,expiresAt:at+900}]}};
- const fx={slot:bucketTime(at,'15m'),diagnostics:{},rows:[]};
+ const fx={slot:bucketTime(at,'15m'),diagnostics:{},rows:[],backfill:{done:true}};
  const sql=async()=>[{revision:12,payload:null,failed:false}];
  const result=await refresh(sql,{golden,fx},true);
  assert.equal(result.public_feed.rows[0].id,a.id);

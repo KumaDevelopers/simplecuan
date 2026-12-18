@@ -12,7 +12,7 @@ function trend(bars){
 }
 export function propose(id,frames,now){
  const b=frames['15m'].at(-1),p=pip(id);
- if(!b||now-b.end>300||b.end>now||periods.some(tf=>frames[tf].length<16))return null;
+ if(!b||now-b.end>=900||b.end>now||periods.some(tf=>frames[tf].length<16))return null;
  const votes=periods.map(tf=>trend(frames[tf])),d=votes[0];
  const aligned=votes.filter(v=>v===d).length;
  const bars=frames['15m'].slice(-15);
@@ -24,7 +24,7 @@ export function propose(id,frames,now){
    d*(b.close-bars.at(-2).close)<=0)return null;
  const entry=price(id,b.close-d*.25*atr),risk=Math.min(35,Math.max(12,Math.ceil(1.8*atr/p)));
  const target=Math.max(30,Math.ceil(1.65*risk));
- return {id:'fx-'+id+'-'+b.end,engine:'Premium',market:id,version:'4.6.50',mode:'live',method:'MTF pullback',timeframe:'15m',
+ return {id:'fx-'+id+'-'+b.end,engine:'Premium',market:id,version:'4.6.51',mode:'live',method:'MTF pullback',timeframe:'15m',
   side:d===1?'buy':'sell',score:Math.min(100,aligned*10+35+Math.floor(Math.abs(b.close-b.open)/atr*5)),
   createdAt:now,issuedAt:now,validFrom:bucketTime(now,"15m")+900,expiresAt:bucketTime(now,"15m")+900+3600,
   entry,entryLow:entry,entryHigh:entry,tp:price(id,entry+d*target*p),sl:price(id,entry-d*risk*p),netRR:target/risk,
@@ -54,9 +54,9 @@ export function advance(signal,bars){
 }
 export async function scanPremium(old,now,history){
  const slot=bucketTime(now,'15m');
- const retry=old?.slot===slot&&old.retry&&now-slot<=300;
+ const retry=old?.slot===slot&&old.retry&&now-(old.at??slot)>=180&&now-slot<900;
  if(old?.slot===slot&&!retry)return old;
- const state={slot,rows:[],cache:{},diagnostics:{}},candidates=[];
+ const state={...old,slot,at:now,rows:[],cache:{},diagnostics:{},retry:false},candidates=[];
  const cutoff=midnight(detailStart(now));
  const saved=(old?.rows??[]).filter(s=>keepDetail(s,cutoff));
  async function scan(id){
@@ -73,11 +73,11 @@ export async function scanPremium(old,now,history){
    state.rows.push(...rows);
    const gate=performance(rows,now);
    const info=state.diagnostics[id]={gate,last:bars.at(-1)?.end,reason:'Menunggu candle M15 terbaru'};
-   if(info.last!==slot){state.retry=!retry;return}
-   if(now-slot>300){info.reason='Menunggu penutupan M15 berikutnya';return}
-   if(saved.filter(s=>day(s.createdAt)===day(now)).length>=3){info.reason='Tiga rilis hari ini';return}
-   if(rows.some(open)){info.reason='Masih ada posisi atau limit';return}
-   if(rows.some(s=>s.createdAt>now-14400)){info.reason='Jeda empat jam';return}
+   if(info.last!==slot){state.retry=true;return}
+   if(now-slot>=900){info.reason='Menunggu penutupan M15 berikutnya';return}
+   if(saved.filter(s=>s.mode==='live'&&day(s.createdAt)===day(now)).length>=3){info.reason='Tiga rilis hari ini';return}
+   if(rows.some(s=>s.mode==='live'&&open(s))){info.reason='Masih ada posisi atau limit';return}
+   if(rows.some(s=>s.mode==='live'&&s.createdAt>now-14400)){info.reason='Jeda empat jam';return}
    const frames={'15m':bars,'30m':aggregateBars(bars,'30m'),'1h':aggregateBars(bars,'1h')};
    for(const tf of ['4h','1d']){
     const key=bucketTime(now,tf);
@@ -88,16 +88,16 @@ export async function scanPremium(old,now,history){
    for(const tf of periods)frames[tf]=frames[tf].filter(b=>b.closed&&b.end<=now);
    info.inputs=Object.fromEntries(periods.map(tf=>[tf,frames[tf].slice(-16)]));
    const candidate=propose(id,frames,now);
-   info.reason=candidate?'Masuk peringkat':'Konfirmasi belum cukup';
+   info.reason=candidate?'Masuk peringkat':periods.some(tf=>frames[tf].length<16)?'Candle kurang: '+periods.filter(tf=>frames[tf].length<16).join(', '):'Konfirmasi belum cukup';
    if(candidate)candidates.push(candidate);
   }catch{
-   state.retry=!retry;
+   state.retry=true;
    if(!state.diagnostics[id])state.rows.push(...prior);
    state.diagnostics[id]={...state.diagnostics[id],error:'Feed tidak tersedia'};
   }
  }
  for(let i=0;i<symbols.length;i+=3)await Promise.all(symbols.slice(i,i+3).map(scan));
- const count=state.rows.filter(s=>day(s.createdAt)===day(now)).length;
+ const count=state.rows.filter(s=>s.mode==='live'&&day(s.createdAt)===day(now)).length;
  for(const s of candidates.sort((a,b)=>b.score-a.score||a.market.localeCompare(b.market)).slice(0,Math.max(0,3-count))){
   state.rows.push(s);state.diagnostics[s.market].reason='Dirilis';
  }

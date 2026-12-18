@@ -32,7 +32,7 @@ export async function history(symbol,frame,limit,before){
 
 function canResumeBtc(prior,at){
  const old=prior?.replayReport;
- return old?.version===goldenStrategyVersion('BTCUSDT')&&old.evaluatedAt<=at&&at-old.evaluatedAt<7200&&
+ return (old?.version===goldenStrategyVersion('BTCUSDT')||old?.version==='4.6.31'&&Number.isFinite(prior.qualityFrom)&&Number.isFinite(prior.compactFrom))&&old.evaluatedAt<=at&&at-old.evaluatedAt<7200&&
    old.coverage?.['5m']?.status==='ready'&&Number.isFinite(old.coverage['5m'].lastClosedAt);
 }
 export async function scanMarket(symbol,prior){
@@ -143,6 +143,11 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    }
  }
  replayReport??=evaluateGoldenSignals(sim);
+ let btcReview=prior?.btcReview;
+ if(symbol==='BTCUSDT'&&btcReview?.version!==goldenStrategyVersion(symbol)){
+   const comparison=evaluateGoldenSignals({...sim,previousSignals:[],options:{...sim.options,replayFrom:undefined,compactFrom:0,qualityFrom:0}});
+   btcReview={version:comparison.version,asOf:comparison.evaluatedAt,daily:comparison.daily,metrics:comparison.metrics,coverage:comparison.coverage};
+ }
  const raw=key?{signals:replayReport.signals,metrics:replayReport.metrics,daily:replayReport.daily}:null;
  if(gold || symbol==='BTCUSDT'){
    const at=replayReport.evaluatedAt;
@@ -169,6 +174,6 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const history=gold?{...(replaySession?{replaySession}:{}),goldSimArchives:retainGoldSimArchives(prior,replayReport,asOf,cutoff),
    goldRecoveryBooks:recoveredGoldBooks.filter(b=>b.asOf<=asOf&&b.asOf>=cutoff).map(b=>({...b,signals:b.signals.filter(keep)}))}:{};
  const memo=raw?{btcMemo:{key,...(raw.signals.length!==replayReport.signals.length||raw.signals.some((s,i)=>s!==replayReport.signals[i])?raw:{})}}:{};
- return {compactFrom,qualityFrom,...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+ return {compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
    newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
 }

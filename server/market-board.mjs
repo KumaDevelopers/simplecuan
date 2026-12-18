@@ -2,6 +2,7 @@ import {detailStart,midnight,keepDetail,archiveBatch} from '../lib/market-histor
 import {randomUUID} from 'node:crypto';
 import {sharedScan,readGolden} from './golden-store.mjs';
 import {history,scanMarket} from './golden-shared.mjs';
+import {resumePremiumHistory,historyProgress} from './premium-history.mjs';
 import {scanPremium} from './premium.mjs';
 import {combinedRows,statusGroups} from '../lib/golden-combined.mjs';
 import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
@@ -29,7 +30,7 @@ export async function refresh(sql,old={},worker=false){
    if(result.failed||!golden[id]||now-golden[id].at>120)blocked.push(id);
   }catch{golden[id]=prior;blocked.push(id)}
  }
- const [fx]=await Promise.all([scanPremium(old.fx,now,history),scan('XAUUSD'),scan('BTCUSDT')]);
+ const [fx]=await Promise.all([scanPremium(old.fx,now,history).then(f=>f===old.fx?resumePremiumHistory(f,now,history):f),scan('XAUUSD'),scan('BTCUSDT')]);
  const collect=(forex,books)=>[...(forex?.rows??[]),...Object.values(books??{}).flatMap(x=>x?.rows??[])];
  const cutoff=detailStart(now),cut=midnight(cutoff);
  const batch=old.cutoff===cutoff?[]:archiveBatch(collect(old.fx,old.golden),collect(fx,golden),old.cutoff,cutoff);
@@ -46,7 +47,7 @@ export async function refresh(sql,old={},worker=false){
  }
  const free=distribute(old.free??[],rows,at,blocked);
  return {batch,checkpoint:{fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{at,rows,gates,blocked,cutoff,historyVersion,
-  diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:{at,...free}};
+  backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:{at,...free}};
 }
 export async function board(sql,kind,worker=false){
  if(worker||process.env.GOLDEN_EXTERNAL_WORKER!=='1'){

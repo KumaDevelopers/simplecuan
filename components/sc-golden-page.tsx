@@ -1,18 +1,20 @@
 "use client";
 import {useEffect,useState,useMemo} from 'react';
-import {Download,Sparkles} from 'lucide-react';
+import {Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
+import {SignalCard} from './golden-panels';
 import {markets,byId} from '../lib/instruments.mjs';
 import {day,open,done,pip,decimal} from '../lib/market-policy.mjs';
 import type {GoldenSignal} from '../lib/golden-types';
 type Row=GoldenSignal & {market:string;engine:string;pips:number|null};
 import {counters,combineStats,eventDay,inRange,periodRange,movePeriod} from '../lib/market-history.mjs';
 type Feed={cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;day?:string;blocked?:string[];
+ backfill?:{start:number;end:number;done:boolean;checked:number;total:number;pairs:Record<string,{ok?:boolean;partial?:boolean;error?:string}>};
  gates?:Record<string,{n:number;wr:number|null;days:{date:string;wr:number}[]}>;diagnostics?:Record<string,{reason?:string;error?:string}>};
 const format=(stamp:number)=>new Date(stamp*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'});
 const names:Record<string,string>={pending:'Pending',active:'Aktif',sl:'SL',tp:'TP',expired:'Kedaluwarsa',cancelled:'Cancel',unresolved:'Data terputus'};
 const frames:Record<string,string>={'5m':'M5','15m':'M15','30m':'M30','1h':'H1','4h':'H4','1d':'D1','1w':'W1'};
 export function useBoard(enabled=true,url='/api/market'){
- const [feed,set]=useState<Feed>(),[error,fail]=useState(false);
+ const [feed,set]=useState<Feed>(),[error,fail]=useState(false),[attempt,refresh]=useState(0);
  useEffect(()=>{
   if(!enabled)return;
   let busy=false;
@@ -30,8 +32,8 @@ export function useBoard(enabled=true,url='/api/market'){
   }
   void read();const timer=setInterval(read,60000);document.addEventListener('visibilitychange',read);
   return ()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',read)};
- },[enabled,url]);
- return {feed,error};
+ },[enabled,url,attempt]);
+ return {feed,error,refresh:()=>refresh(n=>n+1)};
 }
 function Card({s}:{s:Row}){
  const fmt=(n:number)=>n.toFixed(byId[s.market].precision);
@@ -149,10 +151,25 @@ function Results({feed,pair,side=false}:{feed:Feed;pair:string;side?:boolean}){
 function Diagnostic(){
  return <a className="sm-download" href="/api/market?diagnostic" download="Signal-Market-Azusa-Premium.json"><Download size={16}/> Diagnostik Premium</a>
 }
-export function PremiumPanel({pair,data}:{pair:string;data:ReturnType<typeof useBoard>}){
- return <section className="sm-board sm-side"><h3>Azusa Premium · {pair}</h3><small>M15 · M30 · H1 · H4 · D1 · W1</small><Diagnostic/>
- {data.error&&<p>Pembaruan tertunda</p>}
- {data.feed?<Results pair={pair} feed={data.feed} side/>:!data.error&&<p>Memuat…</p>}</section>
+export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,timezone}:{pair:string;data:ReturnType<typeof useBoard>;visible:boolean;onToggle:()=>void;selectedId:string;onSelect:(id:string)=>void;timezone:string}){
+ const [tab,setTab]=useState<number|null>(null),[shown,more]=useState(30);
+ const rows=(data.feed?.rows??[]).filter(s=>s.market===pair&&s.engine==='Premium').sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt));
+ const groups=[rows.filter(open),rows.filter(done),rows.filter(s=>!open(s)&&!done(s))];
+ const filter=tab??(groups[0].length?0:1);
+ const info=data.feed?.diagnostics?.[pair],back=data.feed?.backfill,coverage=back?.pairs[pair];
+ return <section className="golden-panel">
+ <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL MULTI-TIMEFRAME · v4.6.51</span><h3><Sparkles size={18}/>Azusa Premium</h3></div><button className="icon-btn" title="Periksa data terbaru" onClick={data.refresh}><RefreshCw size={15}/></button></div>
+ <div className="golden-summary"><span>{pair} · Forex · M15–W1</span><button className={'golden-toggle '+(visible?'on':'')} aria-pressed={visible} onClick={onToggle}>{visible?'Tampil':'Tersembunyi'}</button></div>
+ <p className="golden-validation">M15 · M30 · H1 · H4 · D1 · W1. TP minimum 30 pip, cut profit ≥15 pip. Target 60% belum terverifikasi.</p>
+ <div className={'golden-context '+(data.error||info?.error?'waiting':'ready')}><ShieldCheck size={17}/><div><strong>{data.error?'Sinkronisasi tertunda':info?.error?'Feed tertunda':'Scanner Premium'}</strong><p>{info?.error||info?.reason||'Menunggu data scanner.'}</p></div></div>
+ {back&&<p className="golden-validation">Replay sejak {format(back.start)} WIB · {back.checked}/{back.total} pair. {back.done?(coverage?.ok?(coverage.partial?'Cakupan pair terbatas.':'Riwayat SIM diperiksa.'):'Histori pair belum tersedia.'):'Sedang memulihkan histori OHLC.'} Hasil SIM bukan rilis LIVE.</p>}
+ {data.feed&&<details className="golden-details"><summary>Riwayat per tanggal · WIB</summary><div className="sm-board sm-side"><Results pair={pair} feed={data.feed} side/></div></details>}
+ <div className="golden-list-toolbar"><div className="golden-filters">{['Aktif','Selesai','Cancel'].map((label,i)=><button key={label} className={filter===i?'selected':''} onClick={()=>{setTab(i);more(30)}}>{label} ({groups[i].length})</button>)}</div><a className="icon-btn tiny" title="Unduh diagnostik Premium" href="/api/market?diagnostic" download="Azusa-Premium-diagnostic.json"><Download size={15}/></a></div>
+ <div className="golden-signal-list">{groups[filter].slice(0,shown).map(s=><SignalCard key={s.id} signal={s} market={byId[pair]} timezone={timezone} selected={selectedId===s.id} onClick={()=>onSelect(s.id)}/>)}
+ {!groups[filter].length&&<div className="golden-empty"><Clock3 size={22}/><strong>{!data.feed?'Memeriksa enam timeframe':filter===0?'Belum ada setup Premium aktif':'Belum ada hasil pada filter ini'}</strong><p>{data.error?'Periksa sambungan server.':info?.reason||'Menunggu candle dan riwayat.'}</p></div>}
+ {groups[filter].length>shown&&<button className="subtle-button golden-more" onClick={()=>more(shown+30)}>Tampilkan lainnya</button>}</div>
+ {data.feed&&<details className="golden-details"><summary>Performa dan statistik</summary><div className="golden-daily"><div className="golden-metrics">{(()=>{const t=combineStats([counters(rows)]);return <div><small>WR gabungan · {pair}</small><strong className={t.wr!=null&&t.wr>=60?'golden-day-good':'golden-day-bad'}>{t.wr==null?'—':t.wr+'%'}</strong><small>{t.tp} TP · {t.sl} SL · {t.cp} CUT PROFIT · {t.cl} CUT LOSS</small><small>Neto {t.net} pip · {t.n} selesai</small></div>})()}</div><p className="golden-validation">Riwayat per tanggal, minggu dan bulan tersedia di atas. Pengaturan tampil hanya menyembunyikan label chart, bukan menghentikan scanner server.</p></div></details>}
+ </section>
 }
 export default function GoldenPage(){
  const [pair,set]=useState(''),{feed,error}=useBoard();
@@ -164,6 +181,6 @@ export default function GoldenPage(){
  {pair&&<a href={'/chart?signals&symbol='+pair+'&tf=15m'}>Buka chart ↗</a>}</div>
  {error&&<p role="alert">Sinkronisasi tertunda. Periksa waktu data.</p>}
  {!!feed?.blocked?.length&&<p>Feed tertunda · {feed.blocked.join(', ')}</p>}
- {feed?<><small>Premium hari ini · {feed.rows.filter(s=>s.engine==='Premium'&&day(s.createdAt)===day(feed.at)).length} rilis · Target 2–3 jika memenuhi syarat</small><Results pair={pair} feed={feed}/></>:!error&&<p>Memuat Signal Market…</p>}
+ {feed?<><small>Premium hari ini · {feed.rows.filter(s=>s.engine==='Premium'&&s.mode==='live'&&day(s.createdAt)===day(feed.at)).length} rilis · Target 2–3 jika memenuhi syarat</small><Results pair={pair} feed={feed}/></>:!error&&<p>Memuat Signal Market…</p>}
  </section>
 }

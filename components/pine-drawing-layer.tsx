@@ -110,9 +110,10 @@ function Layer({ chart, series, bars, indicators, width, height, period }: Props
         }
       }
       if (y === null) continue;
-      const lines = (label.text || "").split("\n").slice(0, 5);
+      if(golden&&(x<0||x>plotWidth))continue;
+      const lines = (label.text || "").split("\n").slice(0, golden?7:5);
       const fontSize = /tiny/.test(label.size || "") ? 9 : /small/.test(label.size || "") ? 10 : 11;
-      const boxWidth = Math.min(255, Math.max(35, ...lines.map(l => l.length * (fontSize * .57) + 14)));
+      const boxWidth = Math.min(golden?Math.max(1,Math.min(plotWidth-10,305)):255, Math.max(35, ...lines.map(l => l.length * (fontSize * .57) + 14)));
       const boxHeight = Math.max(18, lines.length * (fontSize + 3) + 7);
       const isDown = /down/.test(label.style || "");
       let top = isDown ? y - boxHeight - 6 : y + 6;
@@ -133,7 +134,7 @@ function Layer({ chart, series, bars, indicators, width, height, period }: Props
         <rect x={center - boxWidth / 2} y={top} width={boxWidth} height={boxHeight} rx={5}
           fill={fill} fillOpacity={0.94} stroke={cssColor(label.textcolor, "#ffffff")} strokeOpacity={.20}/>
         {lines.map((text, lineIndex) => <text key={lineIndex} x={center} y={top + 5 + fontSize + lineIndex * (fontSize + 3)}
-          textAnchor="middle" fontSize={fontSize} fill={cssColor(label.textcolor, "#ffffff")}>{text.slice(0, 55)}</text>)}
+          textLength={golden&&text.length*fontSize*.6>boxWidth-12?Math.max(1,boxWidth-12):undefined} lengthAdjust="spacingAndGlyphs" textAnchor="middle" fontSize={fontSize} fill={cssColor(label.textcolor, "#ffffff")}>{text.slice(0, 55)}</text>)}
       </g>);
     }
     for (const [idx, shape] of v.shapes.entries()) {

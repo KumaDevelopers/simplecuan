@@ -95,7 +95,7 @@ function outcomeCounts(metrics: Record<string, unknown>) {
   return parts.join(" · ");
 }
 
-function GoldenDailyPanel({live,asOf,gold,current,review}:{gold:boolean;live:GoldenDailyReport;asOf:number;current?:GoldenDailyReport;review?:GoldenDailyReport}) {
+function GoldenDailyPanel({allBtc,live,asOf,gold,current,review}:{allBtc:boolean;gold:boolean;live:GoldenDailyReport;asOf:number;current?:GoldenDailyReport;review?:GoldenDailyReport}) {
   const today=goldenWibDay(asOf) ?? "";
   const yesterday=goldenWibDay(asOf-86400) ?? "";
   const [chosen,setChosen]=useState<string|null>(null);
@@ -109,16 +109,17 @@ function GoldenDailyPanel({live,asOf,gold,current,review}:{gold:boolean;live:Gol
   return <div className="golden-daily">
     <strong>Performa harian · WIB</strong>
     <div className="golden-daily-controls"><label>Tanggal<select value={date} onChange={e=>setChosen(e.target.value===today?null:e.target.value)}>{dates.map(d=><option key={d} value={d}>{d===today?"Hari ini · ":d===yesterday?"Kemarin · ":""}{d}</option>)}</select></label><label>Timeframe<select value={frame} onChange={e=>setFrame(e.target.value)}><option value="all">Semua TF</option>{GOLDEN_FRAMES.map(tf=><option key={tf} value={tf}>{tfNames[tf]||tf}</option>)}</select></label><label>Hitung berdasarkan<select value={basis} onChange={e=>setBasis(e.target.value as "outcomes"|"issued")}><option value="outcomes">Tanggal selesai</option><option value="issued">Tanggal terbit</option></select></label></div>
-    <div className="golden-metrics">{(()=>{const g=groups(live),m=g?.[basis];return <div><small>WR {gold&&date===reviewDay?"simulasi filter":"gabungan"} · {date}</small><strong className={m?.winRate==null?"":m.winRate>=(gold?65:60)?"golden-day-good":"golden-day-bad"}>{wr(g)}</strong><small>{counts(g)} · {m?.closed??0} selesai</small><small>Net {number(m?.netR??null,2)}R · terbit {g?.issued.totalSignals??0} · fill {g?.fills??0}</small><small>CANCEL {m?.cancelled??0} · EXP {m?.expired??0} · ? {m?.unresolved??0}</small></div>})()}</div>
+    <div className="golden-metrics">{(()=>{const g=groups(live),m=g?.[basis];return <div><small>WR {!gold?(allBtc?"semua versi BTC":"BTC v4.6.52"):date===reviewDay?"simulasi filter":"gabungan"} · {date}</small><strong className={m?.winRate==null?"":m.winRate>=(gold?65:60)?"golden-day-good":"golden-day-bad"}>{wr(g)}</strong><small>{counts(g)} · {m?.closed??0} selesai</small><small>Net {number(m?.netR??null,2)}R · terbit {g?.issued.totalSignals??0} · fill {g?.fills??0}</small><small>CANCEL {m?.cancelled??0} · EXP {m?.expired??0} · ? {m?.unresolved??0}</small></div>})()}</div>
     {current&&(()=>{const m=(frame==="all"?current.days[date]:current.days[date]?.frames[frame])?.[basis];return <div className="golden-metrics"><div><small>Rilis BTC 4.6.52 · LIVE + SIM · {date}</small><strong>{m?.winRate==null?"—":number(m.winRate,2)+"%"}</strong><small>{m?.closed??0} selesai · {m?.wins??0} menang</small><small>Hasil versi lama tidak diubah.</small></div></div>})()}
-    {review&&(()=>{const m=(frame==="all"?review.days[date]:review.days[date]?.frames[frame])?.[basis];return <div className="golden-metrics"><div><small>SIM pembanding · BTC 4.6.52</small><strong>{m?.winRate==null?"—":number(m.winRate,2)+"%"}</strong><small>{m?.closed??0} selesai · {m?.wins??0} menang</small><small>Net {number(m?.netR??null,2)}R · Cakupan candle terbatas.</small></div></div>})()}
+    {review&&(()=>{const m=(frame==="all"?review.days[date]:review.days[date]?.frames[frame])?.[basis];return <div className="golden-metrics"><div><small>Uji ulang SIM · BTC 4.6.52</small><strong>{m?.winRate==null?"—":number(m.winRate,2)+"%"}</strong><small>{m?.closed??0} selesai · {m?.wins??0} menang</small><small>Terpisah dari riwayat · {m?.closed?("Net "+number(m.netR,2)+"R"):"Belum ada hasil selesai"}</small></div></div>})()}
     <p className="golden-validation">{basis==="outcomes"?"Hasil dikelompokkan sesuai tanggal posisi selesai. CUT LOSS masuk loss dan CUT PROFIT masuk win.":"Hasil dari sinyal yang terbit pada tanggal tersebut, diketahui sampai waktu laporan."} Target {gold?"65–70%":"60%"} belum terverifikasi. Setup ganda dihitung sekali. Cancel dan data belum lengkap tidak masuk winrate.</p>
     <div className="golden-daily-table"><table><thead><tr><th>TF</th><th>Rilis</th><th>TP</th><th>SL</th><th>W/L</th><th>WR</th></tr></thead><tbody>{GOLDEN_FRAMES.map(tf=>{const g=groups(live,tf),m=g?.[basis];return <tr key={tf}><td>{tfNames[tf]}</td><td>{g?.issued.totalSignals??0}</td><td>{m?.takeProfits??0}</td><td>{m?.stopLosses??0}</td><td>{m?.wins??0}/{m?.losses??0}</td><td>{wr(g)}</td></tr>})}</tbody></table></div>
     <p className="golden-validation">Gabungan observasi virtual dan simulasi teknikal · {time(asOf,"Asia/Jakarta")} WIB. {live.excluded>0&&"Sebagian waktu hasil tidak valid."}</p>
   </div>;
 }
 
-export function GoldenPanel({ state, replayForDisplay, market, timezone, selectedId, onSelect, enabled, onToggle, costs, onCosts, onForexProfile }: {
+export function GoldenPanel({ allBtc,setAllBtc,state, replayForDisplay, market, timezone, selectedId, onSelect, enabled, onToggle, costs, onCosts, onForexProfile }: {
+  allBtc:boolean; setAllBtc:(value:boolean)=>void;
   state: EngineState; replayForDisplay: GoldenSignal[]; market: Market; timezone: string; selectedId: string; onSelect: (id: string) => void;
   enabled: boolean; onToggle: () => void;  costs: GoldenCosts | null; onCosts: (costs: GoldenCosts) => void; onForexProfile: (profile:ForexTargetProfile)=>void;
 }) {
@@ -144,9 +145,12 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     exportedAt: Date.now() / 1000, assumptions: costs, report: state.report, combined:{review:"Simulasi filter XAUUSD 16 Des 2026 WIB berdasarkan tanggal rilis",signals:rows,daily,metrics:totals},
     note: "Gabungan observasi virtual dan simulasi. Target belum terverifikasi." }, null, 2), "application/json");
   return <section className="golden-panel">
-    <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL + FUNDAMENTAL · v4.6.52 · mesin v{goldenStrategyVersion(market.id)}</span><h3><Sparkles size={18}/>Azusa Golden</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
+    <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL + FUNDAMENTAL · v4.6.53 · mesin v{goldenStrategyVersion(market.id)}</span><h3><Sparkles size={18}/>Azusa Golden</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
     <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "M5–W1 · verifikasi limit M1/M5" : market.category === "Crypto" ? "Crypto · regime adaptif M5–W1" : market.category === "Forex" ? "Forex · pullback & range" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
-    {market.category === "Crypto" && <p className="golden-validation">BTC · TP/SL M5 kompak dan filter kualitas setup. Riwayat lama tetap tercatat; target performa belum terverifikasi.</p>}
+    {market.id==="BTCUSDT"&&<div className="btc-scope">
+      <div role="group" aria-label="Versi riwayat BTC">{[false,true].map(all=><button key={String(all)} aria-pressed={allBtc===all} onClick={()=>{setAllBtc(all);setShown(30)}}>{all?"Semua versi":"BTC v"+goldenStrategyVersion(market.id)}</button>)}</div>
+      <small>{allBtc?"Chart dan statistik mencakup riwayat versi lama.":"Chart dan statistik memakai versi aktif. Posisi lama yang masih terbuka tetap tampil."}</small>
+    </div>}
     {market.id==="BTCUSDT"&&state.report&&state.report.version!==goldenStrategyVersion(market.id)&&<p className="golden-notice">Server masih v{state.report.version}. Perbarui worker atau tunggu sinkronisasi server v{goldenStrategyVersion(market.id)}.</p>}
     {!state.supported && <p className="golden-notice">Mesin ini tersedia untuk crypto, logam, dan forex. Data yield / indeks belum digunakan sebagai setup.</p>}
     <div className={"golden-context " + (newsWatch || state.context.blocked ? "waiting" : "ready")}>
@@ -172,7 +176,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     </div>
     <details className="golden-details"><summary>Performa dan statistik</summary>
 
-    <GoldenDailyPanel gold={market.id==="XAUUSD"} live={daily} asOf={asOf} current={current} review={state.btcReview?.version===goldenStrategyVersion(market.id)?state.btcReview?.daily:undefined}/>
+    <GoldenDailyPanel allBtc={allBtc} gold={market.id==="XAUUSD"} live={daily} asOf={asOf} current={allBtc?current:undefined} review={state.btcReview?.version===goldenStrategyVersion(market.id)?state.btcReview?.daily:undefined}/>
     {state.replayStorageError && <p className="golden-notice">{state.replayStorageError}</p>}
     <details className="golden-validation"><summary>Statistik gabungan seluruh periode{market.id==="XAUUSD"?" · termasuk evaluasi ulang":""}</summary><p>{outcomeCounts(totals)} · WR {value(totals.winRate)==null?"—":number(value(totals.winRate),1)+"%"}</p></details>
     <div className="golden-coverage" aria-label="Kesiapan timeframe">{Object.keys(tfNames).map(frame => {

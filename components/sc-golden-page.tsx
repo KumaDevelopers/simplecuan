@@ -151,7 +151,7 @@ function Results({feed,pair,side=false}:{feed:Feed;pair:string;side?:boolean}){
  </>;
 }
 function Diagnostic(){
- return <a className="sm-download" href="/api/market?diagnostic" download="Signal-Market-Azusa-Premium.json"><Download size={16}/> Diagnostik Premium</a>
+ return <a aria-label="Unduh diagnostik Premium" className="sm-download" href="/api/market?diagnostic" download="Signal-Market-Azusa-Premium.json"><Download size={16}/> Diagnostik</a>
 }
 export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,timezone}:{pair:string;data:ReturnType<typeof useBoard>;visible:boolean;onToggle:()=>void;selectedId:string;onSelect:(id:string)=>void;timezone:string}){
  const [tab,setTab]=useState<number|null>(null),[shown,more]=useState(30);
@@ -176,7 +176,9 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
 export default function GoldenPage(){
  const [pair,set]=useState(''),{feed,error,refresh}=useBoard();
  const [source,chooseSource]=useState('');
- const filtered=feed&&{...feed,gates:source?undefined:feed.gates,historyVersion:source?null:feed.historyVersion,rows:feed.rows.filter(s=>!source||s.mode===source)};
+ const [legacy,showLegacy]=useState(false);
+ const activeOnly=pair==='BTCUSDT'&&!legacy;
+ const filtered=feed&&{...feed,gates:source||activeOnly?undefined:feed.gates,historyVersion:source||activeOnly?null:feed.historyVersion,rows:feed.rows.filter(s=>(!source||s.mode===source)&&(!activeOnly||s.version==="4.6.52"||open(s)))};
  const todayRows=(filtered?.rows??[]).filter(s=>!pair||s.market===pair);
  const settled=todayRows.filter(s=>s.resolvedAt&&day(s.resolvedAt)===day(feed!.at));
  const stats=combineStats([counters(settled)]);
@@ -184,12 +186,13 @@ export default function GoldenPage(){
  <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><Diagnostic/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
  <small>{feed?'Pembaruan '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
  {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR hari ini',stats.wr==null?'—':stats.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
- <div className="sm-filters">{[['','Gabungan'],['live','LIVE'],['technical-replay','SIM']].map(([key,label])=><button key={key} aria-pressed={source===key} onClick={()=>chooseSource(key)}>{label}</button>)}{source&&<small>Hanya periode dengan detail tersimpan</small>}</div>
+ <div className="sm-controls"><div className="sm-filters">{[['','Gabungan'],['live','LIVE'],['technical-replay','SIM']].map(([key,label])=><button key={key} aria-pressed={source===key} onClick={()=>chooseSource(key)}>{label}</button>)}{source&&<small>Hanya periode dengan detail tersimpan</small>}</div>
  <div className="sm-filters"><select aria-label="Pilih pair" value={pair} onChange={e=>set(e.target.value)}><option value="">Semua pair</option>
  {markets.filter(m=>m.category==='Forex'||['BTCUSDT','XAUUSD'].includes(m.id)).map(m=><option key={m.id}>{m.id}</option>)}</select>
  {pair&&<a href={'/chart?signals&symbol='+pair+'&tf=15m'}>Buka chart ↗</a>}</div>
+ {pair==='BTCUSDT'&&<div className="sm-filters"><button aria-pressed={!legacy} onClick={()=>showLegacy(false)}>BTC v4.6.52</button><button aria-pressed={legacy} onClick={()=>showLegacy(true)}>Semua versi</button></div>}</div>
  {error&&<p role="alert">Sinkronisasi tertunda. Periksa waktu data.</p>}
  {!!feed?.blocked?.length&&<p>Feed tertunda · {feed.blocked.join(', ')}</p>}
- {feed&&filtered?<><small>Forex · Target 1–3 rilis per pair per hari jika setup valid. {feed.backfill&&('SIM sejak '+format(feed.backfill.start)+' WIB · '+feed.backfill.checked+'/'+feed.backfill.total+' pair diperiksa')}</small><Results pair={pair} feed={filtered}/></>:!error&&<p>Memuat Signal Market…</p>}
+ {feed&&filtered?<>{feed.backfill&&(!pair||byId[pair]?.category==='Forex')&&<small>{'Forex · SIM sejak '+format(feed.backfill.start)+' WIB · '+feed.backfill.checked+'/'+feed.backfill.total+' pair diperiksa'}</small>}<Results pair={pair} feed={filtered}/></>:!error&&<p>Memuat Signal Market…</p>}
  </section>
 }

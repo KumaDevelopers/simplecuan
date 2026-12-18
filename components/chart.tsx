@@ -75,15 +75,17 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: "#141a23" }, textColor: "#9aa7ba", fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', fontSize: 12, panes: { separatorColor: "#262f40", separatorHoverColor: "#34435a", enableResize: true }, attributionLogo: true },
       rightPriceScale: { borderColor: "#293340", scaleMargins: { top: 0.14, bottom: 0.14 }, minimumWidth: 74 },
-      timeScale: { borderColor: "#293340", rightOffset: 8, timeVisible: true, secondsVisible: false, minBarSpacing: 1.2, barSpacing: 9 },
+      timeScale: { borderColor: "#293340", fixLeftEdge: true, rightOffset: 8, timeVisible: true, secondsVisible: false, minBarSpacing: 1.2, barSpacing: 9 },
       crosshair: { mode: CrosshairMode.Normal, vertLine: { color: "#6b7b90", style: LineStyle.Dashed, labelBackgroundColor: "#334256" }, horzLine: { color: "#6b7b90", style: LineStyle.Dashed, labelBackgroundColor: "#334256" } },
       localization: { locale: "id-ID" },
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
       handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
-      kineticScroll: { mouse: false, touch: true },
+      kineticScroll: { mouse: false, touch: false },
     });
     api.current = chart;
+    let dragging=false;
     const repaint = () => {
+      if(dragging)return;
       if (drawFrame.current) return;
       const { drawings, indicators, tool } = latest.current;
       if (!drawings.length && tool === "cursor" && !indicators.some(item => item.config.visible && item.visuals)) return;
@@ -91,6 +93,7 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
     };
     chart.timeScale().subscribeVisibleLogicalRangeChange(repaint);
     chart.subscribeCrosshairMove(event => {
+      if(dragging)return;
       latest.current.onHover(typeof event.time === "number" ? currentBars.current.get(event.time) || null : null);
       if (latest.current.tool !== "cursor") setPointer(event.point ?? null);
     });
@@ -115,6 +118,16 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
       repaint();
     });
     const node = canvas.current;
+    const frame=node.parentElement;
+    const updateTouch=(event:TouchEvent)=>{
+      const moving=latest.current.tool==="cursor"&&event.touches.length>0&&event.type!=="touchcancel";
+      if(moving===dragging)return;
+      dragging=moving;
+      frame?.classList.toggle("chart-panning",moving);
+      if(!moving)repaint();
+    };
+    const touchEvents=["touchmove","touchend","touchcancel"] as const;
+    for(const kind of touchEvents)node.addEventListener(kind,updateTouch,{passive:true,capture:true});
     resize.observe(node);
     node.addEventListener("wheel", repaint, { passive: true });
     node.addEventListener("pointerup", repaint);
@@ -123,6 +136,8 @@ export default memo(forwardRef<ChartApi, ChartProps>(function Chart(props, ref) 
     }
     node.addEventListener("pointermove", repaintDuringDrag, { passive: true });
     return () => {
+      for(const kind of touchEvents)node.removeEventListener(kind,updateTouch,true);
+      frame?.classList.remove("chart-panning");
       resize.disconnect();
       node.removeEventListener("wheel", repaint);
       node.removeEventListener("pointerup", repaint);

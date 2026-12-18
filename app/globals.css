@@ -739,3 +739,51 @@ label input, label select, label textarea { width: 100%; }
 .sm-board .sm-stats span{border-left:2px solid #60998460;padding-left:10px}
 .sm-board .sm-filters button:hover{border-color:#319878}
 @media(max-width:600px){.sm-board .sm-pulse{grid-template-columns:repeat(2,1fr)}.sm-board .sm-levels{font-size:12px;padding:7px;gap:4px}}
+
+.btc-scope{display:grid;gap:7px;font-size:14px}
+.btc-scope>div{display:flex;gap:4px;border-radius:12px;background:#8697901a;padding:4px}
+.btc-scope button{flex:1;min-height:40px;border:0;background:none;color:inherit;border-radius:9px;font-weight:600}
+.btc-scope button[aria-pressed=true]{color:white;background:#176249}
+.chart-frame.chart-panning .pine-native-drawings,.chart-frame.chart-panning .chart-drawings{visibility:hidden}
+.chart-frame.draw-cursor{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+@media(pointer:coarse){.chart-frame.chart-panning+.chart-caption{opacity:.3;pointer-events:none}.chart-canvas canvas{touch-action:none}}
+#golden.sm-board{--ink:#16392f;--sub:#455f57;--surface:#fff;--edge:#cfdfd8;--soft:#edf5f1;gap:12px;color:var(--ink)}
+html[data-sc-theme=dark] #golden.sm-board{--ink:#f0faf5;--sub:#c3d9cf;--surface:#172c26;--edge:#39584e;--soft:#223e34}
+#golden.sm-board .sm-header{padding:clamp(14px,2vw,24px);border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:0 3px 14px #123b2910}
+#golden.sm-board .sm-header h2{font-size:clamp(21px,2.3vw,28px);letter-spacing:-.035em}
+#golden.sm-board small{color:var(--sub);opacity:1;font-size:13px}
+#golden.sm-board .sm-header svg{color:inherit}
+#golden.sm-board .sm-header button,#golden.sm-board .sm-download{display:inline-flex;align-items:center;justify-content:center;min-height:42px;border:1px solid var(--edge);border-radius:10px;padding:0 12px;color:var(--ink);font-size:13px;background:var(--soft)}
+#golden .sm-pulse{margin-top:16px;gap:10px}
+#golden .sm-pulse>div{min-width:0;border:0;border-radius:12px;padding:12px 16px;background:var(--soft);line-height:1.4}
+#golden .sm-pulse small{font-weight:600;margin-bottom:5px}
+#golden .sm-pulse>div:first-child{background:#fff1dd;color:#8c4103}
+#golden .sm-pulse>div:nth-child(2){background:#e5f0ff;color:#134d95}
+#golden .sm-pulse>div:nth-child(3){background:#145641;color:white}
+#golden .sm-pulse>div:nth-child(-n+3) small{color:inherit}
+#golden .sm-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}
+#golden .sm-filters :is(button,select,input){min-height:44px;background:var(--surface);color:var(--ink);border-color:var(--edge);font-size:14px;padding:8px 13px;min-width:0}
+#golden .sm-filters button[aria-pressed=true]{color:white;background:#176149;border-color:#176149}
+#golden .sm-filters a,#golden .sm-card a{color:var(--ink)}
+#golden .sm-card,#golden .sm-stats{background:var(--surface);border-color:var(--edge)}
+#golden .sm-card{border-top-color:var(--tone)}
+#golden .sm-stats{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+#golden .sm-stats span{overflow-wrap:anywhere}
+#golden .sm-levels{background:var(--soft)}
+#golden .sm-buy,#golden .sm-levels span:nth-child(2) b{color:#087451}
+#golden .sm-sell,#golden .sm-levels span:nth-child(3) b{color:#b73242}
+html[data-sc-theme=dark] #golden :is(.sm-buy,.sm-levels span:nth-child(2) b){color:#78e4ba}
+html[data-sc-theme=dark] #golden :is(.sm-sell,.sm-levels span:nth-child(3) b){color:#ffa6ad}
+@media(max-width:950px){#golden .sm-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){
+ #golden .sm-pulse,#golden .sm-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #golden .sm-pulse>div{padding:11px}
+ #golden .sm-header>.sm-line{align-items:flex-start;gap:6px}
+ #golden.sm-board .sm-header h2{font-size:20px;gap:5px;min-height:42px}
+ #golden.sm-board .sm-download{font-size:0;gap:0;width:42px}
+ #golden .sm-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ #golden .sm-filters{gap:5px}
+ #golden .sm-filters :is(select,button){flex:1 1 auto;padding:7px 6px;font-size:13px}
+ #golden .sm-filters small{flex-basis:100%}
+ #golden .sm-stats b{font-size:16px}
+}

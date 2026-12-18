@@ -716,3 +716,26 @@ label input, label select, label textarea { width: 100%; }
  .sm-months tr td:nth-child(8) {grid-column:span 2}
  .sm-months tr td[data-name]::before {display:block;content:attr(data-name);font-size:11px;opacity:.75}
 }
+
+/* Signal Market */
+.sm-board .sm-header{background:linear-gradient(115deg,#103f35,#19674f);color:#fff;border-radius:18px;padding:clamp(16px,3vw,26px)}
+.sm-board .sm-header h2{display:flex;align-items:center;gap:10px;color:inherit;margin:0}
+.sm-board .sm-header button{background:#ffffff18;color:inherit;border:1px solid #ffffff45;border-radius:10px;padding:9px;cursor:pointer}
+.sm-board .sm-pulse{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px;font-variant-numeric:tabular-nums}
+.sm-pulse>div{border-top:1px solid #ffffff44;padding-top:10px}
+.sm-pulse b{font-size:clamp(20px,2vw,28px)}
+.sm-board .sm-card{--tone:#80938e;border-top:3px solid var(--tone);background:linear-gradient(160deg,color-mix(in srgb,var(--tone) 6%,transparent),transparent 60%);gap:10px;min-width:0}
+.sm-board [data-tone=pending]{--tone:#4486ed}
+.sm-board [data-tone=active]{--tone:#ed942e}
+.sm-board [data-tone=win]{--tone:#18aa78}
+.sm-board [data-tone=loss]{--tone:#e25460}
+.sm-board .sm-card strong{font-size:12px;border-radius:9px;padding:3px 9px;background:color-mix(in srgb,var(--tone) 16%,transparent)}
+.sm-card .sm-meta{font-size:12px;font-weight:600;letter-spacing:.02em}
+.sm-card .sm-meta a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.sm-board .sm-levels,.golden-panel .golden-card-levels{padding:10px;border-radius:10px;background:#7f9e9214;font-variant-numeric:tabular-nums}
+.sm-board .sm-buy,.sm-board .sm-levels span:nth-child(2) b,.golden-panel .golden-card-levels div:nth-child(2) b{color:#10966b}
+.sm-board .sm-sell,.sm-board .sm-levels span:nth-child(3) b,.golden-panel .golden-card-levels div:nth-child(3) b{color:#dc515d}
+.sm-board .sm-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:10px}
+.sm-board .sm-stats span{border-left:2px solid #60998460;padding-left:10px}
+.sm-board .sm-filters button:hover{border-color:#319878}
+@media(max-width:600px){.sm-board .sm-pulse{grid-template-columns:repeat(2,1fr)}.sm-board .sm-levels{font-size:12px;padding:7px;gap:4px}}

@@ -8,7 +8,7 @@ import type {GoldenSignal} from '../lib/golden-types';
 type Row=GoldenSignal & {market:string;engine:string;pips:number|null};
 import {counters,combineStats,eventDay,inRange,periodRange,movePeriod} from '../lib/market-history.mjs';
 type Feed={cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;day?:string;blocked?:string[];
- backfill?:{start:number;end:number;done:boolean;checked:number;total:number;pairs:Record<string,{ok?:boolean;partial?:boolean;error?:string}>};
+ backfill?:{start:number;end:number;done:boolean;checked:number;total:number;pairs:Record<string,{ok?:boolean;partial?:boolean;archived?:boolean;error?:string}>};
  gates?:Record<string,{n:number;wr:number|null;days:{date:string;wr:number}[]}>;diagnostics?:Record<string,{reason?:string;error?:string}>};
 const format=(stamp:number)=>new Date(stamp*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'});
 const names:Record<string,string>={pending:'Pending',active:'Aktif',sl:'SL',tp:'TP',expired:'Kedaluwarsa',cancelled:'Cancel',unresolved:'Data terputus'};
@@ -38,9 +38,11 @@ export function useBoard(enabled=true,url='/api/market'){
 function Card({s}:{s:Row}){
  const fmt=(n:number)=>n.toFixed(byId[s.market].precision);
  const distance=(v:number)=>decimal(Math.abs(v-s.entry)/pip(s.market));
- return <article className="sm-card">
- <div className="sm-line"><b>{s.market} · {s.side.toUpperCase()} {frames[s.timeframe]}</b><strong>{s.status==='cut'?((s.r??0)>0?'Cut profit':(s.r??0)<0?'Cut loss':'BE'):names[s.status]}</strong></div>
- <small>Azusa {s.engine} · Skor {s.score}/100 · {s.mode==='technical-replay'?'Simulasi':'Observasi virtual'}</small>
+ const tone=s.status==='pending'?'pending':s.status==='active'?'active':done(s)?(s.r??0)>0?'win':(s.r??0)<0?'loss':'flat':'flat';
+ return <article className="sm-card" data-tone={tone}>
+ <div className="sm-line sm-meta"><span>{s.mode==='technical-replay'?'SIM':'LIVE'} · {s.engine} {s.version&&'v'+s.version}</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Chart ↗</a></div>
+ <div className="sm-line"><b>{s.market} · <span className={'sm-'+s.side}>{s.side.toUpperCase()}</span> {frames[s.timeframe]}</b><strong>{s.status==='cut'?((s.r??0)>0?'Cut profit':(s.r??0)<0?'Cut loss':'BE'):names[s.status]}</strong></div>
+ <small>Konfluensi {s.score}/100 · {s.mode==='technical-replay'?'Simulasi OHLC':'Observasi virtual'}</small>
  <div className="sm-levels">{([['Entry',s.entry],['TP',s.tp],['SL',s.sl]] as const).map(([k,v])=><span key={k}><small>{k}</small><b>{fmt(v)}</b>{k!=='Entry'&&<small>{distance(v)} pip</small>}</span>)}</div>
  <small>Rilis {format(s.createdAt)} WIB</small>
  {s.status==='pending'&&<small>Limit {s.validFrom?format(s.validFrom)+' – ':''}{format(s.expiresAt)} WIB</small>}
@@ -129,7 +131,7 @@ function Results({feed,pair,side=false}:{feed:Feed;pair:string;side?:boolean}){
  <b aria-live="polite">{title} · WIB</b>
  {!ready?failed?<div role="alert">Arsip belum termuat. <button onClick={retry}>Coba lagi</button></div>:<small>Memuat statistik arsip…</small>:<>
  <div className="sm-stats">{Object.entries({'Winrate':t.wr==null?'—':t.wr+'%', 'Profit':t.profit+' pip','SL':t.slPips+' pip','Neto':t.net+' pip','Jumlah TP':t.tp,'Jumlah SL':t.sl,'Cut profit':t.cp,'Cut loss':t.cl,'Selesai':t.n,'Menang':t.wins,'Cancel':t.cancel,'Data terputus':t.missing}).map(([k,v])=><span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
- <small>Rugi total {t.loss} pip · WR gabungan observasi virtual dan simulasi. Target 60% belum terjamin.</small>
+ <small>Rugi total {t.loss} pip · WR sesuai filter sumber sinyal. Target 60% belum terjamin.</small>
  {feed.cutoff&&<small>Detail tersedia untuk posisi aktif dan sinyal yang selesai sejak {dateName(feed.cutoff)} WIB. {hasOld?'Termasuk '+archived.n+' hasil selesai dari arsip.':'Hasil yang lebih lama disimpan sebagai rekap.'}</small>}
  {months.length>0&&<details className="sm-months"><summary>Rekap tiap bulan · {months.length} bulan</summary>
  <div><table><thead><tr>{['Bulan','WR','Selesai','TP','SL','Cut profit','Cut loss','Neto (pip)'].map(k=><th key={k}>{k}</th>)}</tr></thead>
@@ -158,11 +160,11 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  const filter=tab??(groups[0].length?0:1);
  const info=data.feed?.diagnostics?.[pair],back=data.feed?.backfill,coverage=back?.pairs[pair];
  return <section className="golden-panel">
- <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL MULTI-TIMEFRAME · v4.6.51</span><h3><Sparkles size={18}/>Azusa Premium</h3></div><button className="icon-btn" title="Periksa data terbaru" onClick={data.refresh}><RefreshCw size={15}/></button></div>
+ <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL MULTI-TIMEFRAME · v4.6.52</span><h3><Sparkles size={18}/>Azusa Premium</h3></div><button className="icon-btn" title="Periksa data terbaru" onClick={data.refresh}><RefreshCw size={15}/></button></div>
  <div className="golden-summary"><span>{pair} · Forex · M15–W1</span><button className={'golden-toggle '+(visible?'on':'')} aria-pressed={visible} onClick={onToggle}>{visible?'Tampil':'Tersembunyi'}</button></div>
- <p className="golden-validation">M15 · M30 · H1 · H4 · D1 · W1. TP minimum 30 pip, cut profit ≥15 pip. Target 60% belum terverifikasi.</p>
+ <p className="golden-validation">Rilis 07.00–19.59 WIB · M15 dan H1. TP minimum 30 pip, cut profit ≥15 pip. Target 60% belum terverifikasi.</p>
  <div className={'golden-context '+(data.error||info?.error?'waiting':'ready')}><ShieldCheck size={17}/><div><strong>{data.error?'Sinkronisasi tertunda':info?.error?'Feed tertunda':'Scanner Premium'}</strong><p>{info?.error||info?.reason||'Menunggu data scanner.'}</p></div></div>
- {back&&<p className="golden-validation">Replay sejak {format(back.start)} WIB · {back.checked}/{back.total} pair. {back.done?(coverage?.ok?(coverage.partial?'Cakupan pair terbatas.':'Riwayat SIM diperiksa.'):'Histori pair belum tersedia.'):'Sedang memulihkan histori OHLC.'} Hasil SIM bukan rilis LIVE.</p>}
+ {back&&<p className="golden-validation">Replay sejak {format(back.start)} WIB · {back.checked}/{back.total} pair. {back.done?(coverage?.archived?'Arsip SIM 11–18 Des digunakan karena feed terbatas.':coverage?.ok?(coverage.partial?'Cakupan pair terbatas.':'Riwayat SIM diperiksa.'):'Histori pair belum tersedia.'):'Sedang memulihkan histori OHLC.'} Riwayat lama dapat memakai H1 tanpa M15. SIM bukan rilis LIVE.</p>}
  {data.feed&&<details className="golden-details"><summary>Riwayat per tanggal · WIB</summary><div className="sm-board sm-side"><Results pair={pair} feed={data.feed} side/></div></details>}
  <div className="golden-list-toolbar"><div className="golden-filters">{['Aktif','Selesai','Cancel'].map((label,i)=><button key={label} className={filter===i?'selected':''} onClick={()=>{setTab(i);more(30)}}>{label} ({groups[i].length})</button>)}</div><a className="icon-btn tiny" title="Unduh diagnostik Premium" href="/api/market?diagnostic" download="Azusa-Premium-diagnostic.json"><Download size={15}/></a></div>
  <div className="golden-signal-list">{groups[filter].slice(0,shown).map(s=><SignalCard key={s.id} signal={s} market={byId[pair]} timezone={timezone} selected={selectedId===s.id} onClick={()=>onSelect(s.id)}/>)}
@@ -172,15 +174,22 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  </section>
 }
 export default function GoldenPage(){
- const [pair,set]=useState(''),{feed,error}=useBoard();
+ const [pair,set]=useState(''),{feed,error,refresh}=useBoard();
+ const [source,chooseSource]=useState('');
+ const filtered=feed&&{...feed,gates:source?undefined:feed.gates,historyVersion:source?null:feed.historyVersion,rows:feed.rows.filter(s=>!source||s.mode===source)};
+ const todayRows=(filtered?.rows??[]).filter(s=>!pair||s.market===pair);
+ const settled=todayRows.filter(s=>s.resolvedAt&&day(s.resolvedAt)===day(feed!.at));
+ const stats=combineStats([counters(settled)]);
  return <section id="golden" className="sm-board">
- <div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><Diagnostic/></div>
- <p>Azusa Golden · Gold & Bitcoin &nbsp; / &nbsp; Azusa Premium · Forex</p>
+ <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><Diagnostic/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
+ <small>{feed?'Pembaruan '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
+ {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR hari ini',stats.wr==null?'—':stats.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
+ <div className="sm-filters">{[['','Gabungan'],['live','LIVE'],['technical-replay','SIM']].map(([key,label])=><button key={key} aria-pressed={source===key} onClick={()=>chooseSource(key)}>{label}</button>)}{source&&<small>Hanya periode dengan detail tersimpan</small>}</div>
  <div className="sm-filters"><select aria-label="Pilih pair" value={pair} onChange={e=>set(e.target.value)}><option value="">Semua pair</option>
  {markets.filter(m=>m.category==='Forex'||['BTCUSDT','XAUUSD'].includes(m.id)).map(m=><option key={m.id}>{m.id}</option>)}</select>
  {pair&&<a href={'/chart?signals&symbol='+pair+'&tf=15m'}>Buka chart ↗</a>}</div>
  {error&&<p role="alert">Sinkronisasi tertunda. Periksa waktu data.</p>}
  {!!feed?.blocked?.length&&<p>Feed tertunda · {feed.blocked.join(', ')}</p>}
- {feed?<><small>Premium hari ini · {feed.rows.filter(s=>s.engine==='Premium'&&s.mode==='live'&&day(s.createdAt)===day(feed.at)).length} rilis · Target 2–3 jika memenuhi syarat</small><Results pair={pair} feed={feed}/></>:!error&&<p>Memuat Signal Market…</p>}
+ {feed&&filtered?<><small>Forex · Target 1–3 rilis per pair per hari jika setup valid. {feed.backfill&&('SIM sejak '+format(feed.backfill.start)+' WIB · '+feed.backfill.checked+'/'+feed.backfill.total+' pair diperiksa')}</small><Results pair={pair} feed={filtered}/></>:!error&&<p>Memuat Signal Market…</p>}
  </section>
 }

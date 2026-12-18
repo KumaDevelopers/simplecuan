@@ -362,7 +362,7 @@ test("metrics count only resolved net outcomes and expose uncertainty, costs, lo
   assert.equal(metrics.maxDrawdownR, 2.2);
   assert.equal(metrics.ambiguousBars, 1);
   assert.ok(metrics.winRateCI95[0] < metrics.winRate && metrics.winRateCI95[1] > metrics.winRate);
-  assert.equal(metrics.targetWinRate, 80);
+  assert.equal(metrics.targetWinRate, 60);
   assert.equal(metrics.targetVerified, false);
   assert.equal(summarizeGoldenSignals([]).winRate, null);
   assert.equal(summarizeGoldenSignals([samples[0]]).profitFactor, null);

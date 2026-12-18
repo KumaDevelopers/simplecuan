@@ -15,14 +15,14 @@ function feed(id,tf,n,at=now){
  });
 }
 test('Actual BTC release and legacy ledger support',()=>{
- assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.51');
+ assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.52');
  assert.ok(supportsGoldenSignalVersion('4.6.31'));
  assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.46');
 });
 test('Premium can release during entire current M15 slot, not only first five minutes',async()=>{
  const fx=await scanPremium(null,now+600,(id,tf,n)=>feed(id,tf,n));
  assert.equal(fx.rows.length,3);
- assert.ok(fx.rows.every(s=>s.mode==='live'&&s.createdAt===now+600&&s.version==='4.6.51'));
+ assert.ok(fx.rows.every(s=>s.mode==='live'&&s.createdAt===now+600&&s.version==='4.6.52'));
 });
 test('Premium historical replay is causal, dated from Dec 11 and never eligible for public release',()=>{
  const raw={'15m':feed('EURUSD','15m',1000),'4h':feed('EURUSD','4h',120),'1d':feed('EURUSD','1d',180)};
@@ -45,7 +45,9 @@ test('Replay loads one pair per cycle, ranks chronologically, and retains small 
  assert.equal(historyProgress(fx.backfill).checked,9);
  assert.ok(fx.rows.length>0);
  const days=new Set(fx.rows.map(s=>day(s.createdAt)));
- for(const d of days)assert.ok(fx.rows.filter(s=>day(s.createdAt)===d).length<=3);
+ for(const d of days)for(const id of symbols)assert.ok(fx.rows.filter(s=>s.market===id&&day(s.createdAt)===d).length<=3);
+ assert.ok(fx.rows.some(s=>day(s.createdAt)==='2026-12-11'));
+ assert.ok(fx.rows.some(s=>s.market==='GBPUSD'));
  assert.ok(Object.values(fx.backfill.pairs).every(p=>!('candidates' in p)));
  assert.equal(await resumePremiumHistory(fx,now+900,()=>{throw Error()}),fx);
 });

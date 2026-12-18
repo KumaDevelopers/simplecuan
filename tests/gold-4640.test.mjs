@@ -5,7 +5,7 @@ import {goldenStrategyVersion,supportsGoldenSignalVersion} from '../lib/golden-e
 test('Gold version bump keeps ledger and BTC',()=>{
  assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.46');
  assert.ok(supportsGoldenSignalVersion('4.6.40'));
- assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.51');
+ assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.52');
 });
 for(const d of [1,-1])test('closed EMA retracement '+d,()=>{
  const bars=Array.from({length:60},(_,i)=>({time:300*i,end:300*(i+1),closed:true,

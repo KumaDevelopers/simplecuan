@@ -195,6 +195,9 @@ export default function Terminal() {
         const text=goldenResultLabel(signal,market,prefs.tz);
         label.text = inReview(signal) ? text.replace(/ \| (LIVE|SIM)( · v[\d.]+)?/," | Simulasi filter") : text + (signal.historyOrigin ? "\nArsip SIM" + (signal.historyOrigin === "audit" ? " · audit" : "") : "");
         label.tooltip = `${label.text}\n${signal.version ? "Engine v" + signal.version + "\n" : ""}${label.tooltip ?? ""}`;
+        if (signal.id!==focusedGolden && market.id!=="XAUUSD" && ["sl","tp","cut"].includes(signal.status)) {
+          label.text=text.split("\n")[0].replace("Signal ","")+"\n"+signal.timeframe+" · "+(signal.mode==="technical-replay"?"SIM":"LIVE");
+        }
       }
     }
     const signalLabels = visuals.labels.length;
@@ -582,7 +585,7 @@ export default function Terminal() {
               {goldenMarket && <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Azusa Golden · Native v{goldenStrategyVersion(market.id)} · UI 4.6.51</strong><small>Server {golden.report?.version ? "v"+golden.report.version : "…"} · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
+                  <div className="manager-title"><strong>Azusa Golden · Native v{goldenStrategyVersion(market.id)} · UI 4.6.52</strong><small>Server {golden.report?.version ? "v"+golden.report.version : "…"} · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button type="button" className="icon-btn tiny" aria-pressed={goldenChartVisible} title={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} aria-label={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} onClick={() => setGoldenChartVisible(v => !v)}>{goldenChartVisible ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
@@ -615,7 +618,7 @@ export default function Terminal() {
                 }}>Unduh diagnostik OHLC Golden</button>
                 <label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan kandidat WATCH</label>
               </div>}
-              {premiumMarket&&<div className="manager-entry"><div className="manager-row"><span className="plot-dot" style={{background:"#dfba74"}}/><div className="manager-title"><strong>Azusa Premium · Native v4.6.51 · UI 4.6.51</strong><small>Scanner server · M15–W1 · {market.id}</small><small>{premium.feed?.diagnostics?.[market.id]?.reason??"Menunggu data"}</small></div><button className="subtle-button" onClick={()=>togglePremium(()=>true)}>Gunakan Premium native</button><button className="icon-btn tiny" title={premiumVisible?"Sembunyikan Azusa Premium":"Tampilkan Azusa Premium"} onClick={()=>togglePremium(v=>!v)}>{premiumVisible?<Eye size={16}/>:<EyeOff size={16}/>}</button></div><p className="golden-replay-note">{chartGoldenSignals.filter(isOpenGoldenSignal).length} aktif/pending · {signalLabels} label sinyal</p><a className="subtle-button" href="/api/market?diagnostic" download="Azusa-Premium-diagnostic.json">Unduh diagnostik OHLC Premium</a></div>}
+              {premiumMarket&&<div className="manager-entry"><div className="manager-row"><span className="plot-dot" style={{background:"#dfba74"}}/><div className="manager-title"><strong>Azusa Premium · Native v4.6.52 · UI 4.6.52</strong><small>Scanner server · M15–W1 · {market.id}</small><small>{premium.feed?.diagnostics?.[market.id]?.reason??"Menunggu data"}</small></div><button className="subtle-button" onClick={()=>togglePremium(()=>true)}>Gunakan Premium native</button><button className="icon-btn tiny" title={premiumVisible?"Sembunyikan Azusa Premium":"Tampilkan Azusa Premium"} onClick={()=>togglePremium(v=>!v)}>{premiumVisible?<Eye size={16}/>:<EyeOff size={16}/>}</button></div><p className="golden-replay-note">{chartGoldenSignals.filter(isOpenGoldenSignal).length} aktif/pending · {signalLabels} label sinyal</p><a className="subtle-button" href="/api/market?diagnostic" download="Azusa-Premium-diagnostic.json">Unduh diagnostik OHLC Premium</a></div>}
               <IndicatorManager focusUid={focusIndicator} configs={marketIndicators} scripts={scripts} stats={indicatorState.stats} onChange={updateIndicator} onRemove={uid => setIndicators(items => items.filter(item => item.uid !== uid))} timezone={prefs.tz}/>
             </>}
             {lower === "paper" && <PaperPanel key={market.id} market={market} last={last} live={live} positions={positions} timezone={prefs.tz} onOpen={item => { setPositions(items => [...items, item]); tell("Posisi simulasi dibuka."); }} onClose={closePosition}/>}

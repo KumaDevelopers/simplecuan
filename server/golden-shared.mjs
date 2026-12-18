@@ -32,7 +32,7 @@ export async function history(symbol,frame,limit,before){
 
 function canResumeBtc(prior,at){
  const old=prior?.replayReport;
- return (old?.version===goldenStrategyVersion('BTCUSDT')||old?.version==='4.6.31'&&Number.isFinite(prior.qualityFrom)&&Number.isFinite(prior.compactFrom))&&old.evaluatedAt<=at&&at-old.evaluatedAt<7200&&
+ return (old?.version===goldenStrategyVersion('BTCUSDT')||['4.6.31','4.6.51'].includes(old?.version)&&Number.isFinite(prior.qualityFrom)&&Number.isFinite(prior.compactFrom))&&old.evaluatedAt<=at&&at-old.evaluatedAt<7200&&
    old.coverage?.['5m']?.status==='ready'&&Number.isFinite(old.coverage['5m'].lastClosedAt);
 }
 export async function scanMarket(symbol,prior){
@@ -130,11 +130,12 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    sim.frames={...bars};
    for(const [tf,n] of Object.entries(btcDepth))sim.frames[tf]=historyBars[tf].slice(-n);
    sim.options.btcHistory=true;
+   sim.options.compactFrom=0;sim.options.qualityFrom=0;
  }
  const rebuilt=rebuild?replayGoldWindows({...sim,frames:historyBars}):null;
  const key=gold?null:btcReplayKey(sim);
  let replayReport=rebuilt?.report??restoreBtcReplay(prior,key,sim);
- if(!replayReport&&!gold&&prior?.btcMemo&&canResumeBtc(prior,asOf)){
+ if(!replayReport&&!gold&&prior?.replayReport?.version===goldenStrategyVersion(symbol)&&prior?.btcMemo&&canResumeBtc(prior,asOf)){
    // Resume at the last observed M5 close, including delayed bars after an outage.
    const cursor=prior.replayReport.coverage['5m'].lastClosedAt;
    if(sim.frames['5m'].some(b=>b.closed&&b.end===cursor)){
@@ -144,8 +145,8 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  }
  replayReport??=evaluateGoldenSignals(sim);
  let btcReview=prior?.btcReview;
- if(symbol==='BTCUSDT'&&btcReview?.version!==goldenStrategyVersion(symbol)){
-   const comparison=evaluateGoldenSignals({...sim,previousSignals:[],options:{...sim.options,replayFrom:undefined,compactFrom:0,qualityFrom:0}});
+ if(symbol==='BTCUSDT'&&(btcReview?.version!==goldenStrategyVersion(symbol)||Math.floor(asOf/900)>Math.floor(btcReview.asOf/900))){
+   const comparison=replayReport;
    btcReview={version:comparison.version,asOf:comparison.evaluatedAt,daily:comparison.daily,metrics:comparison.metrics,coverage:comparison.coverage};
  }
  const raw=key?{signals:replayReport.signals,metrics:replayReport.metrics,daily:replayReport.daily}:null;

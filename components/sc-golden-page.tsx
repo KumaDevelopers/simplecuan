@@ -12,7 +12,7 @@ import {goldenWibDay} from '../lib/golden-daily.mjs';
 import {goldOnePipStats,goldenRealizedAmount} from '../lib/golden-result-label.mjs';
 import type {GoldenCosts,GoldenSignal,ForexTargetProfile} from '../lib/golden-types';
 import {usePersisted} from './use-persisted';
-import {MarketTabFeeds,useMarketTabsFeed} from './market-tabs';
+import {useMarketTabsFeed} from './market-tabs';
 import {GoldenTabWorkers,useGoldenTabs} from './golden-tabs';
 import {goldenRecentAsOf} from './golden-panels';
 import {formatDate,SignalResult} from './sc-shared';
@@ -45,8 +45,8 @@ export default function GoldenPage(){
  const outcomes=today?.outcomes;
  const strict=pair==="XAUUSD"?goldOnePipStats(combined.filter(s=>goldenWibDay(s.resolvedAt??0)===goldenWibDay(asOf))):null;
  const size=8,pages=Math.max(1,Math.ceil(rows.length/size)),current=Math.min(page,pages-1);
- return <section id="golden" className="sc-golden-page"><MarketTabFeeds tabs={tabs} provider={provider} store={feedStore} enabled={ready&&enabled}/><GoldenTabWorkers tabs={tabs} provider={provider} feedStore={feedStore} store={store} enabled={ready&&enabled} costs={costs} profiles={profiles} onInitialCosts={initCosts}/>
- <div className="sc-feature-head"><div><h2><Sparkles/>Azusa Golden</h2><small>Gold & Bitcoin · M5–W1 · v4.6.42 · mesin v{GOLDEN_RELEASE}</small></div><a className="outline sc-compact-button" href={'/chart?signals&symbol='+pair+'&tf=15m'}>Buka chart <ArrowUpRight size={16}/></a></div>
+ return <section id="golden" className="sc-golden-page"><GoldenTabWorkers tabs={tabs} provider={provider} feedStore={feedStore} store={store} enabled={ready&&enabled} costs={costs} profiles={profiles} onInitialCosts={initCosts}/>
+ <div className="sc-feature-head"><div><h2><Sparkles/>Azusa Golden</h2><small>Gold & Bitcoin · M5–W1 · v4.6.47 · mesin v{GOLDEN_RELEASE}</small></div><a className="outline sc-compact-button" href={'/chart?signals&symbol='+pair+'&tf=15m'}>Buka chart <ArrowUpRight size={16}/></a></div>
  <div className="sc-golden-pairs">{verifiedGoldenMarkets.map(id=><button key={id} aria-pressed={pair===id} onClick={()=>{setPair(id);setPage(0)}}><span className={'sc-pair-icon '+(id==='XAUUSD'?'gold':'bitcoin')}>{id==='XAUUSD'?'Au':'₿'}</span><span><b>{id}</b><small>{id==='XAUUSD'?'Gold':'Bitcoin'}</small></span></button>)}</div>
  <GoldReview state={state}/>
  <SignalHistory key={state.key} state={state}/>

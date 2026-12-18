@@ -573,7 +573,7 @@ export default function Terminal() {
               {goldenMarket && <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Azusa Golden · Native v{GOLDEN_RELEASE} · UI 4.6.42</strong><small>Server {golden.report?.version ? "v"+golden.report.version : "…"} · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
+                  <div className="manager-title"><strong>Azusa Golden · Native v{GOLDEN_RELEASE} · UI 4.6.47</strong><small>Server {golden.report?.version ? "v"+golden.report.version : "…"} · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button type="button" className="icon-btn tiny" aria-pressed={goldenChartVisible} title={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} aria-label={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} onClick={() => setGoldenChartVisible(v => !v)}>{goldenChartVisible ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>

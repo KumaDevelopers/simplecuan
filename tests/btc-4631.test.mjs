@@ -29,5 +29,5 @@ test('BTC value route ignores future candles, rejects shocks and preserves previ
  assert.deepEqual(setups,btcValue(bars.slice(0,56),values.slice(0,56),55,r));
  assert.deepEqual([],btcValue(bars,values,55,{...r,shock:true}));
  assert.ok(supportsGoldenSignalVersion('4.6.30'));
- assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.41');
+ assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.46');
 });

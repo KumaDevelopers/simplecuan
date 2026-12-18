@@ -32,7 +32,7 @@ export default function Login() {
       const { user, reason } = await siteRequest<{ user: User; reason?:string }>("/api/session", Object.fromEntries(form));
       const next = new URLSearchParams(location.search).get("next");
       const chart = next && /^\/chart(?:\?[^\r\n#]*)?$/.test(next) ? next : null;
-      const packagePage=next && /^\/paket(?:\?plan=(quarter|year|lifetime))?$/.test(next)?next:null;
+      const packagePage=next && /^\/paket(?:\/gratis|\?plan=(quarter|year|lifetime))?$/.test(next)?next:null;
       location.assign(user.role === "admin" ? "/admin" : reason==="expired" ? (packagePage ? packagePage+(packagePage.includes("?")?"&":"?")+"reason=expired" : "/paket?reason=expired") : (packagePage||chart||"/portal/beranda"));
     } catch (error) {
       setMessage((error as Error).message);

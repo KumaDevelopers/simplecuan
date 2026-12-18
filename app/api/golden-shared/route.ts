@@ -1,7 +1,10 @@
 import type {NextRequest} from 'next/server';
 import {database,memberDenied} from '../../../server/member-auth';
-import {sharedScan} from '../../../server/golden-store.mjs';
-import {scanMarket} from '../../../server/golden-shared.mjs';
+import {sharedScan,readGolden} from '../../../server/golden-store.mjs';
+async function compute(symbol:string,prior:unknown){
+ const {scanMarket}=await import('../../../server/golden-shared.mjs');
+ return scanMarket(symbol,prior);
+}
 
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
@@ -20,12 +23,15 @@ export async function GET(req:NextRequest){
    const sql=database();
    if(!sql)throw Error('Database unavailable');
    const seen=Number(req.nextUrl.searchParams.get('revision'));
-   const result=await sharedScan(sql,symbol,scanMarket,Number.isSafeInteger(seen)?seen:-1);
+   const cursor=Number.isSafeInteger(seen)?seen:-1;
+   const external=process.env.GOLDEN_EXTERNAL_WORKER==='1';
+   const result=external?await readGolden(sql,symbol,cursor,job):await sharedScan(sql,symbol,compute,cursor,job);
    const {revision,data,failed}=result;
    if(job)return Response.json({symbol,revision,failed},{status:failed?503:200,headers});
    if(!revision)return Response.json({revision,failed},{status:failed?503:202,headers});
    if(data){
      // Keep server-only input history out of the member response.
+     delete data.btcMemo;
      delete data.observations;
      delete data.dollarObservations;
    }

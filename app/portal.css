@@ -646,3 +646,68 @@ html[data-sc-theme=dark] .sc-session-symbol{background:#bce3ce}
 
 /* Prevent background scroll while the native news dialog is open. */
 html:has(.sc-news-dialog[open]){overscroll-behavior:none}
+
+/* OrlenaBot */
+.sc .orlena.claim-box,.sc .bot-admin .panel{padding:24px;border:1px solid var(--line);border-radius:18px;background:white;min-width:0}
+.sc .orlena.claim-box{margin-top:20px;scroll-margin-top:100px;background:linear-gradient(118deg,#f0faf4,white 78%)}
+.sc .claim-head,.sc .claim-line,.sc .bot-tools,.sc .bot-tools b{display:flex;align-items:center;gap:14px}
+.sc .claim-head>span{display:grid;place-items:center;color:white;background:#245b46;border-radius:14px;width:48px;height:48px;flex:none}
+.sc .orlena h2{font-size:21px;color:var(--g);line-height:1.3;margin:0;letter-spacing:-.65px}
+.sc .orlena p,.sc .orlena ol{color:var(--muted);font-size:14px;margin:6px 0;overflow-wrap:anywhere}
+.sc .orlena .sc-error{color:#bb3030}
+.sc .orlena .claim-line{margin:18px 0 12px;gap:10px}
+.sc .orlena .claim-line>input,.sc .orlena .claim-line>label{flex:1;min-width:0}
+.sc .orlena input:not([type=checkbox]),.sc .orlena textarea{background:white;border:1px solid #b9d2c5;color:inherit;font:inherit;border-radius:12px;min-height:50px;padding:12px 15px;width:100%;box-sizing:border-box}
+.sc .orlena input[name=code]{letter-spacing:1px;text-transform:uppercase}
+.sc .orlena input:focus,.sc .orlena textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.sc .orlena summary,.sc .orlena a,.sc .orlena [role=status] button{color:var(--g);cursor:pointer;font-weight:700}
+.sc .orlena ol{list-style:decimal;padding-left:22px;line-height:1.9}
+.sc .orlena .outline{display:inline-flex;padding:10px 16px}
+.sc .orlena .solid{min-height:50px;border-radius:12px}
+.sc .orlena button:disabled{opacity:.6;cursor:not-allowed}
+.sc .bot-admin,.sc .bot-grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.sc .bot-grid{grid-template-columns:repeat(4,1fr)}
+.sc .bot-grid h2{font-size:30px}
+.sc .bot-admin label{display:grid;gap:6px;margin:14px 0;font-weight:600}
+.sc .bot-admin .bot-tools{flex-wrap:wrap}
+.sc .bot-admin .bot-tools label{display:flex;align-items:center}
+.sc .bot-admin input[type=checkbox]{width:18px;height:18px;accent-color:var(--g)}
+.sc .bot-admin textarea{margin:8px 0;resize:vertical}
+.sc .bot-admin .bot-message{position:sticky;top:72px;z-index:3;box-shadow:0 8px 22px #14382818}
+[data-sc-theme=dark] .sc .orlena.claim-box,[data-sc-theme=dark] .sc .bot-admin .panel,[data-sc-theme=dark] .sc .orlena input:not([type=checkbox]),[data-sc-theme=dark] .sc .orlena textarea{background:#192720}
+@media(max-width:700px){
+ .sc .orlena.claim-box,.sc .bot-admin .panel{padding:16px}
+ .sc .orlena h2{font-size:18px}
+ .sc .claim-head{align-items:flex-start;gap:10px}
+ .sc .claim-head>span{height:36px;width:36px;border-radius:10px}
+ .sc .orlena .claim-line{flex-direction:column;align-items:stretch}
+ .sc .orlena input[name=code]{letter-spacing:0;font-size:14px}
+ .sc .bot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
+.sc .claim-box form{padding:0;border:0;overflow:visible;background:transparent;border-radius:0}
+.sc .claim-box input[name=code]::placeholder{letter-spacing:.04em}
+.sc .bot-admin input[type=checkbox]{min-height:0;padding:0;appearance:auto}
+.sc .orlena .sc-error{color:#b22d32}
+[data-sc-theme=dark] .sc .orlena .sc-error{color:#ffadad}
+
+.sc .free-promo>a{display:flex;align-items:center;gap:18px;text-decoration:none}
+.sc .free-promo>a>div{flex:1;min-width:0}
+.sc .free-promo strong{display:block;font-size:19px;line-height:1.4}
+.sc .free-promo .solid{flex:none;color:white}
+.sc .free-promo-icon{width:56px;height:56px;border-radius:16px;background:var(--g);color:white;display:grid;place-items:center;flex:none}
+.sc .orlena-free{max-width:820px;padding:36px 0 72px}
+.sc .free-back{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--g)}
+.sc .orlena-free .sc-package-intro{margin:30px 0}
+.sc .orlena-free .sc-package-intro h1{margin-bottom:6px}
+.sc .free-guide ol{margin:16px 0}
+.sc .free-guide li{padding:5px 0}
+.sc .free-guide small{display:block}
+.sc .orlena-free .claim-box a:not(.outline){text-decoration:underline}
+.sc .orlena-free .claim-box input[name=code]::placeholder{text-transform:none;letter-spacing:normal}
+@media(max-width:700px){
+ .sc .free-promo>a{flex-wrap:wrap;gap:10px}
+ .sc .free-promo strong{font-size:16px}
+ .sc .free-promo .solid{width:100%}
+ .sc .free-promo-icon{width:42px;height:42px}
+ .sc .orlena-free{padding:24px 0 56px}
+}

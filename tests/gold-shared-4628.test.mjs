@@ -42,10 +42,10 @@ test('Gold switches replay once, preserves earlier server ledger and version com
  const d=JSON.parse(fs.readFileSync('tests/fixtures/trend/XAUUSD-1797006422.json'));
  const prior={report:{signals:[]},replayReport:{version:'4.6.16',signals:[{id:'old',status:'sl'}],evaluatedAt:d.asOf-60}};
  const a=calculate('XAUUSD',prior,d.frames,null,[],d.asOf);
- assert.equal(a.replayReport.version,'4.6.41');
+ assert.equal(a.replayReport.version,'4.6.46');
  assert.deepEqual(a.previousGoldSim.signals,prior.replayReport.signals);
  assert.ok(!a.replayReport.signals.some(s=>s.id==='old'));
- assert.ok(a.replayReport.signals.length && a.replayReport.signals.every(s=>s.version==='4.6.41'));
+ assert.ok(a.replayReport.signals.length && a.replayReport.signals.every(s=>s.version==='4.6.46'));
  for(const v of ['4.6.16','4.6.25','4.6.28','4.6.29','4.6.35','4.6.36','4.6.37','4.6.38','4.6.39','4.6.40'])assert.ok(supportsGoldenSignalVersion(v));
  const b=calculate('XAUUSD',a,d.frames,null,[],d.asOf+1);
  assert.deepEqual(a.previousGoldSim,b.previousGoldSim);

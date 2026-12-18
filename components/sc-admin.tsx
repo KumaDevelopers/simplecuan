@@ -1,4 +1,5 @@
 "use client";
+import OrlenaAdmin from "./orlena-admin";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { ChartNoAxesCombined, Radio, Users, MonitorSmartphone, RefreshCw, ChevronDown, MessageCircle } from "lucide-react";
@@ -9,7 +10,7 @@ import PortalShell from "./sc-portal-shell";
 import { wibInputTime } from "../lib/high-impact-news.mjs";
 import { PredictionContent, PredictionCounts, biasLabels, SignalContent, siteRequest, type User, type Signal, type Prediction, type PredictionFeed } from "./sc-shared";
 
-const tabs = [{ id: "signals", label: "Sinyal gratis", icon: Radio }, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }, { id: "support", label: "Chat Support", icon: MessageCircle }] as const;
+const tabs = [{id:"orlena",label:"OrlenaBot",icon:MessageCircle}, { id: "signals", label: "Sinyal gratis", icon: Radio }, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }, { id: "support", label: "Chat Support", icon: MessageCircle }] as const;
 type Tab = typeof tabs[number]["id"];
 type Device = {id:string;label:string;location:string;first_seen_at:string;last_login_at:string|null;last_seen_at:string;active:boolean};
 type Member = {customer_name?:string|null;customer_email?:string|null;customer_phone?:string|null; membership_plan:string; membership_expires_at:string|null; expired:boolean; username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
@@ -19,7 +20,7 @@ const deviceTime=(value:string)=>new Date(value).toLocaleString('id-ID',{timeZon
 export default function Admin({ initialTab = "signals", user }: { initialTab?: Tab; user:User }) {
   return <PortalShell user={user} section={initialTab} admin>
     <div className="sc-portal-title"><div><p>ADMINISTRASI</p><h1>{tabs.find(t=>t.id===initialTab)?.label}</h1></div><a href="/portal/beranda" className="outline">Portal member</a></div>
-    {initialTab==="support" ? <SupportPage user={user}/> : <Editor key={initialTab} tab={initialTab}/>}{initialTab==="members"&&<RenewalAdmin/>}
+    {initialTab==="orlena"?<OrlenaAdmin/>:initialTab==="support" ? <SupportPage user={user}/> : <Editor key={initialTab} tab={initialTab}/>}{initialTab==="members"&&<RenewalAdmin/>}
   </PortalShell>;
 }
 

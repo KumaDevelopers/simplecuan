@@ -33,14 +33,14 @@ export function useGoldenSignals(market:Market,enabled:boolean){
    setCurrent(blank(market));
    if(!enabled||!supportsGoldenMarket(market.id))return;
    async function read(){
-     if(controller.signal.aborted||busy)return;
+     if(controller.signal.aborted||busy||document.hidden)return;
      busy=true;
      window.clearTimeout(timer);
-     let delay=9000;
+     let delay=15000;
      try{
        const response=await fetch('/api/golden-shared?symbol='+market.id+'&revision='+revision,
          {cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(55000)])});
-       if(response.status===202){delay=2500;return;}
+       if(response.status===202){delay=5000;setCurrent(old=>({...old,loading:false,error:"Menunggu hasil pemindaian server."}));return;}
        if(!response.ok)throw Error('Golden unavailable');
        const packet=await response.json();
        if(controller.signal.aborted||packet.revision<revision)return;

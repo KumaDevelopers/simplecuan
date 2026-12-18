@@ -1,3 +1,4 @@
+import {btcReplayKey,restoreBtcReplay} from './btc-replay-cache.mjs';
 import {extendBtcHistory,btcDepth} from './btc-history.mjs';
 import {apiFetch} from './api.mjs';
 import {getFundamentalSnapshot} from './fundamentals.mjs';
@@ -120,7 +121,9 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    sim.options.btcHistory=true;
  }
  const rebuilt=rebuild?replayGoldWindows({...sim,frames:historyBars}):null;
- const replayReport=rebuilt?.report??evaluateGoldenSignals(sim);
+ const key=gold?null:btcReplayKey(sim);
+ const replayReport=rebuilt?.report??restoreBtcReplay(prior,key,sim)??evaluateGoldenSignals(sim);
+ const raw=key?{signals:replayReport.signals,metrics:replayReport.metrics,daily:replayReport.daily}:null;
  if(gold || symbol==='BTCUSDT'){
    const at=replayReport.evaluatedAt;
    resolveBookDirections(report,replayReport,frames,at);
@@ -131,6 +134,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    (historyBars['5m'][0]?.time>asOf-7*86400||historyBars['1m'][0]?.time>asOf-7*86400)}:prior?.replaySession;
  const history=gold?{...(replaySession?{replaySession}:{}),goldSimArchives:retainGoldSimArchives(prior,replayReport,asOf),
    goldRecoveryBooks:recoveredGoldBooks.filter(b=>b.asOf<=asOf&&b.asOf>=asOf-GOLD_HISTORY_SECONDS)}:{};
- return {...history,...(archive?{previousGoldSim:archive}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+ const memo=raw?{btcMemo:{key,...(raw.signals.some((s,i)=>s!==replayReport.signals[i])?raw:{})}}:{};
+ return {...memo,...history,...(archive?{previousGoldSim:archive}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
    newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
 }

@@ -1,0 +1,353 @@
+{
+  "source": "Golden-Diagnostic-XAUUSD-1797487330.json",
+  "signal": {
+    "id": "gm3-sim:XAUUSD:5m:1797483900:buy:gold-leg-retest",
+    "version": "4.6.41",
+    "market": "XAUUSD",
+    "timeframe": "5m",
+    "executionTimeframe": "1m",
+    "side": "buy",
+    "method": "gold-leg-retest",
+    "mode": "technical-replay",
+    "profitProtection": true,
+    "goldTrendTrail": true,
+    "goldTrendRoom": true,
+    "createdAt": 1797483905,
+    "validFrom": 1797483960,
+    "expiresAt": 1797484800,
+    "entry": 3677.64,
+    "entryLow": 3677.4032,
+    "entryHigh": 3677.8768,
+    "sl": 3674.68,
+    "tp": 3683.23,
+    "risk": 2.96,
+    "riskWithCosts": 3.46,
+    "netRR": 1.5,
+    "atr": 3.48229794,
+    "tick": 0.01,
+    "costs": {
+      "spread": 0.3,
+      "commission": 0.1,
+      "slippage": 0.1,
+      "assumed": true,
+      "description": "Biaya input pengguna, dalam satuan harga. Bukan verifikasi biaya broker."
+    },
+    "wibSessionPolicy": true,
+    "goldAdaptiveDirection": true,
+    "watchGoldRejection": true,
+    "status": "pending",
+    "lastEvaluatedAt": 1797483960
+  },
+  "bars": [
+    {
+      "time": 1797483960,
+      "end": 1797484020,
+      "open": 3677.752,
+      "high": 3678.994,
+      "low": 3677.5,
+      "close": 3677.825,
+      "volume": 98,
+      "closed": true
+    },
+    {
+      "time": 1797484020,
+      "end": 1797484080,
+      "open": 3678.04,
+      "high": 3678.417,
+      "low": 3676.805,
+      "close": 3677.786,
+      "volume": 122,
+      "closed": true
+    },
+    {
+      "time": 1797484080,
+      "end": 1797484140,
+      "open": 3677.948,
+      "high": 3679.302,
+      "low": 3677.096,
+      "close": 3678.564,
+      "volume": 115,
+      "closed": true
+    },
+    {
+      "time": 1797484140,
+      "end": 1797484200,
+      "open": 3678.778,
+      "high": 3678.778,
+      "low": 3677.252,
+      "close": 3677.273,
+      "volume": 90,
+      "closed": true
+    },
+    {
+      "time": 1797484200,
+      "end": 1797484260,
+      "open": 3677.567,
+      "high": 3677.816,
+      "low": 3675.952,
+      "close": 3676.132,
+      "volume": 129,
+      "closed": true
+    },
+    {
+      "time": 1797484260,
+      "end": 1797484320,
+      "open": 3676.179,
+      "high": 3677.139,
+      "low": 3676.109,
+      "close": 3676.753,
+      "volume": 84,
+      "closed": true
+    },
+    {
+      "time": 1797484320,
+      "end": 1797484380,
+      "open": 3676.733,
+      "high": 3677.875,
+      "low": 3676.391,
+      "close": 3676.729,
+      "volume": 81,
+      "closed": true
+    },
+    {
+      "time": 1797484380,
+      "end": 1797484440,
+      "open": 3676.71,
+      "high": 3676.931,
+      "low": 3676.169,
+      "close": 3676.556,
+      "volume": 68,
+      "closed": true
+    },
+    {
+      "time": 1797484440,
+      "end": 1797484500,
+      "open": 3676.33,
+      "high": 3676.875,
+      "low": 3676.053,
+      "close": 3676.646,
+      "volume": 74,
+      "closed": true
+    },
+    {
+      "time": 1797484500,
+      "end": 1797484560,
+      "open": 3676.601,
+      "high": 3679.434,
+      "low": 3676.484,
+      "close": 3679.295,
+      "volume": 112,
+      "closed": true
+    },
+    {
+      "time": 1797484560,
+      "end": 1797484620,
+      "open": 3679.364,
+      "high": 3680.563,
+      "low": 3678.862,
+      "close": 3680.458,
+      "volume": 105,
+      "closed": true
+    },
+    {
+      "time": 1797484620,
+      "end": 1797484680,
+      "open": 3680.475,
+      "high": 3681.325,
+      "low": 3679.49,
+      "close": 3679.49,
+      "volume": 122,
+      "closed": true
+    },
+    {
+      "time": 1797484680,
+      "end": 1797484740,
+      "open": 3679.697,
+      "high": 3681.254,
+      "low": 3679.697,
+      "close": 3680.863,
+      "volume": 97,
+      "closed": true
+    },
+    {
+      "time": 1797484740,
+      "end": 1797484800,
+      "open": 3680.896,
+      "high": 3681.319,
+      "low": 3680.133,
+      "close": 3681.038,
+      "volume": 77,
+      "closed": true
+    },
+    {
+      "time": 1797484800,
+      "end": 1797484860,
+      "open": 3680.838,
+      "high": 3681.402,
+      "low": 3679.681,
+      "close": 3680.309,
+      "volume": 106,
+      "closed": true
+    },
+    {
+      "time": 1797484860,
+      "end": 1797484920,
+      "open": 3680.356,
+      "high": 3681.519,
+      "low": 3680.126,
+      "close": 3680.893,
+      "volume": 107,
+      "closed": true
+    },
+    {
+      "time": 1797484920,
+      "end": 1797484980,
+      "open": 3680.728,
+      "high": 3681.156,
+      "low": 3680.593,
+      "close": 3681.028,
+      "volume": 78,
+      "closed": true
+    },
+    {
+      "time": 1797484980,
+      "end": 1797485040,
+      "open": 3681.051,
+      "high": 3681.508,
+      "low": 3680.576,
+      "close": 3680.889,
+      "volume": 75,
+      "closed": true
+    },
+    {
+      "time": 1797485040,
+      "end": 1797485100,
+      "open": 3680.885,
+      "high": 3681.344,
+      "low": 3679.782,
+      "close": 3681.022,
+      "volume": 102,
+      "closed": true
+    },
+    {
+      "time": 1797485100,
+      "end": 1797485160,
+      "open": 3681.068,
+      "high": 3682.641,
+      "low": 3680.548,
+      "close": 3680.666,
+      "volume": 131,
+      "closed": true
+    },
+    {
+      "time": 1797485160,
+      "end": 1797485220,
+      "open": 3680.659,
+      "high": 3681.177,
+      "low": 3679.911,
+      "close": 3680.132,
+      "volume": 126,
+      "closed": true
+    },
+    {
+      "time": 1797485220,
+      "end": 1797485280,
+      "open": 3679.936,
+      "high": 3679.943,
+      "low": 3677.503,
+      "close": 3677.792,
+      "volume": 129,
+      "closed": true
+    },
+    {
+      "time": 1797485280,
+      "end": 1797485340,
+      "open": 3677.915,
+      "high": 3679.824,
+      "low": 3677.915,
+      "close": 3679.646,
+      "volume": 112,
+      "closed": true
+    },
+    {
+      "time": 1797485340,
+      "end": 1797485400,
+      "open": 3679.706,
+      "high": 3680.291,
+      "low": 3678.834,
+      "close": 3679.125,
+      "volume": 100,
+      "closed": true
+    },
+    {
+      "time": 1797485400,
+      "end": 1797485460,
+      "open": 3679.363,
+      "high": 3680.377,
+      "low": 3675.246,
+      "close": 3677.505,
+      "volume": 285,
+      "closed": true
+    },
+    {
+      "time": 1797485460,
+      "end": 1797485520,
+      "open": 3677.396,
+      "high": 3677.734,
+      "low": 3676.346,
+      "close": 3676.798,
+      "volume": 208,
+      "closed": true
+    },
+    {
+      "time": 1797485520,
+      "end": 1797485580,
+      "open": 3676.642,
+      "high": 3677.172,
+      "low": 3675.489,
+      "close": 3677.024,
+      "volume": 162,
+      "closed": true
+    },
+    {
+      "time": 1797485580,
+      "end": 1797485640,
+      "open": 3676.843,
+      "high": 3677.429,
+      "low": 3676.33,
+      "close": 3676.669,
+      "volume": 166,
+      "closed": true
+    },
+    {
+      "time": 1797485640,
+      "end": 1797485700,
+      "open": 3676.363,
+      "high": 3677.583,
+      "low": 3675.371,
+      "close": 3675.587,
+      "volume": 154,
+      "closed": true
+    },
+    {
+      "time": 1797485700,
+      "end": 1797485760,
+      "open": 3675.546,
+      "high": 3676.341,
+      "low": 3674.686,
+      "close": 3675.644,
+      "volume": 149,
+      "closed": true
+    },
+    {
+      "time": 1797485760,
+      "end": 1797485820,
+      "open": 3675.595,
+      "high": 3676.246,
+      "low": 3674.507,
+      "close": 3674.881,
+      "volume": 162,
+      "closed": true
+    }
+  ]
+}

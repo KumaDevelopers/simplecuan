@@ -711,3 +711,25 @@ html:has(.sc-news-dialog[open]){overscroll-behavior:none}
  .sc .free-promo-icon{width:42px;height:42px}
  .sc .orlena-free{padding:24px 0 56px}
 }
+
+[data-sc-theme=dark] .sc-portal .sc-portal-chart{background:#a1ddbc;color:#14291d}
+[data-sc-theme=dark] .sc-portal .sc-portal-chart:hover{background:#c6f3db}
+.sc-portal .sc-portal-chart :is(span,svg){color:inherit}
+.sc .sc-trial{position:fixed;inset:0;margin:auto;padding:0;width:min(444px,calc(100vw - 32px));max-height:90dvh;border:none;background:transparent;border-radius:24px;box-shadow:0 22px 80px #021c1466;overflow:auto}
+.sc-trial::backdrop{background:rgba(4,23,17,.6);backdrop-filter:blur(5px)}
+.sc .sc-club{isolation:isolate;position:relative;overflow:hidden;border-radius:24px;background:radial-gradient(ellipse at top right,#23684e,transparent 66%),#0d352b;padding:clamp(23px,5vw,36px);color:white;max-width:580px;text-align:left}
+.sc .sc-club::after{content:"";position:absolute;z-index:-1;right:-120px;top:-140px;width:270px;height:270px;border-radius:100%;border:1px solid #cbfbe82b;box-shadow:0 0 0 22px #cbfbe809,0 0 0 44px #cbfbe809,0 0 0 66px #cbfbe809}
+.sc .sc-club .club-close,.sc .club-icon{display:grid;place-items:center;width:44px;height:44px;color:white;border-radius:50%;background:#ffffff17;border:1px solid #ffffff38}
+.sc .sc-club .club-close{position:absolute;top:15px;right:15px;cursor:pointer}
+.sc .sc-club .club-icon{background:#b9f3cf;color:#124634;border-radius:15px;width:54px;height:54px}
+.sc .club-name{margin:20px 0 0;font-weight:700;font-size:14px;color:#d7f5e6}
+.sc .sc-club h2{display:block;font-size:clamp(28px,6vw,40px);letter-spacing:-.045em;line-height:1.14;color:#fff;margin:14px 0}
+.sc .sc-club h2 em{font-family:Lora,Georgia,serif;color:#b9f3cf;font-weight:400}
+.sc .sc-club p{font-size:15px;color:#e0eee7;line-height:1.6;margin:0}
+.sc .sc-club a{display:flex;align-items:center;justify-content:center;gap:10px;background:#c2f6ce;color:#0c3528;border-radius:14px;padding:15px 10px;font-weight:700;margin-top:24px;text-decoration:none}
+.sc .sc-club a:hover{background:#e2ffe9}
+.sc .club-perks,.sc .club-perks span{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
+.sc .club-perks{margin-top:18px}
+.sc .club-perks span{gap:4px;font-size:13px;color:white}
+.sc .club-perks svg{color:#a5f4c5}
+.sc .hero .copy>.row{flex-wrap:wrap}

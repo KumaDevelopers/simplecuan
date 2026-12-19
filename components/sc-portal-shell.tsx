@@ -11,6 +11,7 @@ export const portalSections = [
  {id:'berita',label:'Berita pasar',Icon:Newspaper},
  {id:'indikator',label:'Indikator',Icon:Activity},
  {id:'kalkulator',label:'Kalkulator Forex',Icon:Calculator},
+ {id:'komunitas',label:'Join Komunitas',Icon:Users},
  {id:'support',label:'Need Support',Icon:MessageCircle},
 ] as const;
 const adminSections = [

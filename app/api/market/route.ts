@@ -1,3 +1,4 @@
+import {withForexArchive} from '../../../server/forex-archive.mjs';
 import type { NextRequest } from 'next/server';
 import {database,memberDenied} from '../../../server/member-auth';
 import {board,readResults} from '../../../server/market-board.mjs';
@@ -15,6 +16,6 @@ export async function GET(req:NextRequest){
    return Response.json({version:archive,rows:await readResults(sql,archive)},{headers});
   }
   const data=await board(sql,req.nextUrl.searchParams.has('diagnostic')?'diagnostic':'members');
-  return Response.json(job?{at:data?.at}:data??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
+  return Response.json(job?{at:data?.at}:withForexArchive(data)??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
  }catch{return Response.json({error:'Signal Market belum tersedia.'},{headers,status:503})}
 }

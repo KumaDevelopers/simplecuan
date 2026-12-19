@@ -8,13 +8,13 @@ import RenewalAdmin from "./sc-renewal-admin";
 import { accessDurations, getAccessDuration, type AccessDurationId } from "../lib/membership.mjs";
 import PortalShell from "./sc-portal-shell";
 import { wibInputTime } from "../lib/high-impact-news.mjs";
-import { PredictionContent, PredictionCounts, biasLabels, siteRequest, type User, type Prediction, type PredictionFeed } from "./sc-shared";
+import { PredictionContent, PredictionCounts, predictionLabels, siteRequest, type User, type Prediction, type PredictionFeed } from "./sc-shared";
 
 const tabs = [{id:"orlena",label:"OrlenaBot",icon:MessageCircle}, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }, { id: "support", label: "Chat Support", icon: MessageCircle }] as const;
 type Tab = typeof tabs[number]["id"];
 type Device = {id:string;label:string;location:string;first_seen_at:string;last_login_at:string|null;last_seen_at:string;active:boolean};
 type Member = {customer_name?:string|null;customer_email?:string|null;customer_phone?:string|null; membership_plan:string; membership_expires_at:string|null; expired:boolean; username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
-type NewsEvent = {id:string;title:string;scheduledAt:number};
+type NewsEvent = {currency:string;id:string;title:string;scheduledAt:number};
 const deviceTime=(value:string)=>new Date(value).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB';
 
 export default function Admin({ initialTab = "members", user }: { initialTab?: Tab; user:User }) {
@@ -108,7 +108,7 @@ function Editor({ tab }: { tab: Tab }) {
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     if (tab === "prediksi") {
-      if (!selectedNews) {setError("Pilih rilis USD high impact hari ini.");return;}
+      if (!selectedNews) {setError("Pilih rilis high impact hari ini.");return;}
       data.audience = data.publishPublic === "on" ? "public" : "member";
       delete data.publishPublic;
       data.eventId = selectedNews.id;
@@ -124,13 +124,13 @@ function Editor({ tab }: { tab: Tab }) {
     <form className="panel sc-admin-form" key={resetUser} method="post" onSubmit={submit}>
       <h2>{tab === "prediksi" ? "Tulis prediksi news" : restoring ? "Aktifkan akun kembali" : resetUser ? "Atur kata sandi baru" : "Buat akun member"}</h2>
       {tab === "prediksi" && <>
-        <div className="sc-news-auto"><div className="row sc-news-auto-head"><div><b>USD · High impact</b><small>Rilis hari ini (WIB)</small></div><button type="button" className="outline" onClick={()=>void refreshNews()}><RefreshCw size={15}/> Segarkan</button></div>
-          {newsError?<p role="alert" className="sc-error">{newsError}</p>:news===null?<p>Memuat agenda…</p>:!news.length?<p>Tidak ada rilis USD high impact dengan jadwal pasti hari ini.</p>:<label>Nama rilis<select name="eventId" value={newsId} onChange={e=>setNewsId(e.target.value)} required>{news.map(e=><option key={e.id} value={e.id}>{e.title} · {wibInputTime(e.scheduledAt).slice(11)} WIB</option>)}</select></label>}
+        <div className="sc-news-auto"><div className="row sc-news-auto-head"><div><b>Semua mata uang · High impact</b><small>Rilis hari ini (WIB)</small></div><button type="button" className="outline" onClick={()=>void refreshNews()}><RefreshCw size={15}/> Segarkan</button></div>
+          {newsError?<p role="alert" className="sc-error">{newsError}</p>:news===null?<p>Memuat agenda…</p>:!news.length?<p>Tidak ada rilis high impact dengan jadwal pasti hari ini.</p>:<label>Nama rilis<select name="eventId" value={newsId} onChange={e=>setNewsId(e.target.value)} required>{news.map(e=><option key={e.id} value={e.id}>{e.currency} · {e.title} · {wibInputTime(e.scheduledAt).slice(11)} WIB</option>)}</select></label>}
         </div>
         <div className="fields">
           <label>Jadwal rilis data (WIB)<input type="datetime-local" name="releaseAt" value={selectedNews?wibInputTime(selectedNews.scheduledAt):""} readOnly required/></label>
           <label>Jam tayang prediksi (WIB)<input type="datetime-local" name="revealAt" required/></label>
-          <label>Arah prediksi<select name="bias" required><option value="">Pilih arah</option>{Object.entries(biasLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+          <label>Arah prediksi<select key={newsId} name="bias" required><option value="">Pilih arah</option>{Object.entries(predictionLabels(selectedNews?.currency)).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
 
         </div>
         <label className="sc-publish-option"><input type="checkbox" name="publishPublic"/><span><b>Publikasikan juga ke landing page</b><small>Jika tidak dicentang, hanya member yang bisa melihat prediksi ini.</small></span></label>

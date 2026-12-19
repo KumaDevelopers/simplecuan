@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import PublicHeader from './sc-public-header';
-import PublicLinks from './sc-public-links';
+
 import { Brand } from './sc-shared';
 import { publicPage, type PublicPageKey } from '../lib/public-pages';
 import { breadcrumbSchema } from '../lib/public-page-seo';
@@ -28,6 +28,6 @@ export default function PublicFeature({ pageKey }: { pageKey: PublicPageKey }) {
     </section>
     {pageKey !== 'privasi' && <div className="sc-join"><div><h2>Jelajahi akses member</h2><p>Lihat fitur tambahan dan paket SimpleCuan.</p></div><a className="solid" href="/paket">Lihat paket member</a></div>}
   </main>
-  <footer><div className="wrap"><Brand href="/"/><PublicLinks current={page.path}/></div></footer>
+  <footer><div className="wrap"><Brand href="/"/></div></footer>
  </div>;
 }

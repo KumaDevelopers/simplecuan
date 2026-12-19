@@ -17,7 +17,7 @@ const IndicatorPage=dynamic(()=>import("./sc-indicator-page"));
 const SupportPage=dynamic(()=>import("./sc-support"));
 
 import PublicHeader from "./sc-public-header";
-import PublicLinks from "./sc-public-links";
+import {Community} from "./sc-community";
 const coins=["BTC","ETH","SOL","BNB","XRP"]
 const names=["Bitcoin","Ethereum","Solana","BNB","XRP"]
 const colors=["#f7981a","#657bea","#15161a","#ebb51a","#202a35"]
@@ -167,7 +167,7 @@ export function Predictions({ user }: { user: User | null }) {
     return () => { current = false; clearTimeout(timer); };
   }, [user?.role]);
 
-  return <section id="prediksi"><div className="row heading"><h2><Radio/>{user ? "Prediksi news" : "Prediksi News (Akses Terbatas)"}</h2>
+  return <section id="prediksi"><div className="row heading"><h2><Radio/>Prediksi News</h2>
     {user?.role === "admin" && <a className="outline" href="/admin?tab=prediksi">Tulis prediksi</a>}
   </div>
   {feed && <PredictionCounts feed={feed}/>}
@@ -180,7 +180,7 @@ export function FreeSignals(_props:{admin:boolean}){return <PublicFeed/>}
 const benefits = [
  { label: "Signal Market", detail: "Azusa Golden untuk Gold dan Bitcoin, Azusa Premium untuk forex", Icon: Sparkles },
  { label: "Chart & indikator", detail: "Pasang indikator atau buat sendiri", Icon: CandlestickChart },
- { label: "Berita & prediksi", detail: "30+ Sumber Berita Pasar + Prediksi News USD Akurat Tak Terbatas", Icon: Newspaper },
+ { label: "Berita & prediksi", detail: "30+ Sumber Berita Pasar + Prediksi News Market Akurat Tak Terbatas", Icon: Newspaper },
 ];
 
 function MemberOffer() {
@@ -202,16 +202,16 @@ export default function Home() {
  <PublicHeader/> 
  <main><div className="hero"><div className="wrap split"><div className="copy">
    <h1>Trading jadi<br/>lebih <em>simpel.</em></h1>
-   <p>Pantau sinyal gratis, Prediksi News (Akses Terbatas), dan jadwal rilis ekonomi.</p>
-   <div className="row"><a className="solid" href="/paket"><LockKeyhole size={18}/> Lihat Akses Member</a>
-   <a className="outline" href="/sinyal">Sinyal gratis <ArrowRight size={17}/></a></div>
+   <p>Pantau sinyal gratis, Prediksi News, dan jadwal rilis ekonomi.</p>
+   <div className="row"><a className="solid" href="/sinyal"><Sparkles size={18}/> Sinyal Gratis</a>
+   <a className="outline" href="/komunitas" target="_blank" rel="noopener noreferrer">Join Komunitas <ArrowUpRight size={17}/></a></div>
  </div><MemberOffer/></div></div>
  <div className="wrap body"><FreeSignals admin={false}/><Calendar/><Predictions user={null}/><ForexCalculator/>
  <section id="member" className="sc-join">
    <div><h2>Akses member</h2><p>Promo mulai Rp100.000 untuk 3 bulan.</p></div>
    <div className="row"><a className="outline" href="/masuk">Sudah punya akun</a><a className="solid" href="/paket">Lihat paket promo <ArrowUpRight size={17}/></a></div>
  </section></div></main>
- <footer><div className="wrap row"><Brand href="#home" indonesia/><small>Yuk, pantau pasar bareng SimpleCuan Indonesia!</small></div><div className="wrap" style={{marginTop:24}}><PublicLinks/></div></footer></div>;
+ <footer><div className="wrap row"><Brand href="#home" indonesia/><small>Yuk, pantau pasar bareng SimpleCuan Indonesia!</small></div></footer></div>;
 }
 
 export function MemberPortal({user,section}:{user:User;section:string}) {
@@ -228,6 +228,7 @@ export function MemberPortal({user,section}:{user:User;section:string}) {
   {section==='indikator'&&<IndicatorPage/>}
   {section==='berita'&&<MarketNews/>}
   {section==='kalkulator'&&<ForexCalculator/>}
+  {section==='komunitas'&&<Community/>}
   {section==='support'&&<SupportPage user={user}/>}
  </PortalShell>;
 }

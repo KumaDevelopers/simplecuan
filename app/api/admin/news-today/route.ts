@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { adminAccess, fail, privateJson } from '../../../../server/editorial';
 import { economicCalendar } from '../../../../lib/public-market.mjs';
-import { todayHighImpactUsd } from '../../../../lib/high-impact-news.mjs';
+import { todayHighImpactNews } from '../../../../lib/high-impact-news.mjs';
 export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   try {
@@ -9,6 +9,6 @@ export async function GET(request: NextRequest) {
     if (admin instanceof Response) return admin;
     const now = Date.now();
     const feed = await economicCalendar((url,init)=>fetch(url,{...init,next:{revalidate:120}}),now);
-    return privateJson({events:todayHighImpactUsd(feed,now),checkedAt:now});
-  } catch {return fail('Kalender high impact USD belum tersedia. Coba muat ulang.');}
+    return privateJson({events:todayHighImpactNews(feed,now),checkedAt:now});
+  } catch {return fail('Kalender high impact belum tersedia. Coba muat ulang.');}
 }

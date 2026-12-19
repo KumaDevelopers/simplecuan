@@ -12,8 +12,8 @@ export type HighImpactNewsEvent = {
   previous?: string | null;
 };
 
-/** Only exact-time, high-impact USD events scheduled for the current WIB day. */
-export function todayHighImpactUsd(
+/** Only exact-time, high-impact events scheduled for the current WIB day. */
+export function todayHighImpactNews(
   feed: { provider?: string; events?: (HighImpactNewsEvent | null)[] } | null | undefined,
   now?: number,
 ): HighImpactNewsEvent[];

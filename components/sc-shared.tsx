@@ -39,6 +39,10 @@ export const biasLabels = {
   usd_down: "Bad for USD / Good for Gold",
   mixed: "Mix Data",
 };
+// Retain the existing database enum for historical predictions.
+export function predictionLabels(currency='USD'){
+ return currency==='USD'?biasLabels:{usd_up:'Good for '+currency,usd_down:'Bad for '+currency,mixed:'Mix Data'};
+}
 export type Prediction = {
   id: string; title: string; analysis: string | null; release_at: string;
   audience: "public" | "member"; reveal_at: string | null; waiting: boolean;
@@ -80,7 +84,7 @@ export function PredictionContent({ prediction, admin = false }: { prediction: P
       Tayang {formatDate(prediction.reveal_at)} WIB
     </p>}
     {(!prediction.waiting || admin) && <>
-      {prediction.bias && <p className="sc-prediction-bias">{biasLabels[prediction.bias]}</p>}
+      {prediction.bias && <p className="sc-prediction-bias">{predictionLabels(prediction.title.match(/^\[([A-Z]{3})\]/)?.[1])[prediction.bias]}</p>}
       {prediction.analysis && <p className="sc-editorial-text">{prediction.analysis}</p>}
     </>}
   </>;

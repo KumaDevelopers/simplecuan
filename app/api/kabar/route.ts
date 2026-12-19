@@ -10,11 +10,11 @@ import { matchingArticle,publicArticleLinks,readableArticles,publisherIndexes } 
 import { archiveFeed,refreshNewsArchive } from "../../../server/news-archive";
 
 export const runtime = "nodejs";
-export const maxDuration = 40;
+export const maxDuration = 55;
 
 async function readFeed(url:string,source:NewsSource,google=false):Promise<NewsArticle[]> {
   try {
-    const response=await fetch(url,{signal:AbortSignal.timeout(3500),next:{revalidate:600},headers:{Accept:"application/rss+xml, application/atom+xml, application/xml, text/xml, */*"}});
+    const response=await fetch(url,{signal:AbortSignal.timeout(3500),cache:'no-store',headers:{Accept:"application/rss+xml, application/atom+xml, application/xml, text/xml, */*"}});
     if(!response.ok)return [];
     const xml=await readNewsBody(response,2_000_000);
     if(!xml)return [];
@@ -59,7 +59,7 @@ const listingPaths:Record<string,RegExp>={
 };
 async function readListing(source:NewsSource,google:NewsArticle[]):Promise<NewsArticle[]>{
  const pattern=listingPaths[source.name];if(!pattern&&!google.length)return [];
- try{const response=await fetch(source.url,{signal:AbortSignal.timeout(3500),next:{revalidate:600}});if(!response.ok)return [];const html=await readNewsBody(response,3_000_000);if(!html)return [];const $=load(html);const items:NewsArticle[]=[];
+ try{const response=await fetch(source.url,{signal:AbortSignal.timeout(3500),cache:'no-store'});if(!response.ok)return [];const html=await readNewsBody(response,3_000_000);if(!html)return [];const $=load(html);const items:NewsArticle[]=[];
  $("article a[href], main a[href], a[href]:has(h2,h3,h4)").each((_,node)=>{const a=$(node);let url:URL;try{url=new URL(a.attr("href")??"",source.url)}catch{return}if(!pattern?.test(url.pathname))return;const link=safeNewsLink(url.href,source);const title=normalizeHeadline(a.find("h2,h3,h4,[class*='title']").first().text()||a.attr("title")||a.text());if(!link||title.length<20||(source.filter&&!relevantNews(title)))return;items.push({title:title.slice(0,240),url:link,source:source.name,category:classifyNews(title,source.topic),publishedAt:null});});// For any of the 36 sources, recover exact matching article links from its public index.
  const candidates=publicArticleLinks(html,source.url,source);
  if(source.name==='Okezone'){
@@ -75,12 +75,11 @@ async function readListing(source:NewsSource,google:NewsArticle[]):Promise<NewsA
  return mergeNews(items,NEWS_SOURCE_LIMIT);
  }catch{return [];}
 }
-async function collect(source:NewsSource):Promise<NewsArticle[]> {
-  const [primaryFeeds,google,indexed]=await Promise.all([
-    Promise.all((source.rss??[]).map(url=>readFeed(url,source))),
+async function collect(source:NewsSource,primary:NewsArticle[]):Promise<NewsArticle[]> {
+  const [google,indexed]=await Promise.all([
     readFeed(newsSearchUrl(source),source,true),publisherIndexes(source)
   ]);
-  const primary=mergeNews(primaryFeeds.flat(),NEWS_SOURCE_LIMIT);
+
   // Prefer public publisher URLs and keep RSS descriptions even when a newer
   // sitemap or aggregator lists the same item without any description.
   const dated:NewsArticle[]=[];
@@ -112,20 +111,36 @@ async function collect(source:NewsSource):Promise<NewsArticle[]> {
   const resolved=withDates.filter(a=>!!detailFetchUrl(a.url,source));
   return mergeNews(resolved,NEWS_SOURCE_LIMIT);
 }
+async function update(sql:NonNullable<ReturnType<typeof database>>){
+ return refreshNewsArchive(sql,async save=>{
+  const end=Date.now()+40000;
+  // Save publisher RSS first. A slow index or unavailable source cannot block it.
+  const fast=await mapLimited(newsSources,10,async source=>{
+   try{return mergeNews((await Promise.all((source.rss??[]).map(url=>readFeed(url,source)))).flat(),NEWS_SOURCE_LIMIT)}
+   catch{return []}
+  });
+  await save(await readableArticles(fast,newsSources,Date.now()));
+  for(let i=0;i<newsSources.length&&Date.now()<end-9000;i+=12){
+   const batch=newsSources.slice(i,i+12);
+   const groups=await mapLimited(batch,12,async source=>{
+    try{return await collect(source,fast[newsSources.indexOf(source)])}catch{return []}
+   });
+   await save(await readableArticles(groups,batch,Math.min(end,Date.now()+2800)));
+  }
+  return [];
+ });
+}
 export async function GET(request:NextRequest){
-  const denied=await memberDenied(request);if(denied)return denied;
-  const sql=database();if(!sql)return fail('Koneksi arsip berita belum tersedia.');
-  try{
-    const {due,...feed}=await archiveFeed(sql,newsQuery(request.nextUrl.searchParams,newsSources));
-    // Send the archive first. The DB lease serializes refreshes across instances.
-    if(due)after(async()=>{
-      try{await refreshNewsArchive(sql,async()=>{
-        const end=Date.now()+32000;
-        const groups=await mapLimited(newsSources,12,collect);
-        return readableArticles(groups,newsSources,end);
-      });}
-      catch{console.error('News background refresh failed');}
-    });
-    return privateJson({...feed,refreshing:feed.refreshing||due});
-  }catch(error){console.error('Market news archive unavailable',error instanceof Error?error.name:'Unknown error');return fail('Arsip berita belum tersedia. Periksa migrasi database atau coba lagi.');}
+ const job=!!process.env.CRON_SECRET&&request.headers?.get('authorization')==='Bearer '+process.env.CRON_SECRET;
+ if(!job){const denied=await memberDenied(request);if(denied)return denied;}
+ const sql=database();if(!sql)return fail('Koneksi arsip berita belum tersedia.');
+ try{
+  if(job){
+   const status=await update(sql);
+   return status==='failed'?fail('Belum ada artikel yang dapat disimpan.',503):privateJson({status});
+  }
+  const {due,...feed}=await archiveFeed(sql,newsQuery(request.nextUrl.searchParams,newsSources));
+  if(due)after(async()=>{try{await update(sql)}catch{console.error('News background refresh failed')}});
+  return privateJson({...feed,refreshing:feed.refreshing||due});
+ }catch{return fail('Arsip berita belum tersedia. Periksa migrasi database atau coba lagi.');}
 }

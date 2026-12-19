@@ -204,7 +204,7 @@ export default function Home() {
    <h1>Trading jadi<br/>lebih <em>simpel.</em></h1>
    <p>Pantau sinyal gratis, Prediksi News, dan jadwal rilis ekonomi.</p>
    <div className="row"><a className="solid" href="/sinyal"><Sparkles size={18}/> Sinyal Gratis</a>
-   <a className="outline" href="/komunitas" target="_blank" rel="noopener noreferrer">Join Komunitas <ArrowUpRight size={17}/></a></div>
+   <a className="outline" href="https://t.me/simplecuanchat" target="_blank" rel="noopener noreferrer">Join Komunitas <ArrowUpRight size={17}/></a></div>
  </div><MemberOffer/></div></div>
  <div className="wrap body"><FreeSignals admin={false}/><Calendar/><Predictions user={null}/><ForexCalculator/>
  <section id="member" className="sc-join">

@@ -21,11 +21,11 @@ export default function PublicFeature({ pageKey }: { pageKey: PublicPageKey }) {
     <h1 style={{fontSize:'clamp(32px, 5vw, 56px)',letterSpacing:'-.045em',lineHeight:1.12,margin:'22px 0 14px'}}>{page.title}</h1>
     <p style={{fontSize:17,maxWidth:840,color:'var(--muted)',lineHeight:1.65}}>{page.intro}</p>
     {tools[pageKey]}
-    <section style={{paddingTop:24,paddingBottom:24,maxWidth:880}}>
+    {!!page.infoTitle&&<section style={{paddingTop:24,paddingBottom:24,maxWidth:880}}>
       <h2 style={{fontSize:'clamp(22px, 3vw, 29px)',marginBottom:14}}>{page.infoTitle}</h2>
       {page.info.map(text => <p key={text} style={{marginBottom:12,lineHeight:1.75}}>{text}</p>)}
       {pageKey==='privasi' && <p><a href="https://wa.me/6281221922139?text=Halo%20Admin%20SimpleCuan%2C%20saya%20ingin%20bertanya%20tentang%20privasi%20data." target="_blank" rel="noopener noreferrer" style={{color:'var(--g)',textDecoration:'underline'}}>Hubungi admin SimpleCuan</a></p>}
-    </section>
+    </section>}
     {pageKey !== 'privasi' && <div className="sc-join"><div><h2>Jelajahi akses member</h2><p>Lihat fitur tambahan dan paket SimpleCuan.</p></div><a className="solid" href="/paket">Lihat paket member</a></div>}
   </main>
   <footer><div className="wrap"><Brand href="/"/></div></footer>

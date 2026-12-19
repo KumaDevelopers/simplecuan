@@ -195,9 +195,6 @@ export default function Terminal() {
         const text=goldenResultLabel(signal,market,prefs.tz);
         label.text = inReview(signal) ? text.replace(/ \| (LIVE|SIM)( · v[\d.]+)?/," | Simulasi filter") : text + (signal.historyOrigin ? "\nArsip SIM" + (signal.historyOrigin === "audit" ? " · audit" : "") : "");
         label.tooltip = `${label.text}\n${signal.version ? "Engine v" + signal.version + "\n" : ""}${label.tooltip ?? ""}`;
-        if (signal.id!==focusedGolden && premiumMarket && ["sl","tp","cut"].includes(signal.status)) {
-          label.text=text.split("\n")[0].replace("Signal ","")+"\n"+signal.timeframe+" · "+(signal.mode==="technical-replay"?"SIM":"LIVE");
-        }
       }
     }
     const signalLabels = visuals.labels.length;

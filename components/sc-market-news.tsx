@@ -7,7 +7,7 @@ import type {NewsArticle} from '../lib/market-news.mjs';
 import {isRecentNews,NEWS_PAGE_SIZE,NEWS_CATEGORIES} from '../lib/news-retention.mjs';
 import {formatDate,siteRequest} from './sc-shared';
 
-type Feed={articles:NewsArticle[];sources:{name:string;url:string;count:number}[];updatedAt:string|null;total:number;totalArticles:number;page:number;pageSize:number;refreshing:boolean;refreshError:boolean};
+type Feed={latestArticle?:string|null;articles:NewsArticle[];sources:{name:string;url:string;count:number}[];updatedAt:string|null;total:number;totalArticles:number;page:number;pageSize:number;refreshing:boolean;refreshError:boolean};
 type Detail={summary:string|null;url:string|null;kind?:string;highlights?:string[];priceFacts?:string[];articleRead?:boolean;canGenerate?:boolean};
 const categories=NEWS_CATEGORIES;
 
@@ -147,7 +147,7 @@ export default function MarketNews(){
  })}</div>
  {(busy||!rows.length)&&<div className="panel sc-feed-empty">{busy||feed?.refreshing?'Memuat berita pasar…':feed?'Tidak ada artikel pada filter ini.':'Berita belum tersedia.'}{!busy&&source&&feed?.sources.find(s=>s.name===source)&&<a className="sc-news-source-link" href={feed.sources.find(s=>s.name===source)!.url} target="_blank" rel="noopener noreferrer">Buka situs sumber <ArrowUpRight size={15}/></a>}</div>}
  {!!feed?.total&&<div className="sc-list-pagination"><small>{current*size+1}–{Math.min(feed.total,(current+1)*size)} dari {feed.total.toLocaleString('id-ID')}</small><div><button aria-label="Halaman sebelumnya" disabled={busy||current===0} onClick={()=>setPage(current-1)}><ChevronLeft size={19}/></button><span>{current+1} / {total}</span><button aria-label="Halaman berikutnya" disabled={busy||current+1>=total} onClick={()=>setPage(current+1)}><ChevronRight size={19}/></button></div></div>}
- {feed?.updatedAt&&<small className="sc-feed-updated">Diperbarui {formatDate(feed.updatedAt)} WIB · Berita dalam tujuh hari terakhir.</small>}
+ {feed?.updatedAt&&<small className="sc-feed-updated">Sinkronisasi {formatDate(feed.updatedAt)} WIB{feed.latestArticle&&" · Artikel terbaru "+formatDate(feed.latestArticle)+" WIB"}</small>}
  {selected&&<ArticlePreview key={selected.url} article={selected} onClose={()=>selectArticle(null)}/>}
  </section>;
 }

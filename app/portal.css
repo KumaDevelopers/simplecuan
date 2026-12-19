@@ -733,3 +733,11 @@ html:has(.sc-news-dialog[open]){overscroll-behavior:none}
 .sc .club-perks span{gap:4px;font-size:13px;color:white}
 .sc .club-perks svg{color:#a5f4c5}
 .sc .hero .copy>.row{flex-wrap:wrap}
+
+.sc .club-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:20px}
+.sc .club-grid .sc-club{display:flex;flex-direction:column;max-width:none;padding:clamp(22px,3vw,36px)}
+.sc .club-grid .sc-club h2{font-size:clamp(25px,2.4vw,34px)}
+.sc .club-grid .sc-club p{flex:1}
+.sc .club-grid .club-ig{background:radial-gradient(ellipse at top right,#aa545f,transparent 70%),#442443}
+.sc .club-grid .club-ig :is(.club-icon,a){background:#ffe0d9;color:#52213f}
+.sc .club-grid .club-ig a:hover{background:#fff1ee}

@@ -206,3 +206,18 @@ test('publisher news sitemap preserves publication time and drops off-site entri
  assert.deepEqual(results,[{title,publishedAt,url:'https://money.kompas.com/read/2026/12/14/123/emas'}]);
  assert.equal(preview.publisherPreview('The Federal Reserve Board of Governors in Washington DC.',title),null);
 });
+test('daily job waits for persistence, does not return member data and rejects anonymous requests',async t=>{
+ const saved=process.env.CRON_SECRET;
+ process.env.CRON_SECRET='test-only';
+ t.after(()=>{if(saved===undefined)delete process.env.CRON_SECRET;else process.env.CRON_SECRET=saved});
+ let runs=0;
+ const {GET}=compile('app/api/kabar/route.ts',{
+  'cheerio':emptyParser,'../../../server/news-resolve':noResolver,'next/server':{},
+  '../../../server/member-auth':{memberDenied:()=>403,database:()=>({})},
+  '../../../server/editorial':{privateJson:v=>v},'../../../server/news-preview':{},
+  '../../../server/news-archive':{refreshNewsArchive:async()=>{runs++;return 'updated'}}
+ });
+ assert.equal(await GET({headers:new Headers()}),403);
+ assert.deepEqual(await GET({headers:new Headers({authorization:'Bearer test-only'})}),{status:'updated'});
+ assert.equal(runs,1);
+});

@@ -66,7 +66,7 @@ export async function processUpdate(sql,update,api=telegram){
  const [cmd,mention]=token.toLowerCase().split('@');
  if(mention&&mention!==username().toLowerCase())return;
  const startButton=[button('Buka OrlenaBot',botURL())];
- const groupButtons=c.group_url?[button('Gabung SimpleCuan Chat',c.group_url)]:[];
+ const groupButtons=[button('Gabung SimpleCuan Chat','https://t.me/simplecuanchat')];
  // User-specific responses and moderation confirmations are private.
  // Telegram cannot deliver a first DM; disclose only a generic prompt in that case.
  const privateReply=async(text,buttons=[])=>{

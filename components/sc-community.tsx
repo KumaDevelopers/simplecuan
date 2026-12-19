@@ -1,18 +1,24 @@
 "use client";
 import {useEffect,useRef} from 'react';
-import {ArrowUpRight,ArrowRight,Gift,Send,X,Check} from 'lucide-react';
+import {ArrowUpRight,ArrowRight,Gift,Instagram,Send,X,Check} from 'lucide-react';
 import {wibDay} from '../lib/wib-calendar.mjs';
 
 export function Community(){
  return <div className="sc-community">
   <div className="sc-portal-title"><div><p>WORKSPACE</p><h1>Join Komunitas</h1></div></div>
-  <div className="sc-club">
+  <div className="club-grid"><div className="sc-club">
    <span className="club-icon"><Send size={28}/></span>
    <h2>SimpleCuan Telegram</h2>
    <p>Gabung ke SimpleCuan Chat untuk ngobrol soal pasar dan berbagi analisis dengan member lain.</p>
-   <a href="/komunitas" target="_blank" rel="noopener noreferrer">Gabung di Telegram <ArrowUpRight size={18}/></a>
+   <a href="https://t.me/simplecuanchat" target="_blank" rel="noopener noreferrer">Gabung di Telegram <ArrowUpRight size={18}/></a>
   </div>
- </div>
+  <div className="sc-club club-ig">
+   <span className="club-icon"><Instagram size={28}/></span>
+   <h2>SimpleCuan Instagram</h2>
+   <p>Ikuti @simplecuan.id untuk melihat rangkuman pasar, tips membaca chart, dan kabar terbaru SimpleCuan.</p>
+   <a href="https://www.instagram.com/simplecuan.id" target="_blank" rel="noopener noreferrer">Ikuti di Instagram <ArrowUpRight size={18}/></a>
+  </div></div>
+ </div>;
 }
 export function TrialPromo(){
  const ref=useRef<HTMLDialogElement>(null);

@@ -213,6 +213,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
 }
 
 export function SignalCard({ signal, market, selected, timezone, onClick }: { signal: GoldenSignal; market: Market; selected: boolean; timezone: string; onClick: () => void }) {
+  const stopOrder = market.category==="Forex" && signal.orderType==="stop";
   const buy = signal.side === "buy";
   const early = signal.status === "cut";
   const result = isGoldenOutcome(signal) ? goldenRealizedAmount(signal, market) : null;
@@ -226,18 +227,18 @@ export function SignalCard({ signal, market, selected, timezone, onClick }: { si
     fvg != null ? `Titik tengah FVG ${number(fvg, market.precision)}` : null,
   ].filter(Boolean).join(" · ");
   return <button className={"golden-card " + (selected ? "selected " : "") + signal.side} onClick={onClick} aria-pressed={selected}>
-    <div className="golden-card-top"><strong>{buy ? <ArrowUpRight size={16}/> : <ArrowDownRight size={16}/>} {buy ? "BUY" : "SELL"} {signal.activationSource ? "MARKET" : "LIMIT"}<span>{signal.mode === "technical-replay" ? (signal.historyOrigin ? "SIM Arsip · " : "SIM · ") : "LIVE · "}{tfNames[signal.timeframe]}</span></strong><small className={"golden-trade-status status-" + statusClass}>{early ? goldenCutLabel(signal) : signal.status === "active" && signal.activationSource ? "Market virtual aktif" : statuses[signal.status] || signal.status}</small></div>
+    <div className="golden-card-top"><strong>{buy ? <ArrowUpRight size={16}/> : <ArrowDownRight size={16}/>} {buy ? "BUY" : "SELL"} {stopOrder ? "STOP" : signal.activationSource ? "MARKET" : "LIMIT"}<span>{signal.mode === "technical-replay" ? (signal.historyOrigin ? "SIM Arsip · " : "SIM · ") : "LIVE · "}{tfNames[signal.timeframe]}</span></strong><small className={"golden-trade-status status-" + statusClass}>{early ? goldenCutLabel(signal) : signal.status === "active" && signal.activationSource ? "Market virtual aktif" : stopOrder && signal.status==="pending" ? "Menunggu stop" : statuses[signal.status] || signal.status}</small></div>
     <div className="golden-card-title">{methodNames[signal.method] || signal.method}<span title="Skor konfluensi aturan; bukan probabilitas menang">Konfluensi {number(signal.score, 0)}/100</span></div>
     <p className="golden-card-activation">Terbit dengan {signal.version ? `v${signal.version}` : "versi tidak tercatat"} · {time(signal.createdAt, timezone)}</p>
     {signal.mode === "technical-replay" && signal.executionTimeframe && <p className="golden-card-activation">Simulasi OHLC {executionName(signal.executionTimeframe)} (sumber/pemicu)</p>}
     {isGoldenOutcome(signal) && signal.resolvedAt != null && <p className="golden-card-activation">Selesai {time(signal.resolvedAt, timezone)}{signal.outcomeTimeframe && ` · hasil dari OHLC ${tfNames[signal.outcomeTimeframe] || signal.outcomeTimeframe}`}</p>}
-    {signal.status === "pending" && signal.validFrom != null && <p className="golden-card-activation">Limit mulai {time(signal.validFrom, timezone)}{signal.executionTimeframe && ` · verifikasi ${executionName(signal.executionTimeframe)}`}</p>}
+    {signal.status === "pending" && signal.validFrom != null && <p className="golden-card-activation">{stopOrder?"Stop":"Limit"} mulai {time(signal.validFrom, timezone)}{signal.executionTimeframe && ` · verifikasi ${executionName(signal.executionTimeframe)}`}</p>}
     {market.id === "XAUUSD" && signal.fillObservedAt != null && <p className="golden-card-activation">{signal.activationSource ? "Market virtual pada" : "Fill virtual teramati"} {time(signal.fillObservedAt, timezone)}{signal.fillEvidence && ` · OHLC ${signal.fillEvidence.periodSeconds/60}m · Low ${number(signal.fillEvidence.low,market.precision)} / High ${number(signal.fillEvidence.high,market.precision)}`} (bukan fill broker)</p>}
     {market.id === "XAUUSD" && signal.status === "active" && signal.fillObservedAt == null && <p className="golden-card-activation">Riwayat lama: waktu fill tidak terverifikasi.</p>}
     <div className="golden-card-levels"><div><small>Entry</small><b>{number(signal.entry, market.precision)}</b></div><div><small>TP</small><b>{number(signal.tp, market.precision)}</b></div><div><small>{signal.trailingStop ? "SL trail" : "SL"}</small><b>{number(signal.trailingStop?.price ?? signal.sl, market.precision)}</b></div></div>
     {signal.trailingStop && <p className="golden-card-activation">SL awal {number(signal.sl, market.precision)} · Langkah trailing {number(signal.trailingStop.step * 100, 0)}% · {time(signal.trailingStop.updatedAt, timezone)}</p>}
     <div className="golden-card-foot">
-      {result ? <SignalResult value={result.value} unit={result.unit}/> : <><span>RR net {number(signal.netRR, 2)}</span><span>Level tetap</span></>}
+      {result ? <SignalResult value={result.value} unit={result.unit}/> : <><span>RR net {number(signal.netRR, 2)}</span><span>{stopOrder?"TP/SL mengikuti fill":"Level tetap"}</span></>}
     </div>
     {early && <p className="golden-card-activation">Harga exit virtual {number(signal.exit, market.precision)}</p>}
     {(early || signal.status === "cancelled" || signal.status === "unresolved") && typeof signal.resolution === "string" && <p className="golden-card-activation">{signal.resolution}</p>}
@@ -247,7 +248,7 @@ export function SignalCard({ signal, market, selected, timezone, onClick }: { si
     {market.category==="Forex" && <p className="golden-card-activation">Jarak dari entry · TP {number(Math.abs(signal.tp-signal.entry)/(market.id.endsWith("JPY")?.01:.0001),1)} pip · SL {number(Math.abs(signal.sl-signal.entry)/(market.id.endsWith("JPY")?.01:.0001),1)} pip</p>}
     {market.id==="BTCUSDT" && <p className="golden-card-activation">Jarak dari entry · TP {number(Math.abs(signal.tp-signal.entry)/10,1)} pip · SL {number(Math.abs(signal.sl-signal.entry)/10,1)} pip</p>}
     {market.id === "XAUUSD" && signal.timeframe === "5m" && <p className="golden-card-activation">Jarak dari entry · TP {number(Math.abs(signal.tp - signal.entry) / .1, 1)} pip · SL {number(Math.abs(signal.sl - signal.entry) / .1, 1)} pip{typeof signal.targetTimeframe === "string" ? ` · acuan TP ${tfNames[signal.targetTimeframe] || signal.targetTimeframe}` : ""}</p>}
-    {selected && <div className="golden-card-detail"><p>Area entry {number(signal.entryLow, market.precision)}–{number(signal.entryHigh, market.precision)}. Order limit tepat di {number(signal.entry, market.precision)}.</p><p>Terbit {time(signal.createdAt, timezone)}<br/>{signal.validFrom != null && <>Aktif mulai {time(signal.validFrom, timezone)}<br/></>}Berlaku sampai {time(signal.expiresAt, timezone)}</p><p>{signal.reasons?.join(" · ")}</p>{typeof signal.targetBasis === "string" && <p>{signal.targetBasis}</p>}<small>Skor adalah penilaian syarat setup, bukan probabilitas menang.</small></div>}
+    {selected && <div className="golden-card-detail"><p>Area entry {number(signal.entryLow, market.precision)}–{number(signal.entryHigh, market.precision)}. {stopOrder?"Pemicu stop":"Order limit tepat di"} {number(stopOrder?(signal.trigger??signal.entry):signal.entry, market.precision)}.</p><p>Terbit {time(signal.createdAt, timezone)}<br/>{signal.validFrom != null && <>Aktif mulai {time(signal.validFrom, timezone)}<br/></>}Berlaku sampai {time(signal.expiresAt, timezone)}</p><p>{signal.reasons?.join(" · ")}</p>{typeof signal.targetBasis === "string" && <p>{signal.targetBasis}</p>}<small>Skor adalah penilaian syarat setup, bukan probabilitas menang.</small></div>}
   </button>;
 }
 

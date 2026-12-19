@@ -6,67 +6,67 @@ export const symbols=markets.filter(m=>m.category==='Forex').map(m=>m.id);
 export const periods=['15m','30m','1h','4h','1d','1w'];
 const direction=s=>s.side==='buy'?1:-1;
 const price=(id,num)=>Number(num.toFixed(byId[id].precision));
-function trend(bars){
- const mean=n=>bars.slice(-n).reduce((v,b)=>v+b.close,0)/n;
- return Math.sign(mean(5)-mean(16));
+// One decision per closed H1. The next full hour is reserved for publication.
+export function completeHours(bars,now){
+ const stamps=new Set(bars.filter(b=>b.closed&&b.end===b.time+900).map(b=>b.time));
+ return aggregateBars(bars,'1h').filter(b=>b.closed&&b.end<=now&&[0,900,1800,2700].every(n=>stamps.has(b.time+n)));
 }
-// H1 uses actual hourly bars and independently confirmed H4, D1 and W1.
-export function hourlyReplay(id,hours,h4,daily,weekly,start,stop){
- const rows=[],p=pip(id),round=x=>+x.toFixed(byId[id].precision);
- for(let i=15;i<hours.length;i++){
-  const b=hours[i];
-  if(!forexWeekday(b.end)||b.end<start||b.end>=stop)continue;
-  const hour=(b.end/3600+7)%24;if(hour<7||hour>=20)continue;
-  const bars=hours.slice(i-15,i+1);
-  const inputs=[bars,...[h4,daily,weekly].map(series=>series.filter(x=>x.end<=b.end).slice(-16))];
-  if(inputs.some(a=>a.length<16)||bars.slice(-5).some((x,j)=>x.time!==bars[j+10].end))continue;
-  const votes=inputs.map(trend),d=votes[0],aligned=votes.filter(v=>v===d).length;
-  const atr=bars.slice(-14).reduce((a,x)=>a+x.high-x.low,0)/14;
-  if(!d||votes[1]!==d||aligned<4||atr<=0||b.high-b.low>2.2*atr||
-     d*(b.close-b.open)<.5*atr||d*(b.close-hours[i-1].close)<=0||
-     (d===1?b.close-b.low:b.high-b.close)<.65*(b.high-b.low))continue;
-  const risk=Math.max(12,Math.ceil(1.25*atr/p)),target=Math.max(30,Math.ceil(1.65*risk));
-  if(risk>35)continue;
-  const entry=round(b.close-d*.25*atr);
-  const s={id:'fx-h1-'+id+'-'+b.end,market:id,engine:'Premium',mode:'technical-replay',version:'4.6.52',
-   timeframe:'1h',executionTimeframe:'1h',method:'H1 pullback',side:d>0?'buy':'sell',score:55+aligned*10,
-   createdAt:b.end,issuedAt:b.end,sourceClosedAt:b.end,validFrom:b.end+3600,expiresAt:b.end+7200,
-   status:'pending',entry,entryHigh:entry,entryLow:entry,tp:round(entry+d*target*p),sl:round(entry-d*risk*p),
-   netRR:target/risk,atr,votes,reasons:[aligned+'/4 tren searah. Konfirmasi H1, H4, D1 dan W1.']};
-  rows.push(advance(s,hours.slice(i+1)));
- }
- return rows;
-}
-export function confirmHourly(signal,m){
- const bars=m.filter(b=>b.closed&&b.end<=signal.sourceClosedAt).slice(-16);
- return bars.length===16&&trend(bars)===direction(signal)&&direction(signal)*(bars.at(-1).close-bars.at(-1).open)>0;
+export function setup(id,hours,now){
+ const bars=hours.slice(-14),b=bars.at(-1);
+ if(bars.length<14||!forexWeekday(now)||now<b.end||now-b.end>=900||
+    bars.some(x=>!x.closed||x.end-x.time!==3600||x.end>b.end))return null;
+ const hour=(b.end/3600+7)%24;
+ if(hour<13||hour>=20||bars.at(-4).end!==b.end-10800)return null;
+ const atr=bars.reduce((sum,x)=>sum+x.high-x.low,0)/14;
+ const impulse=(b.close-bars.at(-4).close)/atr,d=Math.sign(impulse);
+ if(!(atr>0)||!Number.isFinite(impulse)||Math.abs(impulse)<.6||b.high-b.low>2.5*atr)return null;
+ const p=pip(id),risk=Math.max(12,Math.min(40,Math.ceil(1.75*atr/p)));
+ const target=Math.ceil(.7*risk),entry=price(id,b.close+d*.05*atr);
+ const validFrom=b.end+3600;
+ const expiresAt=Math.min(validFrom+5*3600,b.end+(24-hour)*3600);
+ return {id:'fx55-'+id+'-'+b.end,market:id,engine:'Premium',mode:'live',version:'4.6.55',
+  timeframe:'1h',executionTimeframe:'1h',method:'H1 momentum',orderType:'stop',side:d>0?'buy':'sell',
+  score:Math.min(100,60+10*Math.abs(impulse)),createdAt:now,issuedAt:now,sourceClosedAt:b.end,
+  validFrom,expiresAt,status:'pending',entry,entryHigh:entry,entryLow:entry,
+  tp:price(id,entry+d*target*p),sl:price(id,entry-d*risk*p),netRR:target/risk,atr,
+  reasons:['Momentum 3 jam. Order stop berlaku mulai jam penuh berikutnya. Saat gap, TP dan SL mengikuti harga fill.']};
 }
 export function propose(id,frames,now){
  if(!forexWeekday(now))return null;
- const b=frames['15m'].at(-1),p=pip(id);
- if(!b||now-b.end>=900||b.end>now||periods.some(tf=>frames[tf].length<16))return null;
- const hour=(b.end/3600+7)%24;if(hour<7||hour>=20)return null;
- const votes=periods.map(tf=>trend(frames[tf])),d=votes[0];
- const aligned=votes.filter(v=>v===d).length;
- const bars=frames['15m'].slice(-15);
- const atr=bars.slice(1).reduce((sum,x,i)=>sum+Math.max(x.high-x.low,Math.abs(x.high-bars[i].close),Math.abs(x.low-bars[i].close)),0)/14;
- if(!d||aligned*10+35+Math.floor(Math.abs(b.close-b.open)/atr*5)<90||votes[1]!==d||atr<=0||d*(b.close-b.open)<.5*atr||b.high-b.low>2.2*atr)return null;
- // Require follow-through on M15 and at least one intraday trend confirmation.
- const location=d>0?b.close-b.low:b.high-b.close;
- if(location<.65*(b.high-b.low)||!votes.slice(2,4).includes(d)||
-   d*(b.close-bars.at(-2).close)<=0)return null;
- // Avoid a late entry when M15 is extended against the H4 trend.
- if(votes[3]===-d && (votes[2]!==d || aligned<5))return null;
- if(bars.slice(1).some((x,i)=>x.time!==bars[i].end))return null;
- const entry=price(id,b.close-d*.25*atr),risk=Math.min(35,Math.max(12,Math.ceil(1.8*atr/p)));
- const target=Math.max(30,Math.ceil(1.65*risk));
- return {id:'fx-'+id+'-'+b.end,engine:'Premium',market:id,version:'4.6.52',mode:'live',method:'MTF pullback',timeframe:'15m',
-  side:d===1?'buy':'sell',score:Math.min(100,aligned*10+35+Math.floor(Math.abs(b.close-b.open)/atr*5)),
-  createdAt:now,issuedAt:now,validFrom:bucketTime(now,"15m")+900,expiresAt:bucketTime(now,"15m")+900+3600,
-  entry,entryLow:entry,entryHigh:entry,tp:price(id,entry+d*target*p),sl:price(id,entry-d*risk*p),netRR:target/risk,
-  status:'pending',votes,atr,sourceClosedAt:b.end,reasons:[aligned+'/6 timeframe searah. SL '+risk+' pip berdasarkan ATR M15.']};
+ return setup(id,frames['1h']??[],now);
+}
+function advanceStop(s,bars){
+ const d=direction(s),p=pip(s.market),risk=Math.abs(s.entry-s.sl),target=Math.abs(s.entry-s.tp);
+ const finish=(status,exit,b)=>({...s,status,exit,resolvedAt:b.end,r:d*(exit-s.entry)/risk,pips:decimal(d*(exit-s.entry)/p)});
+ for(const b of bars){
+  if(!open(s)||!b.closed||b.time<(s.checked??s.validFrom))continue;
+  if(s.status==='pending'&&(b.time>=s.expiresAt||!forexWeekday(b.time)))return {...s,status:'expired',resolvedAt:Math.min(b.time,s.expiresAt)};
+  if(b.time!==(s.checked??s.validFrom)||b.end-b.time!==3600)return {...s,status:'unresolved',resolvedAt:b.time};
+  s.checked=b.end;
+  const worst=d>0?b.low:b.high,best=d>0?b.high:b.low,pending=s.status==='pending';
+  if(pending){
+   if(d*(best-s.entry)<0){
+    if(b.end>=s.expiresAt)return {...s,status:'expired',resolvedAt:s.expiresAt};
+    continue;
+   }
+   s.plan={entry:s.entry,tp:s.tp,sl:s.sl};s.trigger=s.entry;
+   if(d*(b.open-s.entry)>0){
+    s.entry=price(s.market,b.open);
+    s.sl=price(s.market,s.entry-d*risk);s.tp=price(s.market,s.entry+d*target);
+   }
+   s.status='active';s.filledAt=b.end;
+  }
+  // A stop order must cross entry on its way to TP. Resolve ambiguity against the trade.
+  if(d*(worst-s.sl)<=0)return finish('sl',d*(b.open-s.sl)<0?b.open:s.sl,b);
+  if(d*(best-s.tp)>=0)return finish('tp',s.tp,b);
+  const move=d*(b.close-s.entry);
+  if(!pending&&d*(b.close-b.open)<0&&(move>=.35*risk||move<=-.35*risk))return finish('cut',b.close,b);
+  if(!forexWeekday(b.end+3600))return finish('cut',b.close,b);
+ }
+ return s;
 }
 export function advance(signal,bars){
+ if(signal.orderType==='stop')return advanceStop({...signal},bars);
  const s={...signal},p=pip(s.market),d=direction(s),risk=Math.abs(s.entry-s.sl);
  const finish=(status,exit,b)=>({...s,status,exit,resolvedAt:b.end,r:d*(exit-s.entry)/risk,pips:decimal(d*(exit-s.entry)/p)});
  for(const b of bars){
@@ -106,7 +106,7 @@ export async function scanPremium(old,now,history){
   try{
    const raw=await history(id,'15m',200);
    const bars=raw.filter(b=>b.closed&&b.end<=now);
-   const hourly=aggregateBars(bars,'1h').filter(b=>b.closed&&b.end<=now);
+   const hourly=completeHours(bars,now);
    const rows=prior.map(s=>advance(s,s.timeframe==='1h'?hourly:bars));
    state.rows.push(...rows);
    const gate=performance(rows,now);
@@ -116,22 +116,22 @@ export async function scanPremium(old,now,history){
    if(now-slot>=900){info.reason='Menunggu penutupan M15 berikutnya';return}
    if(prior.filter(s=>s.mode==='live'&&day(s.createdAt)===day(now)).length>=3){info.reason='Tiga rilis pair hari ini';return}
    if(rows.some(s=>s.mode==='live'&&open(s))){info.reason='Masih ada posisi atau limit';return}
-   if(rows.some(s=>s.mode==='live'&&s.createdAt>now-14400)){info.reason='Jeda empat jam';return}
-   const frames={'15m':bars,'30m':aggregateBars(bars,'30m'),'1h':aggregateBars(bars,'1h')};
+   if(slot%3600!==0){info.reason='Menunggu penutupan H1';return}
+   if(rows.some(s=>s.mode==='live'&&bucketTime(s.createdAt,"15m")>slot-14400)){info.reason='Jeda empat jam';return}
+   const frames={'15m':bars,'30m':aggregateBars(bars,'30m'),'1h':hourly};
    for(const tf of ['4h','1d']){
     const key=bucketTime(now,tf);
-    if(cache[tf]?.key!==key)cache[tf]={key,bars:(await history(id,tf,tf==='1d'?160:32)).filter(b=>b.closed&&b.end<=now)};
+    if(cache[tf]?.key!==key){
+     try{cache[tf]={key,bars:(await history(id,tf,tf==='1d'?160:32)).filter(b=>b.closed&&b.end<=now)}}
+     catch{cache[tf]={key,bars:[]}}
+    }
     frames[tf]=cache[tf].bars;
    }
    frames['1w']=aggregateBars(frames['1d'],'1w');
    for(const tf of periods)frames[tf]=frames[tf].filter(b=>b.closed&&b.end<=now);
    info.inputs=Object.fromEntries(periods.map(tf=>[tf,frames[tf].slice(-16)]));
    let candidate=propose(id,frames,now);
-   if(!candidate&&slot%3600===0){
-    const [signal]=hourlyReplay(id,hourly,frames['4h'],frames['1d'],frames['1w'],slot,slot+1);
-    if(signal&&confirmHourly(signal,bars))candidate={...signal,createdAt:now,issuedAt:now,mode:'live'};
-   }
-   info.reason=candidate?'Masuk peringkat':periods.some(tf=>frames[tf].length<16)?'Candle kurang: '+periods.filter(tf=>frames[tf].length<16).join(', '):'Konfirmasi belum cukup';
+   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu momentum H1 dalam sesi';
    if(candidate)candidates.push(candidate);
   }catch{
    state.retry=true;

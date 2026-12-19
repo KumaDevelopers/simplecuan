@@ -44,13 +44,13 @@ function feed(id,tf,n){
   return {time,end:time+frames[tf],closed:true,open:x-p,close:x,low:x-p*1.1,high:x+p*.1};
  });
 }
-test('9 FX markets, six frames, cached slot, max three, 30 pip target, no M5',async()=>{
+test('9 FX markets, six frames, cached slot, max three, H1 stop target, no M5',async()=>{
  let calls=0;
  const fx=await scanPremium(null,now,(...args)=>{calls++;return feed(...args)});
  assert.equal(symbols.length,9);assert.equal(fx.rows.length,3);
  assert.deepEqual(Object.keys(fx.diagnostics.EURUSD.inputs),periods);
  assert.equal(periods.includes('5m'),false);
- for(const s of fx.rows)assert.ok((s.tp-s.entry)/(s.market.endsWith('JPY')?.01:.0001)>29.999);
+ for(const s of fx.rows)assert.ok(s.orderType==='stop'&&s.tp>s.entry&&s.netRR>=.7&&s.netRR<.8);
  const cached=await scanPremium(fx,now+60,()=>{throw Error()});
  assert.equal(cached,fx);assert.equal(calls,27);
 });
@@ -116,9 +116,9 @@ test('4.6.49 BTC selection uses only information known at the signal close',()=>
   assert.equal(btcSetupIssue({...wide,sourceClosedAt:now+1}),null);
  }
 });
-test('4.6.49 FX wick rejection prevents a weak close despite aligned trends',()=>{
+test('Forex rejects excessive range on H1 despite momentum',()=>{
  const f=Object.fromEntries(periods.map(tf=>[tf,feed('EURUSD',tf,20)]));
  assert.ok(propose('EURUSD',f,now));
- f['15m'].at(-1).high+=.0001;
+ f['1h'].at(-1).high+=.001;
  assert.equal(propose('EURUSD',f,now),null);
 });

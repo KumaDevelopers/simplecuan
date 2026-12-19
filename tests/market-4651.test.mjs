@@ -22,7 +22,7 @@ test('Actual BTC release and legacy ledger support',()=>{
 test('Premium can release during entire current M15 slot, not only first five minutes',async()=>{
  const fx=await scanPremium(null,now+600,(id,tf,n)=>feed(id,tf,n));
  assert.equal(fx.rows.length,3);
- assert.ok(fx.rows.every(s=>s.mode==='live'&&s.createdAt===now+600&&s.version==='4.6.52'));
+ assert.ok(fx.rows.every(s=>s.mode==='live'&&s.createdAt===now+600&&s.version==='4.6.55'));
 });
 test('Premium historical replay is causal, dated from Dec 11 and never eligible for public release',()=>{
  const raw={'15m':feed('EURUSD','15m',1000),'4h':feed('EURUSD','4h',120),'1d':feed('EURUSD','1d',180)};
@@ -32,7 +32,7 @@ test('Premium historical replay is causal, dated from Dec 11 and never eligible 
  const pivot=a[Math.floor(a.length/2)];
  const truncated=Object.fromEntries(Object.entries(raw).map(([tf,bars])=>[tf,bars.filter(b=>b.end<=pivot.createdAt+1)]));
  const before=replayCandidates('EURUSD',truncated,premiumHistoryStart,pivot.createdAt+1).candidates.find(s=>s.id===pivot.id);
- for(const k of ['entry','tp','sl','score','createdAt'])assert.equal(before[k],pivot[k]);
+ for(const k of ['entry','tp','sl','score','createdAt'])assert.equal(before[k],pivot.plan?.[k]??pivot[k]);
  assert.equal(distribute([],[{...pivot,status:'pending',createdAt:now}],now).rows.length,0);
 });
 test('Replay loads one pair per cycle, ranks chronologically, and retains small checkpoint after completion',async()=>{

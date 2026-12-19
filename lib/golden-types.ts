@@ -4,6 +4,7 @@ import type { DollarTrend } from "./dollar-context.mjs";
 export type ForexTargetProfile = "balanced" | "extended" | "intraday";
 export type GoldenCosts = { spread: number; commission: number; slippage: number; rateModel?: "crypto-default-rate-v1" };
 export type GoldenSignal = {
+  orderType?: string; trigger?: number;
   id: string; version?: string; market?: string; timeframe: string; side: "buy" | "sell";
   method: string; createdAt: number; issuedAt?: number; sourceClosedAt?: number; expiresAt: number; validFrom?: number; executionTimeframe?: string; outcomeTimeframe?: string;
   entry: number; entryLow: number; entryHigh: number; sl: number; tp: number;

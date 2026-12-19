@@ -3,7 +3,7 @@ import decemberReplay from './premium-dec-replay.json' with {type:'json'};
 // candles closed at the historical decision timestamp; never publish SIM as LIVE.
 import {symbols,periods,propose,advance,hourlyReplay,confirmHourly} from './premium.mjs';
 import {aggregateBars} from '../lib/instruments.mjs';
-import {day} from '../lib/market-policy.mjs';
+import {day,forexWeekday} from '../lib/market-policy.mjs';
 import {detailStart,midnight} from '../lib/market-history.mjs';
 export const premiumHistoryStart=midnight('2026-12-11');
 export function replayCandidates(id,raw,start,end){
@@ -33,6 +33,7 @@ export function selectReplay(candidates,live=[]){
  const selected=[],seen=new Set(live.map(s=>s.id)),counts=new Map(),last=new Map();
  for(const s of live){const slot=Math.floor(s.createdAt/900)*900;slots.set(slot,(slots.get(slot)??0)+1);const d=s.market+day(s.createdAt);counts.set(d,(counts.get(d)??0)+1)}
  for(const s of candidates.sort((a,b)=>a.createdAt-b.createdAt||b.score-a.score||a.market.localeCompare(b.market))){
+  if(!forexWeekday(s.createdAt))continue;
   const d=s.market+day(s.createdAt),prior=last.get(s.market);
   if(live.some(x=>x.market===s.market&&Math.abs(x.createdAt-s.createdAt)<14400))continue;
   if((slots.get(s.createdAt)??0)>=3||seen.has(s.id)||(counts.get(d)??0)>=3||prior&&(s.createdAt-prior.createdAt<14400||!prior.resolvedAt||prior.resolvedAt>s.createdAt))continue;

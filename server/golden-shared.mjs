@@ -32,7 +32,7 @@ export async function history(symbol,frame,limit,before){
 
 function canResumeBtc(prior,at){
  const old=prior?.replayReport;
- return (old?.version===goldenStrategyVersion('BTCUSDT')||['4.6.31','4.6.51'].includes(old?.version)&&Number.isFinite(prior.qualityFrom)&&Number.isFinite(prior.compactFrom))&&old.evaluatedAt<=at&&at-old.evaluatedAt<7200&&
+ return old?.version===goldenStrategyVersion('BTCUSDT')&&old.evaluatedAt<=at&&at-old.evaluatedAt<7200&&
    old.coverage?.['5m']?.status==='ready'&&Number.isFinite(old.coverage['5m'].lastClosedAt);
 }
 export async function scanMarket(symbol,prior){
@@ -156,7 +156,12 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  }
  // Preserve settled BTC observations when a rolling OHLC window loses its warmup.
  if(!gold&&prior?.replayReport){
-   const settled=new Map(prior.replayReport.signals.filter(s=>keep(s)&&['tp','sl','cut'].includes(s.status)&&Number.isFinite(s.r)).map(s=>[s.id,s]));
+   // Rebuild the covered window after an engine upgrade. Never replace LIVE entries.
+   const first=sim.frames['5m'].find(b=>b.closed)?.time;
+   const ready=Number.isFinite(first)&&['5m','15m','30m','1h'].every(tf=>replayReport.coverage[tf]?.status==='ready');
+   const rebuildFrom=ready?Math.max(first+400*300,asOf-5*86400):Infinity;
+   const settled=new Map(prior.replayReport.signals.filter(s=>keep(s)&&
+     (s.version===replayReport.version||s.createdAt<rebuildFrom)&&['tp','sl','cut'].includes(s.status)&&Number.isFinite(s.r)).map(s=>[s.id,s]));
    const merged=replayReport.signals.map(s=>{
      const priorRow=settled.get(s.id);
      settled.delete(s.id);

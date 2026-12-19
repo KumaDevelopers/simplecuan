@@ -146,15 +146,7 @@ export default function Terminal() {
   const goldenRunning=ready&&goldenReady&&costsReady&&profilesReady&&goldenEnabled;
   const forexProfile:ForexTargetProfile=forexProfiles[market.id] ?? defaultForexTargetProfile(market);
   const initGoldenCosts=useCallback((id:string,costs:GoldenCosts)=>setGoldenCosts(previous=>validateCosts(previous[id])?previous:{...previous,[id]:costs}),[setGoldenCosts]);
-  const {store:goldenStore,state:originalGolden}=useGoldenTabs(market,marketState.source,goldenRunning&&goldenMarket,forexProfile);
-  const [allBtc,setAllBtc]=useState(false);
-  const golden=useMemo(()=>{
-    if(market.id!=="BTCUSDT"||allBtc)return originalGolden;
-    const keep=(s:GoldenSignal)=>isOpenGoldenSignal(s)||s.version===goldenStrategyVersion("BTCUSDT");
-    const replay=originalGolden.replayReport;
-    return {...originalGolden,signals:originalGolden.signals.filter(keep),
-      replayReport:replay?{...replay,signals:replay.signals.filter(keep)}:replay};
-  },[market.id,allBtc,originalGolden]);
+  const {store:goldenStore,state:golden}=useGoldenTabs(market,marketState.source,goldenRunning&&goldenMarket,forexProfile);
   const selectedCosts:GoldenCosts|null=golden.costKey?JSON.parse(golden.costKey):null;
   const goldenAsOf = premiumMarket?(premium.feed?.at??0):goldenRecentAsOf(golden);
   const merged=useMemo(()=>reviewedRows(golden),[golden]);
@@ -593,7 +585,7 @@ export default function Terminal() {
               {goldenMarket && <div className="manager-entry">
                 <div className="manager-row">
                   <span className="plot-dot" style={{ background: "#dfba74" }}/>
-                  <div className="manager-title"><strong>Azusa Golden · Native v{goldenStrategyVersion(market.id)} · UI 4.6.53</strong><small>Server {golden.report?.version ? "v"+golden.report.version : "…"} · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
+                  <div className="manager-title"><strong>Azusa Golden · Native v{goldenStrategyVersion(market.id)} · UI 4.6.54</strong><small>Server {golden.report?.version ? "v"+golden.report.version : "…"} · {golden.source} · {golden.revision ? "#"+golden.revision : "sinkronisasi…"}</small><small>{goldenRunning ? `Scanner ${marketTabs.length} tab terbuka` : "Scanner dijeda"} · fundamental</small></div>
                   <button className="subtle-button" onClick={useNativeGolden}>Gunakan Golden native</button>
                   <button type="button" className="icon-btn tiny" aria-pressed={goldenChartVisible} title={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} aria-label={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} onClick={() => setGoldenChartVisible(v => !v)}>{goldenChartVisible ? <Eye size={16}/> : <EyeOff size={16}/>}</button>
                 </div>
@@ -602,16 +594,16 @@ export default function Terminal() {
                 {golden.enabled && !golden.loading && !golden.error && mergedDaily.today && (() => {
                   const day=mergedDaily.days[mergedDaily.today!];
                   const {closed,wins,winRate}=day.outcomes;
-                  return <p className="golden-replay-note">{market.id==="BTCUSDT"&&!allBtc?"BTC v4.6.52":"Gabungan"} · {mergedDaily.today} WIB · {day.issued.totalSignals} rilis · {day.fills} terisi · {wins} menang dari {closed} selesai · WR {winRate==null?"—":winRate.toFixed(1)+"%"} (target 65–70%)</p>;
+                  return <p className="golden-replay-note">Gabungan · {mergedDaily.today} WIB · {day.issued.totalSignals} rilis · {day.fills} terisi · {wins} menang dari {closed} selesai · WR {winRate==null?"—":winRate.toFixed(1)+"%"} (target 65–70%)</p>;
                 })()}
                 <button className="subtle-button" disabled={!golden.report || golden.loading} onClick={() => {
                   const report = golden.report;
                   if (!report) return;
                   const frames = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, data.bars.slice(-(market.category === "Crypto" ? 400 : 180)).map(b => ({time:b.time,end:b.end,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume,closed:b.closed}))]));
                   const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
-                  const replayReport = originalGolden.replayReport;
+                  const replayReport = golden.replayReport;
                   download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
-                    schemaVersion: 3, btcReview:golden.btcReview, combined:{review:market.id==="BTCUSDT"?(allBtc?"Semua versi BTC":"BTC versi aktif"):"Simulasi filter XAUUSD 16 Des 2026 WIB berdasarkan tanggal rilis",daily:mergedDaily,signals:merged}, combinedOriginal:combinedRows(originalGolden), serverRevision:golden.revision, engineVersion: goldenStrategyVersion(market.id), reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
+                    schemaVersion: 3, btcReview:golden.btcReview, combined:{review:market.id==="BTCUSDT"?"BTC LIVE + simulasi teknikal":"Simulasi filter XAUUSD 16 Des 2026 WIB berdasarkan tanggal rilis",daily:mergedDaily,signals:merged}, combinedOriginal:combinedRows(golden), serverRevision:golden.revision, engineVersion: goldenStrategyVersion(market.id), reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
                     market: market.id, source: golden.source, asOf: report.evaluatedAt,
                     frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental, newsSchedule: golden.newsSchedule, newsWatch: report.newsWatch,
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,
@@ -626,7 +618,7 @@ export default function Terminal() {
                 }}>Unduh diagnostik OHLC Golden</button>
                 <label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan kandidat WATCH</label>
               </div>}
-              {premiumMarket&&<div className="manager-entry"><div className="manager-row"><span className="plot-dot" style={{background:"#dfba74"}}/><div className="manager-title"><strong>Azusa Premium · Native v4.6.52 · UI 4.6.53</strong><small>Scanner server · M15–W1 · {market.id}</small><small>{premium.feed?.diagnostics?.[market.id]?.reason??"Menunggu data"}</small></div><button className="subtle-button" onClick={()=>togglePremium(()=>true)}>Gunakan Premium native</button><button className="icon-btn tiny" title={premiumVisible?"Sembunyikan Azusa Premium":"Tampilkan Azusa Premium"} onClick={()=>togglePremium(v=>!v)}>{premiumVisible?<Eye size={16}/>:<EyeOff size={16}/>}</button></div><p className="golden-replay-note">{chartGoldenSignals.filter(isOpenGoldenSignal).length} aktif/pending · {signalLabels} label sinyal</p><a className="subtle-button" href="/api/market?diagnostic" download="Azusa-Premium-diagnostic.json">Unduh diagnostik OHLC Premium</a></div>}
+              {premiumMarket&&<div className="manager-entry"><div className="manager-row"><span className="plot-dot" style={{background:"#dfba74"}}/><div className="manager-title"><strong>Azusa Premium · Native v4.6.52 · UI 4.6.54</strong><small>Scanner server · M15–W1 · {market.id}</small><small>{premium.feed?.diagnostics?.[market.id]?.reason??"Menunggu data"}</small></div><button className="subtle-button" onClick={()=>togglePremium(()=>true)}>Gunakan Premium native</button><button className="icon-btn tiny" title={premiumVisible?"Sembunyikan Azusa Premium":"Tampilkan Azusa Premium"} onClick={()=>togglePremium(v=>!v)}>{premiumVisible?<Eye size={16}/>:<EyeOff size={16}/>}</button></div><p className="golden-replay-note">{chartGoldenSignals.filter(isOpenGoldenSignal).length} aktif/pending · {signalLabels} label sinyal</p><a className="subtle-button" href="/api/market?diagnostic" download="Azusa-Premium-diagnostic.json">Unduh diagnostik OHLC Premium</a></div>}
               <IndicatorManager focusUid={focusIndicator} configs={marketIndicators} scripts={scripts} stats={indicatorState.stats} onChange={updateIndicator} onRemove={uid => setIndicators(items => items.filter(item => item.uid !== uid))} timezone={prefs.tz}/>
             </>}
             {lower === "paper" && <PaperPanel key={market.id} market={market} last={last} live={live} positions={positions} timezone={prefs.tz} onOpen={item => { setPositions(items => [...items, item]); tell("Posisi simulasi dibuka."); }} onClose={closePosition}/>}
@@ -654,7 +646,7 @@ export default function Terminal() {
         </div>
         <div className="sidebar-content">
           {premiumMarket && visibleRight==="signals" && <PremiumPanel key={market.id} pair={market.id} data={premium} visible={premiumVisible} onToggle={()=>togglePremium(v=>!v)} selectedId={focusedGolden} onSelect={selectGoldenResult} timezone={prefs.tz}/>}
-          {goldenMarket && visibleRight === "signals" && <GoldenPanel allBtc={allBtc} setAllBtc={setAllBtc} state={golden} replayForDisplay={replayForDisplay} market={market} timezone={prefs.tz} selectedId={focusedGolden} onSelect={selectGoldenResult} enabled={goldenEnabled} onToggle={() => setGoldenEnabled(value => !value)} costs={selectedCosts} onCosts={costs => setGoldenCosts(value => ({ ...value, [market.id]: costs }))} onForexProfile={profile=>setForexProfiles(value=>({...value,[market.id]:profile}))}/>}
+          {goldenMarket && visibleRight === "signals" && <GoldenPanel state={golden} replayForDisplay={replayForDisplay} market={market} timezone={prefs.tz} selectedId={focusedGolden} onSelect={selectGoldenResult} enabled={goldenEnabled} onToggle={() => setGoldenEnabled(value => !value)} costs={selectedCosts} onCosts={costs => setGoldenCosts(value => ({ ...value, [market.id]: costs }))} onForexProfile={profile=>setForexProfiles(value=>({...value,[market.id]:profile}))}/>}
           {goldenMarket && visibleRight === "prediction" && <NewsPredictionPanel state={golden} market={market} timezone={prefs.tz}/>}
           {visibleRight === "watchlist" && <><Watchlist selected={market.id} favorites={favorites} lastPrice={last?.close} quotes={quotes} onMarket={selectMarket}/>
 </>}
@@ -691,7 +683,7 @@ export default function Terminal() {
         {dialog === "data" && <MarketDataSetup market={usesBiquote ? market : byId.XAUUSD} frame={usesBiquote ? frame : "15m"}/>}
         {dialog === "admin" && <AdminPanel admin={admin}/>}
         {premiumMarket && dialog==="golden" && <PremiumPanel key={market.id} pair={market.id} data={premium} visible={premiumVisible} onToggle={()=>togglePremium(v=>!v)} selectedId={focusedGolden} onSelect={selectGoldenResult} timezone={prefs.tz}/>}
-        {goldenMarket && dialog === "golden" && <><div className="category-filters"><button className={goldenTab === "signals" ? "selected" : ""} onClick={() => setGoldenTab("signals")}>Sinyal semua timeframe</button><button className={goldenTab === "prediction" ? "selected" : ""} onClick={() => setGoldenTab("prediction")}>Skenario otomatis</button></div>{goldenTab === "signals" ? <GoldenPanel allBtc={allBtc} setAllBtc={setAllBtc} state={golden} replayForDisplay={replayForDisplay} market={market} timezone={prefs.tz} selectedId={focusedGolden} onSelect={selectGoldenResult} enabled={goldenEnabled} onToggle={() => setGoldenEnabled(value => !value)} costs={selectedCosts} onCosts={costs => setGoldenCosts(value => ({ ...value, [market.id]: costs }))} onForexProfile={profile=>setForexProfiles(value=>({...value,[market.id]:profile}))}/> : <NewsPredictionPanel state={golden} market={market} timezone={prefs.tz}/>}</>}
+        {goldenMarket && dialog === "golden" && <><div className="category-filters"><button className={goldenTab === "signals" ? "selected" : ""} onClick={() => setGoldenTab("signals")}>Sinyal semua timeframe</button><button className={goldenTab === "prediction" ? "selected" : ""} onClick={() => setGoldenTab("prediction")}>Skenario otomatis</button></div>{goldenTab === "signals" ? <GoldenPanel state={golden} replayForDisplay={replayForDisplay} market={market} timezone={prefs.tz} selectedId={focusedGolden} onSelect={selectGoldenResult} enabled={goldenEnabled} onToggle={() => setGoldenEnabled(value => !value)} costs={selectedCosts} onCosts={costs => setGoldenCosts(value => ({ ...value, [market.id]: costs }))} onForexProfile={profile=>setForexProfiles(value=>({...value,[market.id]:profile}))}/> : <NewsPredictionPanel state={golden} market={market} timezone={prefs.tz}/>}</>}
         {dialog === "settings" && <div className="settings">
           <div className="settings-actions admin-settings-action">
             <button className="subtle-button" onClick={() => setDialog("admin")}><UserRound size={15}/>Akun admin</button>

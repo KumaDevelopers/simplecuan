@@ -1,6 +1,6 @@
 import {detailStart,midnight,keepDetail} from '../lib/market-history.mjs';
 import {markets,byId,aggregateBars,bucketTime} from '../lib/instruments.mjs';
-import {day,open,decimal,pip,performance} from '../lib/market-policy.mjs';
+import {forexWeekday,day,open,decimal,pip,performance} from '../lib/market-policy.mjs';
 
 export const symbols=markets.filter(m=>m.category==='Forex').map(m=>m.id);
 export const periods=['15m','30m','1h','4h','1d','1w'];
@@ -15,7 +15,7 @@ export function hourlyReplay(id,hours,h4,daily,weekly,start,stop){
  const rows=[],p=pip(id),round=x=>+x.toFixed(byId[id].precision);
  for(let i=15;i<hours.length;i++){
   const b=hours[i];
-  if(b.end<start||b.end>=stop)continue;
+  if(!forexWeekday(b.end)||b.end<start||b.end>=stop)continue;
   const hour=(b.end/3600+7)%24;if(hour<7||hour>=20)continue;
   const bars=hours.slice(i-15,i+1);
   const inputs=[bars,...[h4,daily,weekly].map(series=>series.filter(x=>x.end<=b.end).slice(-16))];
@@ -42,6 +42,7 @@ export function confirmHourly(signal,m){
  return bars.length===16&&trend(bars)===direction(signal)&&direction(signal)*(bars.at(-1).close-bars.at(-1).open)>0;
 }
 export function propose(id,frames,now){
+ if(!forexWeekday(now))return null;
  const b=frames['15m'].at(-1),p=pip(id);
  if(!b||now-b.end>=900||b.end>now||periods.some(tf=>frames[tf].length<16))return null;
  const hour=(b.end/3600+7)%24;if(hour<7||hour>=20)return null;
@@ -70,6 +71,7 @@ export function advance(signal,bars){
  const finish=(status,exit,b)=>({...s,status,exit,resolvedAt:b.end,r:d*(exit-s.entry)/risk,pips:decimal(d*(exit-s.entry)/p)});
  for(const b of bars){
   if(!open(s)||!b.closed||b.time<(s.checked??s.validFrom))continue;
+  if(s.status==='pending'&&!forexWeekday(b.time))return {...s,status:'expired',resolvedAt:Math.min(s.expiresAt,b.time)};
   if(s.status==='pending'&&b.time>=s.expiresAt)return {...s,status:'expired',resolvedAt:s.expiresAt};
   if(b.time>(s.checked??s.validFrom))return {...s,status:'unresolved',resolvedAt:b.time};
   s.checked=b.end;
@@ -109,6 +111,7 @@ export async function scanPremium(old,now,history){
    state.rows.push(...rows);
    const gate=performance(rows,now);
    const info=state.diagnostics[id]={gate,last:bars.at(-1)?.end,reason:'Menunggu candle M15 terbaru'};
+   if(!forexWeekday(now)){info.reason='Sabtu–Minggu WIB · rilis Forex tutup';return}
    if(info.last!==slot){state.retry=true;return}
    if(now-slot>=900){info.reason='Menunggu penutupan M15 berikutnya';return}
    if(prior.filter(s=>s.mode==='live'&&day(s.createdAt)===day(now)).length>=3){info.reason='Tiga rilis pair hari ini';return}

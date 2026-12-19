@@ -162,7 +162,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  return <section className="golden-panel">
  <div className="golden-panel-heading"><div><span className="golden-eyebrow">TEKNIKAL MULTI-TIMEFRAME · v4.6.52</span><h3><Sparkles size={18}/>Azusa Premium</h3></div><button className="icon-btn" title="Periksa data terbaru" onClick={data.refresh}><RefreshCw size={15}/></button></div>
  <div className="golden-summary"><span>{pair} · Forex · M15–W1</span><button className={'golden-toggle '+(visible?'on':'')} aria-pressed={visible} onClick={onToggle}>{visible?'Tampil':'Tersembunyi'}</button></div>
- <p className="golden-validation">Rilis 07.00–19.59 WIB · M15 dan H1. TP minimum 30 pip, cut profit ≥15 pip. Target 60% belum terverifikasi.</p>
+ <p className="golden-validation">Senin–Jumat 07.00–19.59 WIB · M15 dan H1. TP minimum 30 pip, cut profit ≥15 pip. Target 60% belum terverifikasi.</p>
  <div className={'golden-context '+(data.error||info?.error?'waiting':'ready')}><ShieldCheck size={17}/><div><strong>{data.error?'Sinkronisasi tertunda':info?.error?'Feed tertunda':'Scanner Premium'}</strong><p>{info?.error||info?.reason||'Menunggu data scanner.'}</p></div></div>
  {back&&<p className="golden-validation">Replay sejak {format(back.start)} WIB · {back.checked}/{back.total} pair. {back.done?(coverage?.archived?'Arsip SIM 11–18 Des digunakan karena feed terbatas.':coverage?.ok?(coverage.partial?'Cakupan pair terbatas.':'Riwayat SIM diperiksa.'):'Histori pair belum tersedia.'):'Sedang memulihkan histori OHLC.'} Riwayat lama dapat memakai H1 tanpa M15. SIM bukan rilis LIVE.</p>}
  {data.feed&&<details className="golden-details"><summary>Riwayat per tanggal · WIB</summary><div className="sm-board sm-side"><Results pair={pair} feed={data.feed} side/></div></details>}
@@ -176,9 +176,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
 export default function GoldenPage(){
  const [pair,set]=useState(''),{feed,error,refresh}=useBoard();
  const [source,chooseSource]=useState('');
- const [legacy,showLegacy]=useState(false);
- const activeOnly=pair==='BTCUSDT'&&!legacy;
- const filtered=feed&&{...feed,gates:source||activeOnly?undefined:feed.gates,historyVersion:source||activeOnly?null:feed.historyVersion,rows:feed.rows.filter(s=>(!source||s.mode===source)&&(!activeOnly||s.version==="4.6.52"||open(s)))};
+ const filtered=feed&&{...feed,gates:source?undefined:feed.gates,historyVersion:source?null:feed.historyVersion,rows:feed.rows.filter(s=>!source||s.mode===source)};
  const todayRows=(filtered?.rows??[]).filter(s=>!pair||s.market===pair);
  const settled=todayRows.filter(s=>s.resolvedAt&&day(s.resolvedAt)===day(feed!.at));
  const stats=combineStats([counters(settled)]);
@@ -190,7 +188,7 @@ export default function GoldenPage(){
  <div className="sm-filters"><select aria-label="Pilih pair" value={pair} onChange={e=>set(e.target.value)}><option value="">Semua pair</option>
  {markets.filter(m=>m.category==='Forex'||['BTCUSDT','XAUUSD'].includes(m.id)).map(m=><option key={m.id}>{m.id}</option>)}</select>
  {pair&&<a href={'/chart?signals&symbol='+pair+'&tf=15m'}>Buka chart ↗</a>}</div>
- {pair==='BTCUSDT'&&<div className="sm-filters"><button aria-pressed={!legacy} onClick={()=>showLegacy(false)}>BTC v4.6.52</button><button aria-pressed={legacy} onClick={()=>showLegacy(true)}>Semua versi</button></div>}</div>
+ </div>
  {error&&<p role="alert">Sinkronisasi tertunda. Periksa waktu data.</p>}
  {!!feed?.blocked?.length&&<p>Feed tertunda · {feed.blocked.join(', ')}</p>}
  {feed&&filtered?<>{feed.backfill&&(!pair||byId[pair]?.category==='Forex')&&<small>{'Forex · SIM sejak '+format(feed.backfill.start)+' WIB · '+feed.backfill.checked+'/'+feed.backfill.total+' pair diperiksa'}</small>}<Results pair={pair} feed={filtered}/></>:!error&&<p>Memuat Signal Market…</p>}

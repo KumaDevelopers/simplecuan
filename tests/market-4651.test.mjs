@@ -15,7 +15,7 @@ function feed(id,tf,n,at=now){
  });
 }
 test('Actual BTC release and legacy ledger support',()=>{
- assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.52');
+ assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.54');
  assert.ok(supportsGoldenSignalVersion('4.6.31'));
  assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.46');
 });

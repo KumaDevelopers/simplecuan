@@ -1,10 +1,10 @@
 "use client";
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {ArrowUpRight,CalendarDays,ChevronLeft,ChevronRight,Newspaper,RefreshCw,Search,X} from 'lucide-react';
+import {ArrowUpRight,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,Newspaper,RefreshCw,Search,X} from 'lucide-react';
 import {newsCache} from '../lib/news-cache';
 
 import type {NewsArticle} from '../lib/market-news.mjs';
-import {isRecentNews,NEWS_PAGE_SIZE,NEWS_CATEGORIES,newsDateWib,minNewsDateWib} from '../lib/news-retention.mjs';
+import {isRecentNews,NEWS_PAGE_SIZE,NEWS_CATEGORIES,NEWS_RETENTION_DAYS,newsDateWib,minNewsDateWib} from '../lib/news-retention.mjs';
 import {formatDate,siteRequest} from './sc-shared';
 
 type Feed={latestArticle?:string|null;articles:NewsArticle[];sources:{name:string;url:string;count:number}[];updatedAt:string|null;total:number;totalArticles:number;page:number;pageSize:number;refreshing:boolean;refreshError:boolean};
@@ -96,9 +96,17 @@ export default function MarketNews(){
  const [feed,setFeed]=useState<Feed|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[revision,refresh]=useState(0),[source,setSource]=useState(''),[category,setCategory]=useState('Semua'),[query,setQuery]=useState(''),[page,setPage]=useState(0);
  const [dateMode,setDateMode]=useState<'all'|'today'|'yesterday'|'date'>('all');
  const [pickedDate,setPickedDate]=useState('');
+ const [availableSources,setAvailableSources]=useState<Feed['sources']>([]);
  const today=newsDateWib(),minDate=minNewsDateWib();
  const yesterday=new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10);
- const date=dateMode==='today'?today:dateMode==='yesterday'?yesterday:dateMode==='date'?pickedDate:'';
+ const archiveDates=Array.from({length:NEWS_RETENTION_DAYS+1},(_,i)=>new Date(Date.parse(today+'T00:00:00Z')-i*86400000).toISOString().slice(0,10)).filter(d=>d>=minDate);
+ const date=dateMode==='today'?today:dateMode==='yesterday'?yesterday:dateMode==='date'?(pickedDate>=minDate&&pickedDate<=today?pickedDate:minDate):'';
+ const readableDate=(d:string)=>new Date(d+'T00:00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+ const shortDate=(d:string)=>new Date(d+'T00:00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
+ const rangeLabel=dateMode==='today'?'Hari ini':dateMode==='yesterday'?'Kemarin':date?readableDate(date):'7 hari terakhir';
+ const filtered=!!(source||query.trim()||category!=='Semua'||dateMode!=='all');
+ function resetFilters(){setSource('');setQuery('');setCategory('Semua');setDateMode('all');setPickedDate('');setPage(0);}
+
  const chooseDate=(mode:typeof dateMode)=>{setDateMode(mode);setPage(0);};
  const [selected,setSelected]=useState<NewsArticle|null>(null);
  const selectedRef=useRef<NewsArticle|null>(null),hoverTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
@@ -111,7 +119,7 @@ export default function MarketNews(){
   const params=new URLSearchParams({source,category,q:query,page:String(page),date});
   const key='/api/kabar?'+params.toString();
   const cached=pages.peek(key);
-  setFeed(cached??null);setBusy(!cached);setError('');
+  setFeed(cached??null);if(cached)setAvailableSources(cached.sources);setBusy(!cached);setError('');
   async function load(){
    if(running||!current||selectedRef.current)return;
    running=true;
@@ -119,7 +127,7 @@ export default function MarketNews(){
    try{
     const data=await pages.load(key,()=>siteRequest<Feed>(key,undefined,'GET',12000),true);
     if(current){
-     setFeed(data);setError('');
+     setFeed(data);setAvailableSources(data.sources);setError('');
      if(data.refreshing)retry=setTimeout(()=>{if(document.visibilityState==='visible')void load();},data.totalArticles?8000:2500);
     }
    }catch(e){if(current)setError((e as Error).message||'Berita belum dapat dimuat. Coba muat ulang.');}
@@ -138,20 +146,26 @@ export default function MarketNews(){
  // Server enforces the seven-day boundary; the local check also hides an article
  // that expires while a tab is open, even if the refresh request is still pending.
  const rows=(feed?.articles??[]).filter(a=>isRecentNews(a)&&a.summary?.trim());
- const sources=[...(feed?.sources??[])].sort((a,b)=>Number(b.count>0)-Number(a.count>0)||a.name.localeCompare(b.name,'id'));
+ const sources=[...(feed?.sources??availableSources)].sort((a,b)=>Number(b.count>0)-Number(a.count>0)||a.name.localeCompare(b.name,'id'));
  const size=feed?.pageSize??NEWS_PAGE_SIZE,total=Math.max(1,Math.ceil((feed?.total??0)/size)),current=feed?.page??0;
  return <section id="berita" className="sc-news-page"><div className="sc-feature-head"><div><h2><Newspaper/>Berita pasar</h2><small>{feed?`${feed.totalArticles.toLocaleString('id-ID')} artikel · ${feed.sources.length} sumber · 7 hari terakhir`:'Forex, emas, kripto & ekonomi · 7 hari terakhir'}</small></div><button className="outline sc-compact-button" disabled={busy} onClick={()=>refresh(v=>v+1)}><RefreshCw size={16}/><span>{busy?'Memuat':'Perbarui'}</span></button></div>
- <div className="sc-news-controls"><div className="sc-news-search"><Search size={17}/><input aria-label="Cari berita" placeholder="Cari berita..." value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/></div><select aria-label="Sumber berita" value={source} onChange={e=>{setSource(e.target.value);setPage(0)}}><option value="">Semua sumber{feed?` (${feed.sources.length})`:''}</option>{sources.map(s=><option key={s.name} value={s.name}>{s.name} ({s.count})</option>)}</select></div>
- <div className="sc-news-dates" role="group" aria-label="Filter waktu berita WIB">
-  <span className="sc-news-dates-label"><CalendarDays size={16}/> Waktu (WIB)</span>
-  <div className="sc-news-date-presets">
-   <button type="button" aria-pressed={dateMode==='all'} onClick={()=>chooseDate('all')}>7 hari terakhir</button>
-   <button type="button" aria-pressed={dateMode==='today'} onClick={()=>chooseDate('today')}>Hari ini</button>
-   <button type="button" aria-pressed={dateMode==='yesterday'} onClick={()=>chooseDate('yesterday')}>Kemarin</button>
+ <div className="sc-news-filter-panel" aria-label="Filter berita">
+  <div className="sc-news-filter-head"><b>Filter berita</b><button type="button" className="sc-news-reset" onClick={resetFilters} disabled={!filtered}>Reset filter</button></div>
+  <div className="sc-news-filter-fields">
+   <div className="sc-news-field"><label htmlFor="news-search">Pencarian</label><div className="sc-news-search"><Search size={18}/><input id="news-search" type="search" placeholder="Cari judul berita..." value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/>{query&&<button type="button" className="sc-news-clear" aria-label="Hapus pencarian" onClick={()=>{setQuery('');setPage(0)}}><X size={16}/></button>}</div></div>
+   <div className="sc-news-field"><label htmlFor="news-source">Sumber berita</label><div className="sc-news-select-wrap"><select id="news-source" value={source} onChange={e=>{setSource(e.target.value);setPage(0)}}><option value="">Semua sumber</option>{sources.map(s=><option key={s.name} value={s.name}>{s.name} ({s.count})</option>)}</select><ChevronDown size={16} aria-hidden="true"/></div></div>
   </div>
-  <label className="sc-news-date-custom" data-active={dateMode==='date'}><span>Tanggal</span><input type="date" aria-label="Pilih tanggal berita WIB" value={dateMode==='date'?pickedDate:''} min={minDate} max={today} onChange={e=>{setPickedDate(e.target.value);chooseDate('date')}}/></label>
+  <div className="sc-news-filter-group"><div className="sc-news-field-label" id="news-period-label"><CalendarDays size={16}/> Periode berita <span>WIB</span></div>
+   <div className="sc-news-period-grid" role="group" aria-labelledby="news-period-label">
+    <button type="button" aria-pressed={dateMode==='all'} onClick={()=>chooseDate('all')}>7 hari terakhir</button>
+    <button type="button" aria-pressed={dateMode==='today'} onClick={()=>chooseDate('today')}>Hari ini</button>
+    <button type="button" aria-pressed={dateMode==='yesterday'} onClick={()=>chooseDate('yesterday')}>Kemarin</button>
+    <div className="sc-news-select-wrap sc-news-date-select" data-active={dateMode==='date'}><select aria-label="Pilih tanggal berita WIB" value={dateMode==='date'?date:''} onChange={e=>{if(e.target.value){setPickedDate(e.target.value);chooseDate('date')}else chooseDate('all')}}><option value="">Pilih tanggal</option>{archiveDates.map(d=><option key={d} value={d}>{shortDate(d)}</option>)}</select><ChevronDown size={16} aria-hidden="true"/></div>
+   </div>
+  </div>
+  <div className="sc-news-filter-group"><div className="sc-news-field-label" id="news-category-label">Kategori</div><div className="sc-news-category-grid" role="group" aria-labelledby="news-category-label">{categories.map(c=><button type="button" key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);setPage(0)}}>{c}</button>)}</div></div>
  </div>
- <div className="sc-chip-row" aria-label="Kategori berita">{categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);setPage(0)}}>{c}</button>)}</div>
+ <div className="sc-news-results-head" aria-live="polite"><b>{busy?'Memuat berita…':feed?feed.total.toLocaleString('id-ID')+' artikel':'Berita pasar'}</b><span>{rangeLabel}{category!=='Semua'?' · '+category:''}</span></div>
  {error&&<p className="sc-feed-notice" role="alert">{error}</p>}
  {feed?.refreshing&&<p className="sc-feed-notice">{feed.totalArticles?'Sumber berita sedang diperbarui. Arsip yang tersedia tetap dapat dibaca.':'Mengumpulkan berita dari seluruh sumber…'}</p>}
  {!feed?.refreshing&&feed?.refreshError&&<p className="sc-feed-notice">Sumber belum mengirim berita baru. Artikel yang masih tersimpan tetap ditampilkan.</p>}
@@ -160,7 +174,7 @@ export default function MarketNews(){
    const card=<><div className="sc-news-glyph"><Newspaper size={19}/></div><div className="sc-news-copy"><div className="sc-news-meta"><b>{a.source}</b><span>{a.category}</span>{a.publishedAt&&<time dateTime={a.publishedAt}>{formatDate(a.publishedAt)} WIB</time>}</div><h3>{a.title}</h3><span className="sc-news-read">Baca ringkasan</span></div><ChevronRight size={19} className="sc-news-arrow"/></>;
    return <button type="button" className="sc-news-item" key={key} onPointerEnter={()=>scheduleWarm(a)} onPointerLeave={()=>clearTimeout(hoverTimer.current)} onFocus={()=>scheduleWarm(a)} onBlur={()=>clearTimeout(hoverTimer.current)} onClick={()=>selectArticle(a)} aria-haspopup="dialog">{card}</button>;
  })}</div>
- {(busy||!rows.length)&&<div className="panel sc-feed-empty">{busy||feed?.refreshing?'Memuat berita pasar…':feed?'Tidak ada artikel pada filter ini.':'Berita belum tersedia.'}{!busy&&source&&feed?.sources.find(s=>s.name===source)&&<a className="sc-news-source-link" href={feed.sources.find(s=>s.name===source)!.url} target="_blank" rel="noopener noreferrer">Buka situs sumber <ArrowUpRight size={15}/></a>}</div>}
+ {(busy||!rows.length)&&<div className="panel sc-feed-empty">{busy?'Memuat berita pasar…':feed?'Tidak ada artikel pada filter ini.':'Berita belum tersedia.'}{!busy&&source&&feed?.sources.find(s=>s.name===source)&&<a className="sc-news-source-link" href={feed.sources.find(s=>s.name===source)!.url} target="_blank" rel="noopener noreferrer">Buka situs sumber <ArrowUpRight size={15}/></a>}</div>}
  {!!feed?.total&&<div className="sc-list-pagination"><small>{current*size+1}–{Math.min(feed.total,(current+1)*size)} dari {feed.total.toLocaleString('id-ID')}</small><div><button aria-label="Halaman sebelumnya" disabled={busy||current===0} onClick={()=>setPage(current-1)}><ChevronLeft size={19}/></button><span>{current+1} / {total}</span><button aria-label="Halaman berikutnya" disabled={busy||current+1>=total} onClick={()=>setPage(current+1)}><ChevronRight size={19}/></button></div></div>}
  {feed?.updatedAt&&<small className="sc-feed-updated">Sinkronisasi {formatDate(feed.updatedAt)} WIB{feed.latestArticle&&" · Artikel terbaru "+formatDate(feed.latestArticle)+" WIB"}</small>}
  {selected&&<ArticlePreview key={selected.url} article={selected} onClose={()=>selectArticle(null)}/>}

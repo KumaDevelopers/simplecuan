@@ -1,10 +1,10 @@
 "use client";
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {ArrowUpRight,ChevronLeft,ChevronRight,Newspaper,RefreshCw,Search,X} from 'lucide-react';
+import {ArrowUpRight,CalendarDays,ChevronLeft,ChevronRight,Newspaper,RefreshCw,Search,X} from 'lucide-react';
 import {newsCache} from '../lib/news-cache';
 
 import type {NewsArticle} from '../lib/market-news.mjs';
-import {isRecentNews,NEWS_PAGE_SIZE,NEWS_CATEGORIES} from '../lib/news-retention.mjs';
+import {isRecentNews,NEWS_PAGE_SIZE,NEWS_CATEGORIES,newsDateWib,minNewsDateWib} from '../lib/news-retention.mjs';
 import {formatDate,siteRequest} from './sc-shared';
 
 type Feed={latestArticle?:string|null;articles:NewsArticle[];sources:{name:string;url:string;count:number}[];updatedAt:string|null;total:number;totalArticles:number;page:number;pageSize:number;refreshing:boolean;refreshError:boolean};
@@ -94,6 +94,12 @@ function ArticlePreview({article,onClose}:{article:NewsArticle;onClose:()=>void}
 
 export default function MarketNews(){
  const [feed,setFeed]=useState<Feed|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[revision,refresh]=useState(0),[source,setSource]=useState(''),[category,setCategory]=useState('Semua'),[query,setQuery]=useState(''),[page,setPage]=useState(0);
+ const [dateMode,setDateMode]=useState<'all'|'today'|'yesterday'|'date'>('all');
+ const [pickedDate,setPickedDate]=useState('');
+ const today=newsDateWib(),minDate=minNewsDateWib();
+ const yesterday=new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+ const date=dateMode==='today'?today:dateMode==='yesterday'?yesterday:dateMode==='date'?pickedDate:'';
+ const chooseDate=(mode:typeof dateMode)=>{setDateMode(mode);setPage(0);};
  const [selected,setSelected]=useState<NewsArticle|null>(null);
  const selectedRef=useRef<NewsArticle|null>(null),hoverTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  function selectArticle(article:NewsArticle|null){selectedRef.current=article;clearTimeout(hoverTimer.current);setSelected(article);}
@@ -102,7 +108,7 @@ export default function MarketNews(){
  // Fetch one filtered page, debounce text input, and keep an open tab current.
  useEffect(()=>{
   let current=true,running=false,retry:ReturnType<typeof setTimeout>|undefined;
-  const params=new URLSearchParams({source,category,q:query,page:String(page)});
+  const params=new URLSearchParams({source,category,q:query,page:String(page),date});
   const key='/api/kabar?'+params.toString();
   const cached=pages.peek(key);
   setFeed(cached??null);setBusy(!cached);setError('');
@@ -125,7 +131,7 @@ export default function MarketNews(){
   const visible=()=>{if(document.visibilityState==='visible')void load();};
   document.addEventListener('visibilitychange',visible);
   return()=>{current=false;clearTimeout(retry);clearTimeout(debounce);clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
- },[source,category,query,page,revision]);
+ },[source,category,query,page,date,revision]);
  useEffect(()=>{
   if(feed&&source&&!feed.sources.some(s=>s.name===source)){setSource('');setPage(0);}
  },[feed,source]);
@@ -136,6 +142,15 @@ export default function MarketNews(){
  const size=feed?.pageSize??NEWS_PAGE_SIZE,total=Math.max(1,Math.ceil((feed?.total??0)/size)),current=feed?.page??0;
  return <section id="berita" className="sc-news-page"><div className="sc-feature-head"><div><h2><Newspaper/>Berita pasar</h2><small>{feed?`${feed.totalArticles.toLocaleString('id-ID')} artikel · ${feed.sources.length} sumber · 7 hari terakhir`:'Forex, emas, kripto & ekonomi · 7 hari terakhir'}</small></div><button className="outline sc-compact-button" disabled={busy} onClick={()=>refresh(v=>v+1)}><RefreshCw size={16}/><span>{busy?'Memuat':'Perbarui'}</span></button></div>
  <div className="sc-news-controls"><div className="sc-news-search"><Search size={17}/><input aria-label="Cari berita" placeholder="Cari berita..." value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/></div><select aria-label="Sumber berita" value={source} onChange={e=>{setSource(e.target.value);setPage(0)}}><option value="">Semua sumber{feed?` (${feed.sources.length})`:''}</option>{sources.map(s=><option key={s.name} value={s.name}>{s.name} ({s.count})</option>)}</select></div>
+ <div className="sc-news-dates" role="group" aria-label="Filter waktu berita WIB">
+  <span className="sc-news-dates-label"><CalendarDays size={16}/> Waktu (WIB)</span>
+  <div className="sc-news-date-presets">
+   <button type="button" aria-pressed={dateMode==='all'} onClick={()=>chooseDate('all')}>7 hari terakhir</button>
+   <button type="button" aria-pressed={dateMode==='today'} onClick={()=>chooseDate('today')}>Hari ini</button>
+   <button type="button" aria-pressed={dateMode==='yesterday'} onClick={()=>chooseDate('yesterday')}>Kemarin</button>
+  </div>
+  <label className="sc-news-date-custom" data-active={dateMode==='date'}><span>Tanggal</span><input type="date" aria-label="Pilih tanggal berita WIB" value={dateMode==='date'?pickedDate:''} min={minDate} max={today} onChange={e=>{setPickedDate(e.target.value);chooseDate('date')}}/></label>
+ </div>
  <div className="sc-chip-row" aria-label="Kategori berita">{categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);setPage(0)}}>{c}</button>)}</div>
  {error&&<p className="sc-feed-notice" role="alert">{error}</p>}
  {feed?.refreshing&&<p className="sc-feed-notice">{feed.totalArticles?'Sumber berita sedang diperbarui. Arsip yang tersedia tetap dapat dibaca.':'Mengumpulkan berita dari seluruh sumber…'}</p>}

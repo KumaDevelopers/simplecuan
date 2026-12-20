@@ -477,6 +477,14 @@ html[data-sc-theme="dark"] { color-scheme: dark; }
 .sc-news-search{display:flex;align-items:center;gap:9px;min-width:0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--portal-surface);color:var(--muted)}
 .sc-portal .sc-news-search input{border:0;background:transparent;outline:none;min-width:0;width:100%;padding:10px 0;font-size:13px}
 .sc-news-search:focus-within{outline:2px solid var(--accent);outline-offset:1px}.sc-news-search svg{flex:none}
+.sc-news-dates{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:13px;min-width:0}
+.sc-news-dates-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:750;color:var(--muted);white-space:nowrap}
+.sc-news-date-presets{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.sc-news-date-presets button{min-height:37px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--portal-surface);font-size:12px;font-weight:700}
+.sc-portal .sc-news-date-presets button[aria-pressed=true]{border-color:var(--accent);color:var(--g);background:var(--portal-hover)}
+.sc-news-date-custom{display:flex;align-items:center;gap:7px;min-height:37px;padding:4px 9px;border:1px solid var(--line);border-radius:9px;background:var(--portal-surface);font-size:12px;font-weight:700;color:var(--muted)}
+.sc-news-date-custom[data-active=true],.sc-news-date-custom:focus-within{border-color:var(--accent);color:var(--g);background:var(--portal-hover)}
+.sc-portal .sc-news-date-custom input{min-width:120px;max-width:145px;padding:2px 0;border:0;outline:none;background:transparent;color:var(--text);font-size:12px}
 .sc-chip-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .sc-chip-row button{padding:8px 15px;min-height:37px;border:1px solid var(--line);border-radius:9px;background:var(--portal-surface);font-size:13px;font-weight:700;white-space:nowrap}
 .sc-portal .sc-chip-row button[aria-pressed=true],.sc-portal .sc-golden-pairs button[aria-pressed=true]{background:var(--portal-hover);color:var(--g);border-color:var(--accent)}
@@ -507,6 +515,7 @@ html[data-sc-theme="dark"] { color-scheme: dark; }
 @media(max-width:600px){
  .sc-portal .sc-portal-content{padding:16px 12px calc(78px + env(safe-area-inset-bottom,0px))}.sc-portal .sc-portal-top-inner{padding:8px 12px;gap:9px}.sc-portal .sc-portal-breadcrumb strong{font-size:14px}.sc-portal .sc-portal-breadcrumb small{font-size:10px}
  .sc-portal .sc-feature-head{margin-bottom:14px;gap:7px}.sc-portal .sc-feature-head h2{font-size:22px}.sc-portal .sc-feature-head small{font-size:11px}.sc-portal .sc-compact-button{min-height:42px;padding:8px 10px;font-size:12px}
+ .sc-news-dates{gap:7px}.sc-news-dates-label{width:100%}.sc-news-date-presets{gap:5px}.sc-news-date-presets button{padding:7px 9px;font-size:11px}.sc-news-date-custom{padding:5px 8px}.sc-portal .sc-news-date-custom input{font-size:12px;min-width:112px}
  .sc-news-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}.sc-news-controls input,.sc-news-controls select{font-size:12px!important}.sc-news-search{padding:0 8px}.sc-chip-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px}.sc-chip-row button{min-height:40px;padding:8px 11px;flex:none;font-size:12px}.sc-news-item{padding:12px 10px;gap:8px}.sc-news-glyph{width:32px;height:32px}.sc-news-copy h3{font-size:14px}.sc-news-meta{font-size:10px;gap:3px 6px}.sc-news-meta time{font-size:10px}.sc-news-arrow{width:14px}
  .sc-golden-grid,.sc-indicator-grid{grid-template-columns:1fr;gap:9px}.sc-golden-card,.sc-indicator-card{padding:12px}.sc-golden-pairs button{padding:10px;gap:8px}.sc-pair-icon{width:33px;height:33px}.sc-golden-pairs b{font-size:13px}.sc-golden-pairs small{font-size:11px}.sc-indicator-header{align-items:stretch;flex-direction:column;gap:7px}.sc-indicator-header .sc-news-search{width:100%}.sc-indicator-builtin{min-height:52px}.sc-indicator-actions a{flex:1}
  .sc-portal .sc-dashboard-grid{gap:12px}.sc-portal .sc-dashboard-tickers{margin-top:12px}.sc-portal .sc-shortcut-grid a{min-height:52px;font-size:12px;padding:9px;gap:7px}.sc-portal .sc-shortcut-grid a svg:last-child{display:none}.sc-portal .sc-dash-market .marketbox{padding:10px}.sc-portal .sc-dash-market .frames{flex-wrap:wrap}.sc-portal .sc-dash-market .frames small{margin-left:0}.sc-portal .sc-device-notice{font-size:11px}

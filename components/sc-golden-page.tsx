@@ -53,9 +53,9 @@ function Card({s}:{s:Row}){
 export function PublicFeed(){
  const {feed,error}=useBoard(true,'/api/signals');
  return <section id="sinyal" className="sm-board"><h2>Sinyal gratis</h2>
- <p>Signal Market · Target neto 50 pip per hari WIB</p>
+ <p>Signal Market</p>
  {error&&<p role="alert">Pembaruan tertunda. Periksa waktu rilis.</p>}
- {feed?<><p><b>{feed.day} · {feed.net} pip</b> · {feed.remaining?'Sisa '+feed.remaining+' pip':'Target tercapai'}</p>
+ {feed?<><p><b>{feed.day} · {feed.net ?? 0} pip</b></p>
  <div className="sm-grid">{feed.rows.map(s=><Card key={s.id} s={s}/>)}</div>
  {!feed.rows.length&&<p>Menunggu setup yang memenuhi syarat.</p>}</>:!error&&<p>Memuat sinyal…</p>}</section>;
 }

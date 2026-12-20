@@ -53,7 +53,7 @@ export async function refreshNewsArchive(sql:Sql,collect:(save:(articles:NewsArt
 }
 
 // Filter, count and page on Neon, so the browser never downloads thousands of rows.
-export async function archiveFeed(sql:Sql,{source,category,query,page}:NewsQuery){
+export async function archiveFeed(sql:Sql,{source,category,query,page,date}:NewsQuery){
  const [row]=await sql`WITH fresh AS (
    SELECT * FROM sc_market_news_archive WHERE article_key LIKE 'pub:%'
    AND length(btrim(summary))>=35 AND url NOT LIKE 'https://news.google.com/%'
@@ -62,6 +62,7 @@ export async function archiveFeed(sql:Sql,{source,category,query,page}:NewsQuery
    SELECT * FROM fresh WHERE (${source}='' OR source=${source})
    AND (${category}='Semua' OR category=${category} OR (category='Forex & emas' AND ${category} IN ('Emas','Forex')))
    AND (${query}='' OR strpos(lower(title||' '||source),lower(${query}))>0)
+   AND (${date}='' OR to_char(published_at AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD')=${date})
  ), stats AS (SELECT count(*)::int AS total FROM filtered), bounds AS (
    SELECT total,least(${page}::int,greatest(0,(total-1)/${NEWS_PAGE_SIZE}::int)) AS page FROM stats
  ), page_rows AS (

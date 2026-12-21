@@ -1,3 +1,4 @@
+import {broadcastCommand,fxRoom,isBroadcastCallback} from './telegram-fx.mjs';
 import {createHash,createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 export const claimURL='https://simplecuanid.com/paket/gratis#kode-unik';
 export const room=()=>process.env.ORLENA_CHAT_ID?.trim()||'';
@@ -29,7 +30,7 @@ const button=(text,url)=>({text,url});
 const nameOf=user=>[user.first_name,user.last_name].filter(Boolean).join(' ').slice(0,100)||'teman';
 const render=(text,user,c)=>text.replaceAll('{target}',String(c.target)).replaceAll('{nama}',()=>nameOf(user));
 const help='/invite — tautan undangan pribadi\n/status — undangan yang bisa ditukar\n/redeem — ambil kode lewat chat pribadi\n/rules — aturan grup\n/help — bantuan';
-const modHelp='Admin, balas pesan anggota dengan /mute 30, /unmute, /kick, /ban, /unban, /pin atau /del. Gunakan /announce teks untuk pengumuman.';
+const modHelp='Admin, balas pesan anggota dengan /mute 30, /unmute, /kick, /ban, /unban, /pin atau /del. Gunakan /announce teks untuk pengumuman. Ketik /broadcast di chat pribadi untuk mengirim poster promo.';
 export async function setup(){
  if(!ready())throw Error('env');
  const me=await telegram('getMe');
@@ -37,15 +38,34 @@ export async function setup(){
  const chat=await telegram('getChat',{chat_id:room()});
  const rights=await telegram('getChatMember',{chat_id:room(),user_id:me.id});
  if(chat.type!=='supergroup'||!admin(rights)||!rights.can_invite_users)throw Error('rights');
- await telegram('setMyName',{name:'OrlenaBot'});
+ if(fxRoom()){
+  const fx=await telegram('getChat',{chat_id:fxRoom()});
+  const access=await telegram('getChatMember',{chat_id:fxRoom(),user_id:me.id});
+  if(!['supergroup','channel'].includes(fx.type)||!admin(access)||(fx.type==='channel'&&access.status!=='creator'&&!access.can_post_messages))throw Error('fx rights');
+ }
+ await telegram('setMyName',{name:'SimpleCuan'});
  await telegram('setMyCommands',{commands:['start','invite','status','redeem','rules','help'].map((command,i)=>({command,description:['Mulai OrlenaBot','Tautan pribadi','Cek undangan','Tukar undangan','Aturan grup','Bantuan'][i]}))});
- await telegram('setWebhook',{url:'https://simplecuanid.com/api/orlena',secret_token:process.env.ORLENA_WEBHOOK_SECRET,allowed_updates:['message','chat_member'],max_connections:1});
+ await telegram('setWebhook',{url:'https://simplecuanid.com/api/orlena',secret_token:process.env.ORLENA_WEBHOOK_SECRET,allowed_updates:['message','chat_member','callback_query'],max_connections:1});
  return {group:chat.title,moderate:!!rights.can_restrict_members,remove:!!rights.can_delete_messages,pin:!!rights.can_pin_messages};
 }
 
 export async function processUpdate(sql,update,api=telegram){
  const g=room(), ev=update.update_id, change=update.chat_member,m=update.message;
  if(!Number.isSafeInteger(ev))return;
+ if(isBroadcastCallback(update)){
+  const q=update.callback_query;
+  if(q.from?.is_bot||q.message?.chat?.type!=='private')return;
+  const [c]=await sql`SELECT enabled FROM sc_bot_config`;
+  if(!c?.enabled)return api('answerCallbackQuery',{callback_query_id:q.id,text:'Bot sedang nonaktif.'});
+  return broadcastCommand(sql,update,api,g,async who=>admin(await api('getChatMember',{chat_id:g,user_id:who})));
+ }
+ // A verified admin can discover the new supergroup ID without disabling the webhook.
+ if(m?.chat?.type==='supergroup'&&String(m.chat.id)!==g&&m.from&&!m.from.is_bot&&!m.sender_chat&&
+   ['/fxid','/fxid@'+username().toLowerCase()].includes(m.text?.trim().toLowerCase())){
+  if(!admin(await api('getChatMember',{chat_id:g,user_id:m.from.id})))return;
+  if(!admin(await api('getChatMember',{chat_id:m.chat.id,user_id:m.from.id})))return;
+  return api('sendMessage',{chat_id:m.from.id,text:'ID grup '+m.chat.title+': '+m.chat.id+'\nGunakan sebagai ORLENA_FX_CHAT_ID di Vercel.'});
+ }
  const dm=m?.chat.type==='private';
  if(change?String(change.chat.id)!==g:!m||m.from?.is_bot||m.sender_chat||!m.from||(!dm&&String(m.chat.id)!==g)||!m.text?.startsWith('/'))return;
  const [c]=await sql`SELECT * FROM sc_bot_config`;
@@ -65,6 +85,10 @@ export async function processUpdate(sql,update,api=telegram){
  const who=m.from.id,chat=m.chat.id, [token,...args]=m.text.trim().split(/\s+/);
  const [cmd,mention]=token.toLowerCase().split('@');
  if(mention&&mention!==username().toLowerCase())return;
+ if(['/broadcast','/broaadcast'].includes(cmd)){
+  if(!dm){if(!admin(await check(who)))return;return send(chat,'Untuk broadcast, admin buka chat pribadi bot lalu ketik /broadcast.',[button('Buka SimpleCuanBot',botURL())]);}
+  return broadcastCommand(sql,update,api,g,async who=>admin(await check(who)));
+ }
  const startButton=[button('Buka OrlenaBot',botURL())];
  const groupButtons=[button('Gabung SimpleCuan Chat','https://t.me/simplecuanchat')];
  // User-specific responses and moderation confirmations are private.

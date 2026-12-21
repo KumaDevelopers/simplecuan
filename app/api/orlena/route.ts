@@ -7,7 +7,7 @@ export async function POST(req:Request){
  if(!sql)return new Response(null,{status:503});
  const u=await req.json().catch(()=>null);
  if(!Number.isSafeInteger(u?.update_id))return new Response(null,{status:400});
- if(!u.chat_member&&!u.message?.text?.startsWith("/"))return Response.json({ok:true});
+ if(!u.chat_member&&!u.callback_query&&!u.message?.text?.startsWith("/"))return Response.json({ok:true});
  try{
   const rows=await sql`INSERT INTO sc_bot_updates(id) VALUES(${u.update_id}) ON CONFLICT DO NOTHING RETURNING id`;
   if(rows.length){

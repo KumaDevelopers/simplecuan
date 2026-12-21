@@ -7,7 +7,7 @@ export async function GET(){
   const sql=database();
   if(!sql)throw Error();
   const feed=await board(sql,'public_feed');
-  if(feed)return Response.json(feed,{headers});
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json(visible,{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{status:503});
 }

@@ -1,3 +1,4 @@
+import {publicActive,activationTime,publicResult,resultName} from '../lib/market-policy.mjs';
 import {createHash} from 'node:crypto';
 export const fxRoom=()=>{
  const id=process.env.ORLENA_FX_CHAT_ID?.trim()||'';
@@ -57,16 +58,16 @@ export async function deliver(sql,api,destination,key,method,body){
 
 export function signalCandidates(feed,now=Math.floor(Date.now()/1000)){
  return (Array.isArray(feed?.rows)?feed.rows:[]).filter(s=>s&&s.id&&s.mode==='live'&&
-  ['pending','active'].includes(s.status)&&['buy','sell','long','short'].includes(String(s.side).toLowerCase())&&
+  publicActive(s)&&activationTime(s)<=now&&now-activationTime(s)<=600&&['buy','sell','long','short'].includes(String(s.side).toLowerCase())&&
   Number.isFinite(s.sharedAt)&&s.sharedAt<=now&&now-s.sharedAt<=600&&
-  (s.status!=='pending'||Number(s.expiresAt)>now)&&[s.entry,s.tp,s.sl].every(Number.isFinite)).slice(0,3);
+  [s.entry,s.tp,s.sl].every(Number.isFinite)).slice(0,3);
 }
 export function signalMessage(s){
  return '📊 <b>SINYAL GRATIS • SimpleCuan FX</b>\n\n'+
   '<b>'+esc(s.market)+'</b> • '+esc(s.timeframe)+' • '+esc(String(s.side).toUpperCase())+(s.orderType==='stop'?' STOP':'')+
-  '\nStatus: '+(s.status==='active'?'Aktif':'Menunggu entry')+
+  '\nStatus: '+'Aktif'+
   '\nEntry: '+esc(s.entry)+'\nTake Profit: '+esc(s.tp)+'\nStop Loss: '+esc(s.sl)+
-  '\nRilis gratis: '+esc(wib(s.sharedAt*1000))+footer;
+  '\nRilis gratis: '+esc(wib(Math.max(s.sharedAt,activationTime(s))*1000))+footer;
 }
 export function predictionMessage(p){
  const bias={usd_up:'USD menguat',usd_down:'USD melemah',mixed:'Campuran / netral'}[p.bias]||'—';
@@ -75,6 +76,37 @@ export function predictionMessage(p){
  return '📰 <b>PREDIKSI NEWS GRATIS • SimpleCuan FX</b>\n\n<b>'+esc(p.title)+'</b>'+
   '\nJadwal news: '+esc(wib(p.release_at))+'\nArah: '+bias+
   '\n\n'+esc(excerpt)+footer;
+}
+export function resultMessage(s){
+ const pipText=(s.pips>0?'+':'')+s.pips;
+ const tf=String(s.timeframe).replace(/^(\d+)([mhdw])$/i,(_,n,u)=>u.toUpperCase()+n);
+ return '<b>'+esc(resultName(s).toUpperCase())+' • '+pipText+' pips</b>\n'+
+  esc(s.market)+' • '+esc(String(s.side).toUpperCase())+' • '+esc(tf)+
+  (Number.isFinite(s.exit)?'\nExit: '+esc(s.exit):'')+'\nSelesai: '+esc(wib(s.resolvedAt*1000));
+}
+async function replyToResults(sql,feed,api,destination,now){
+ // Matching a sent post in this exact destination also prevents member-only results leaking.
+ const candidates=new Map();
+ for(const s of feed?.fxOutcomes??feed?.rows??[]){
+  if(!s?.id||!publicResult(s)||s.resolvedAt>now||now-s.resolvedAt>=86400)continue;
+  candidates.set('signal:'+hash(s.id),s);
+ }
+ if(!candidates.size)return [];
+ const originals=await sql`SELECT original.delivery_key,original.message_id FROM sc_telegram_delivery original
+  WHERE original.destination=${destination} AND original.state='sent' AND original.message_id>0
+   AND original.delivery_key IN (SELECT jsonb_array_elements_text(${JSON.stringify([...candidates.keys()])}::jsonb))
+   AND NOT EXISTS (SELECT 1 FROM sc_telegram_delivery reply WHERE reply.destination=original.destination
+    AND reply.delivery_key='result:'||original.delivery_key AND (reply.state<>'rejected' OR reply.attempts>=4 OR reply.touched_at>=now()-interval '30 seconds'))
+  ORDER BY original.touched_at LIMIT 3`;
+ const replies=[];
+ for(const original of originals){
+  const s=candidates.get(original.delivery_key),message_id=Number(original.message_id);
+  if(!s||!Number.isSafeInteger(message_id)||message_id<=0)continue;
+  replies.push(await deliver(sql,api,destination,'result:'+original.delivery_key,'sendMessage',{
+   text:resultMessage(s),parse_mode:'HTML',reply_parameters:{message_id,allow_sending_without_reply:false}
+  }));
+ }
+ return replies;
 }
 export async function publishFx(sql,feed,api,now=Math.floor(Date.now()/1000)){
  const destination=fxRoom();
@@ -88,6 +120,7 @@ export async function publishFx(sql,feed,api,now=Math.floor(Date.now()/1000)){
    text:signalMessage(s),parse_mode:'HTML',link_preview_options:{is_disabled:true},reply_markup:keyboard
   }));
  }
+ results.push(...await replyToResults(sql,feed,api,destination,now));
  // Same visibility rule as non-member page: only latest public card.
  const [p]=await sql`WITH latest AS (
   SELECT id,title,analysis,bias,release_at,reveal_at FROM sc_predictions

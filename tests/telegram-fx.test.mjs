@@ -4,7 +4,7 @@ import {fxRoom,signalCandidates,publishFx,promoCaption,promoPhoto} from '../serv
 import {processUpdate} from '../server/orlena.mjs';
 Object.assign(process.env,{ORLENA_CHAT_ID:'-100999',ORLENA_FX_CHAT_ID:'-100888',ORLENA_TOKEN:'dummy',ORLENA_USERNAME:'SimpleCuanBot'});
 const now=Math.floor(Date.now()/1000);
-const sample={id:'public-one',mode:'live',status:'active',side:'buy',entry:1.1,tp:1.2,sl:1.0,sharedAt:now,market:'EURUSD',timeframe:'1h'};
+const sample={id:'public-one',mode:'live',status:'active',filledAt:now,side:'buy',entry:1.1,tp:1.2,sl:1.0,sharedAt:now,market:'EURUSD',timeframe:'1h'};
 const config={enabled:true};
 function fixture(){
  const delivered=new Set(),calls=[],queries=[];

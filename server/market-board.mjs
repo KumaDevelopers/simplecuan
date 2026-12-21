@@ -6,7 +6,7 @@ import {resumePremiumHistory,historyProgress} from './premium-history.mjs';
 import {scanPremium} from './premium.mjs';
 import {combinedRows,statusGroups} from '../lib/golden-combined.mjs';
 import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
-import {distribute,performance} from '../lib/market-policy.mjs';
+import {activeFeed,publicResult,distribute,performance} from '../lib/market-policy.mjs';
 
 export function compact(data){
  const state={...data,signals:data.report.signals};
@@ -14,8 +14,8 @@ export function compact(data){
  const groups=statusGroups(state,all);
  groups.incomplete=all.filter(s=>s.status==='unresolved');
  const rows=Object.values(groups).flat().map(s=>{
-  const {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version}=s;
-  return {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
+  const {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version}=s;
+  return {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
     engine:'Golden',pips:goldenRealizedAmount(s,data.market)?.value??null};
  });
  return {rows,at:data.updatedAt,gate:performance(rows,data.updatedAt)};
@@ -47,7 +47,7 @@ export async function refresh(sql,old={},worker=false){
  }
  const free=distribute(old.free??[],rows,at,blocked);
  return {batch,checkpoint:{fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{at,rows,gates,blocked,cutoff,historyVersion,
-  backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:{at,...free}};
+  backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,...free,fxOutcomes:free.rows.filter(publicResult)})};
 }
 export async function board(sql,kind,worker=false){
  if(worker||process.env.GOLDEN_EXTERNAL_WORKER!=='1'){
@@ -77,7 +77,7 @@ export async function board(sql,kind,worker=false){
   return row?.members?{...row.members,inputs:row.inputs}:null;
  }
  const [row]=kind==='public_feed'?await sql`SELECT public_feed FROM sc_market_board WHERE id=1`:await sql`SELECT members FROM sc_market_board WHERE id=1`;
- return row?.[kind];
+ return kind==='public_feed'?activeFeed(row?.[kind]):row?.[kind];
 }
 
 // Read once per archive version, independent of the normal minute polling.

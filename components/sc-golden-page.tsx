@@ -3,7 +3,7 @@ import {useEffect,useState,useMemo} from 'react';
 import {Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
 import {SignalCard} from './golden-panels';
 import {markets,byId} from '../lib/instruments.mjs';
-import {day,open,done,pip,decimal} from '../lib/market-policy.mjs';
+import {day,open,done,pip,decimal,publicActive,activationTime,publicResult,resultName} from '../lib/market-policy.mjs';
 import type {GoldenSignal} from '../lib/golden-types';
 type Row=GoldenSignal & {market:string;engine:string;pips:number|null};
 import {counters,combineStats,eventDay,inRange,periodRange,movePeriod} from '../lib/market-history.mjs';
@@ -35,29 +35,33 @@ export function useBoard(enabled=true,url='/api/market'){
  },[enabled,url,attempt]);
  return {feed,error,refresh:()=>refresh(n=>n+1)};
 }
-function Card({s}:{s:Row}){
+function Card({s,free=false}:{s:Row;free?:boolean}){
  const fmt=(n:number)=>n.toFixed(byId[s.market].precision);
  const distance=(v:number)=>decimal(Math.abs(v-s.entry)/pip(s.market));
  const tone=s.status==='pending'?'pending':s.status==='active'?'active':done(s)?(s.r??0)>0?'win':(s.r??0)<0?'loss':'flat':'flat';
  return <article className="sm-card" data-tone={tone}>
  <div className="sm-line sm-meta"><span>{s.mode==='technical-replay'?'SIM':'LIVE'} · {s.engine} {s.version&&'v'+s.version}</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Chart ↗</a></div>
- <div className="sm-line"><b>{s.market} · <span className={'sm-'+s.side}>{s.side.toUpperCase()}{s.orderType==="stop"?" STOP":""}</span> {frames[s.timeframe]}</b><strong>{s.status==='cut'?((s.r??0)>0?'Cut profit':(s.r??0)<0?'Cut loss':'BE'):names[s.status]}</strong></div>
+ <div className="sm-line"><b>{s.market} · <span className={'sm-'+s.side}>{s.side.toUpperCase()}{s.orderType==="stop"?" STOP":""}</span> {frames[s.timeframe]}</b><strong>{done(s)?resultName(s):names[s.status]}</strong></div>
  <small>Konfluensi {s.orderType==="stop"?Math.round(s.score):s.score}/100 · {s.mode==='technical-replay'?'Simulasi OHLC':'Observasi virtual'}</small>
  <div className="sm-levels">{([['Entry',s.entry],['TP',s.tp],['SL',s.sl]] as const).map(([k,v])=><span key={k}><small>{k}</small><b>{fmt(v)}</b>{k!=='Entry'&&<small>{distance(v)} pip</small>}</span>)}</div>
- <small>Rilis {format(s.createdAt)} WIB</small>
+ <small>{free?'Aktif':'Rilis'} {format(free?activationTime(s):s.createdAt)} WIB</small>
  {s.status==='pending'&&<small>{s.orderType==="stop"?"Stop":"Limit"} {s.validFrom?format(s.validFrom)+' – ':''}{format(s.expiresAt)} WIB</small>}
  {s.trailingStop&&<small>SL berjalan {fmt(s.trailingStop.price)}</small>}
- {s.resolvedAt&&<small>Selesai {format(s.resolvedAt)} WIB {s.pips!=null&&<b>{s.pips>0?'+':''}{s.pips} pip</b>}</small>}
+ {s.status==='unresolved'&&s.resolvedAt&&<small>Data belum lengkap pada {format(s.resolvedAt)} WIB. Hasil belum dihitung.</small>}
+ {s.status!=='unresolved'&&s.resolvedAt&&<small>Selesai {format(s.resolvedAt)} WIB {s.pips!=null&&<b>{s.pips>0?'+':''}{s.pips} pip</b>}</small>}
  </article>;
 }
 export function PublicFeed(){
  const {feed,error}=useBoard(true,'/api/signals');
+ const active=error?[]:feed?.rows.filter(publicActive)??[];
+ const results=feed?.rows.filter(s=>publicResult(s)&&s.resolvedAt!=null&&day(s.resolvedAt)===feed?.day)??[];
  return <section id="sinyal" className="sm-board"><h2>Sinyal gratis</h2>
  <p>Signal Market</p>
- {error&&<p role="alert">Pembaruan tertunda. Periksa waktu rilis.</p>}
+ {error&&<p role="alert">Pembaruan tertunda. Menunggu data terbaru.</p>}
  {feed?<><p><b>{feed.day} · {feed.net ?? 0} pip</b></p>
- <div className="sm-grid">{feed.rows.map(s=><Card key={s.id} s={s}/>)}</div>
- {!feed.rows.length&&<p>Menunggu setup yang memenuhi syarat.</p>}</>:!error&&<p>Memuat sinyal…</p>}</section>;
+ <div className="sm-grid">{active.map(s=><Card key={s.id} s={s} free/>)}</div>
+ {!error&&!active.length&&<p>Belum ada sinyal gratis yang aktif.</p>}
+ {results.length>0&&<><h3>Hasil hari ini · WIB</h3><div className="sm-grid">{results.map(s=><Card key={s.id} s={s} free/>)}</div></>}</>:!error&&<p>Memuat sinyal…</p>}</section>;
 }
 type Basis='createdAt'|'resolvedAt'|'filledAt';
 type Period='all'|'day'|'week'|'month';

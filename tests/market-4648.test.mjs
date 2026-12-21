@@ -6,7 +6,7 @@ import {byId,frames,bucketTime} from '../lib/instruments.mjs';
 import {scanPremium,advance,periods,symbols} from '../server/premium.mjs';
 import {board} from '../server/market-board.mjs';
 const now=Date.parse('2026-12-18T07:00:00Z')/1000;
-const signal=(id,engine,score)=>({id,engine,market:engine==='Premium'?'EURUSD':'BTCUSDT',score,createdAt:now,mode:'live',status:'pending',expiresAt:now+900});
+const signal=(id,engine,score)=>({id,engine,market:engine==='Premium'?'EURUSD':'BTCUSDT',score,createdAt:now,filledAt:now,mode:'live',status:'active',expiresAt:now+900});
 const a=signal('a','Golden',90),b=signal('b','Premium',90),c=signal('c','Premium',96);
 const end=(s,pips,status)=>({...s,pips,status,r:Math.sign(pips),resolvedAt:now});
 test('BTC, EURUSD, USDJPY distances and direction',()=>{
@@ -18,7 +18,7 @@ test('Public feed selects one fresh LIVE, best score, Golden wins ties',()=>{
  assert.equal(distribute([],[b,a],now).rows[0].id,'a');
  assert.equal(distribute([],[a,c],now).rows[0].id,'c');
  assert.equal(distribute([],[a,c],now,['EURUSD']).rows[0].id,'a');
- assert.equal(distribute([],[{...a,mode:'technical-replay'},{...b,createdAt:now-200}],now).rows.length,0);
+ assert.equal(distribute([],[{...a,mode:'technical-replay'},{...b,createdAt:now-200,filledAt:now-200}],now).rows.length,0);
  assert.equal(distribute([a],[a,c],now).rows.length,1);
 });
 test('36 - 40 needs 54, no more releases at net 50, WIB roll',()=>{
@@ -88,17 +88,17 @@ test('Premium sell, no profit credited on ambiguous first touch',()=>{
 import {btcSetupIssue} from '../lib/btc-setup-quality.mjs';
 import {propose} from '../server/premium.mjs';
 import {refresh} from '../server/market-board.mjs';
-test('4.6.49 zero wins does not block a valid Premium limit or its public selection',async()=>{
+test('4.6.49 zero wins does not block a valid Premium setup, which remains private while pending',async()=>{
  const past=symbols.map(market=>({...end(b,-40,'sl'),id:'loss-'+market,market,createdAt:now-86400,resolvedAt:now-18000}));
  const fx=await scanPremium({rows:past},now,feed);
  const released=fx.rows.filter(s=>s.status==='pending');
  assert.equal(released.length,3);
  for(const row of released)assert.equal(fx.diagnostics[row.market].gate.wr,0);
- assert.equal(distribute([],fx.rows,now).rows[0].id,released[0].id);
+ assert.equal(distribute([],fx.rows,now).rows.length,0);
 });
 test('4.6.49 old WR hold flags in a persisted checkpoint cannot block public distribution',async()=>{
  const at=Math.floor(Date.now()/1000);
- const golden={BTCUSDT:{revision:12,at,gate:{wr:25,hold:true},rows:[{...a,createdAt:at,expiresAt:at+900}]}};
+ const golden={BTCUSDT:{revision:12,at,gate:{wr:25,hold:true},rows:[{...a,createdAt:at,filledAt:at,expiresAt:at+900}]}};
  const fx={slot:bucketTime(at,'15m'),diagnostics:{},rows:[],backfill:{done:true}};
  const sql=async()=>[{revision:12,payload:null,failed:false}];
  const result=await refresh(sql,{golden,fx},true);

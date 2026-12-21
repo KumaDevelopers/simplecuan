@@ -1,3 +1,4 @@
+import {continueWeekend,recoverQuarterHours,resumable} from './fx-continuity.mjs';
 import {detailStart,midnight,keepDetail} from '../lib/market-history.mjs';
 import {markets,byId,aggregateBars,bucketTime} from '../lib/instruments.mjs';
 import {forexWeekday,day,open,decimal,pip,performance} from '../lib/market-policy.mjs';
@@ -41,6 +42,7 @@ function advanceStop(s,bars){
  for(const b of bars){
   if(!open(s)||!b.closed||b.time<(s.checked??s.validFrom))continue;
   if(s.status==='pending'&&(b.time>=s.expiresAt||!forexWeekday(b.time)))return {...s,status:'expired',resolvedAt:Math.min(b.time,s.expiresAt)};
+  if(b.time!==(s.checked??s.validFrom))continueWeekend(s,b);
   if(b.time!==(s.checked??s.validFrom)||b.end-b.time!==3600)return {...s,status:'unresolved',resolvedAt:b.time};
   s.checked=b.end;
   const worst=d>0?b.low:b.high,best=d>0?b.high:b.low,pending=s.status==='pending';
@@ -73,7 +75,7 @@ export function advance(signal,bars){
   if(!open(s)||!b.closed||b.time<(s.checked??s.validFrom))continue;
   if(s.status==='pending'&&!forexWeekday(b.time))return {...s,status:'expired',resolvedAt:Math.min(s.expiresAt,b.time)};
   if(s.status==='pending'&&b.time>=s.expiresAt)return {...s,status:'expired',resolvedAt:s.expiresAt};
-  if(b.time>(s.checked??s.validFrom))return {...s,status:'unresolved',resolvedAt:b.time};
+  if(b.time>(s.checked??s.validFrom)&&!continueWeekend(s,b))return {...s,status:'unresolved',resolvedAt:b.time};
   s.checked=b.end;
   const worst=d===1?b.low:b.high,best=d===1?b.high:b.low;
   const pending=s.status==='pending';
@@ -105,9 +107,17 @@ export async function scanPremium(old,now,history){
   }
   try{
    const raw=await history(id,'15m',200);
-   const bars=raw.filter(b=>b.closed&&b.end<=now);
+   const bars=await recoverQuarterHours(id,raw,prior,now,history);
    const hourly=completeHours(bars,now);
-   const rows=prior.map(s=>advance(s,s.timeframe==='1h'?hourly:bars));
+   const rows=prior.map(s=>{
+    const series=s.orderType==='stop'||s.timeframe==='1h'?hourly:bars;
+    if(!resumable(s,now))return advance(s,series);
+    const {resolvedAt,gapAttempts=0,...rest}=s;
+    const next=advance({...rest,status:'active'},series);
+    if(next.status==='unresolved'||next.checked===s.checked||next.status==='active'&&next.checked<=resolvedAt)
+      return {...s,gapAttempts:gapAttempts+1};
+    return {...next,recoveredAt:now};
+   });
    state.rows.push(...rows);
    const gate=performance(rows,now);
    const info=state.diagnostics[id]={gate,last:bars.at(-1)?.end,reason:'Menunggu candle M15 terbaru'};

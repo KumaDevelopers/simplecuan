@@ -12,7 +12,7 @@ test('Weekend WIB blocks Forex live, replay and free releases without blocking B
  assert.equal(forexWeekday(sat+172800),true);
  for(const now of [sat,sat+43200,sat+86400,sat+172799]){
   assert.equal(forexWeekday(now),false);
-  const s={id:'fx',engine:'Premium',market:'EURUSD',createdAt:now,status:'active',score:95,mode:'live'};
+  const s={id:'fx',engine:'Premium',market:'EURUSD',createdAt:now,filledAt:now,status:'active',score:95,mode:'live'};
   assert.equal(distribute([],[s],now).rows.length,0);
   assert.equal(distribute([],[{...s,market:'BTCUSDT',engine:'Golden'}],now).rows.length,1);
   assert.equal(selectReplay([s]).length,0);

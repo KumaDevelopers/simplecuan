@@ -10,6 +10,6 @@ test('Native heading and BTC strategy use the current release, preserving earlie
  assert.ok(supportsGoldenSignalVersion('4.6.25'));
  const input=JSON.parse(readFileSync('tests/fixtures/trend/BTCUSDT-1797058586.json','utf8'));
  const report=evaluateGoldenSignals({...input,mode:'technical-replay',options:{trendGuard:true,expand:true,limitEntryOffsetPolicy:true,wibSessionPolicy:true,nonGoldProtection:true}});
- assert.equal(report.version,'4.6.54');
- assert.ok(report.signals.length && report.signals.every(s=>s.version==='4.6.54'));
+ assert.equal(report.version,'4.6.57');
+ assert.ok(report.signals.length && report.signals.every(s=>s.version==='4.6.57'));
 });

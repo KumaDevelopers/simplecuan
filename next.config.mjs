@@ -16,7 +16,7 @@ const config = {
   env: {
     PINETS_DISABLE_LTF_SLICING: "1",
   },
-  outputFileTracingIncludes: { "/api/goldguard": ["./indicators/GoldGuard.pine"], "/api/snapshot": ["./server/snapshots/*.json"] },
+  outputFileTracingIncludes: { "/api/orlena": ["./public/telegram/referral-promo.jpg"], "/api/goldguard": ["./indicators/GoldGuard.pine"], "/api/snapshot": ["./server/snapshots/*.json"] },
   experimental: { cpus: 2 },
   webpack(webpackConfig) {
     webpackConfig.module.rules.push({ test: /\.worker\.mjs$/, type: "javascript/auto" });

@@ -48,6 +48,7 @@ export async function deliver(sql,api,destination,key,method,body){
  catch(e){
   const state=Number(e?.status)===429?'rejected':'unknown';
   await sql`UPDATE sc_telegram_delivery SET state=${state},touched_at=now() WHERE destination=${destination} AND delivery_key=${key}`;
+  if(method==='sendPhoto'&&[400,403].includes(e?.status))return 'Telegram '+e.status+' — '+String(e.description||'periksa ID dan izin posting').slice(0,160);
   return state;
  }
  await sql`UPDATE sc_telegram_delivery SET state='sent',message_id=${result?.message_id??null},touched_at=now() WHERE destination=${destination} AND delivery_key=${key}`;
@@ -62,7 +63,7 @@ export function signalCandidates(feed,now=Math.floor(Date.now()/1000)){
 }
 export function signalMessage(s){
  return '📊 <b>SINYAL GRATIS • SimpleCuan FX</b>\n\n'+
-  '<b>'+esc(s.market)+'</b> • '+esc(s.timeframe)+' • '+esc(String(s.side).toUpperCase())+
+  '<b>'+esc(s.market)+'</b> • '+esc(s.timeframe)+' • '+esc(String(s.side).toUpperCase())+(s.orderType==='stop'?' STOP':'')+
   '\nStatus: '+(s.status==='active'?'Aktif':'Menunggu entry')+
   '\nEntry: '+esc(s.entry)+'\nTake Profit: '+esc(s.tp)+'\nStop Loss: '+esc(s.sl)+
   '\nRilis gratis: '+esc(wib(s.sharedAt*1000))+footer;
@@ -107,28 +108,43 @@ export async function broadcastCommand(sql,update,api,chatRoom,checkAdmin){
  if(chat?.type!=='private'||String(chat.id)!==String(who))return;
  const answer=text=>api('answerCallbackQuery',{callback_query_id:q.id,text,show_alert:true});
  if(!await checkAdmin(who))return q?answer('Perintah khusus admin SimpleCuan Chat.'):api('sendMessage',{chat_id:who,text:'Perintah khusus admin SimpleCuan Chat.'});
- if(!q){
+ const direct=!q&&/^\/broa{1,2}dcast(?:@\w+)?\s+(chat|fx|both)$/i.exec(m.text.trim())?.[1]?.toLowerCase();
+ if(!q&&!direct){
+  let hint='';
+  try{
+   const info=await api('getWebhookInfo',{});
+   if(info.url===site+'/api/orlena'&&Array.isArray(info.allowed_updates)&&info.allowed_updates.length&&!info.allowed_updates.includes('callback_query')){
+    await api('setWebhook',{url:info.url,secret_token:process.env.ORLENA_WEBHOOK_SECRET,
+      allowed_updates:[...new Set([...info.allowed_updates,'message','chat_member','callback_query'])],max_connections:1,drop_pending_updates:false});
+   }
+  }catch{hint='\nWebhook belum dapat diperiksa.';}
   const rows=[[{text:'SimpleCuan Chat',callback_data:'scpromo:chat'}]];
   if(fxRoom())rows.push([{text:'SimpleCuan FX',callback_data:'scpromo:fx'}],[{text:'Kedua grup',callback_data:'scpromo:both'}]);
   rows.push([{text:'Batal',callback_data:'scpromo:cancel'}]);
-  return api('sendMessage',{chat_id:who,text:'Pilih tujuan broadcast poster Invite 5 Teman.'+(!fxRoom()?'\nFX belum dikonfigurasi.':''),reply_markup:{inline_keyboard:rows}});
+  return api('sendMessage',{chat_id:who,text:'Pilih tujuan broadcast poster Invite 5 Teman.'+(!fxRoom()?'\nFX belum dikonfigurasi.':'\nJika tombol tidak merespons, ketik /broadcast both untuk mengirim ke kedua tujuan.')+hint,reply_markup:{inline_keyboard:rows}});
  }
- const target=q.data.split(':')[1];
- if(!Number.isSafeInteger(q.message?.message_id)||!Number.isFinite(q.message?.date)||Math.floor(Date.now()/1000)-q.message.date>3600)return answer('Menu kedaluwarsa. Ketik /broadcast lagi.');
+ const target=direct||q.data.split(':')[1];
+ const mid=q?.message?.message_id??m?.message_id;
+ if(q&&(!Number.isSafeInteger(q.message?.message_id)||!Number.isFinite(q.message?.date)||Math.floor(Date.now()/1000)-q.message.date>3600))return answer('Menu kedaluwarsa. Ketik /broadcast lagi.');
  if(target==='cancel'){
   await answer('Dibatalkan.');
   await api('editMessageReplyMarkup',{chat_id:who,message_id:q.message.message_id,reply_markup:{inline_keyboard:[]}}).catch(()=>{});
   return;
  }
  const destinations=target==='chat'?[[chatRoom,'SimpleCuan Chat']]:target==='fx'?[[fxRoom(),'SimpleCuan FX']]:[[chatRoom,'SimpleCuan Chat'],[fxRoom(),'SimpleCuan FX']];
- if(destinations.some(([id])=>!id))return answer('ID SimpleCuan FX belum dikonfigurasi.');
- await api('answerCallbackQuery',{callback_query_id:q.id,text:'Mengirim broadcast…'});
- const notes=[];
- for(const [id,label] of destinations){
-  const state=await deliver(sql,api,id,'promo:'+who+':'+q.message.message_id,'sendPhoto',{
-   photo:promoPhoto,caption:promoCaption,parse_mode:'HTML',reply_markup:keyboard
-  });
-  notes.push(label+': '+({sent:'terkirim ✅',skipped:'sudah diproses / cek riwayat grup',rejected:'ditolak Telegram (coba setelah 30 detik)',unknown:'gagal atau tidak pasti — cek grup sebelum mengulang'}[state]));
- }
+ if(destinations.some(([id])=>!id))return q?answer('ID FX belum diatur.'):api('sendMessage',{chat_id:who,text:'ID FX belum diatur.'});
+ if(!Number.isSafeInteger(mid))return;
+ if(q)await api('answerCallbackQuery',{callback_query_id:q.id,text:'Mengirim broadcast…'}).catch(()=>{});
+ const notes=await Promise.all(destinations.map(async ([id,label])=>{
+  try{
+   const state=await deliver(sql,api,id,'promo:'+who+':'+mid,'sendPhoto',{
+    photo:promoPhoto,caption:promoCaption,parse_mode:'HTML',reply_markup:keyboard
+   });
+   const status={sent:'terkirim ✅',skipped:'sudah diproses, cek riwayat',rejected:'Telegram 429, tunggu sebelum mencoba lagi',unknown:'hasil tidak pasti, cek grup sebelum mengulang'};
+   return label+': '+(status[state]??state);
+  }catch(e){
+   return label+': '+(e.code==='42P01'?'tabel belum ada, jalankan db/telegram-fx.sql di Neon.':'status database tidak pasti, cek riwayat sebelum mengulang.');
+  }
+ }));
  return api('sendMessage',{chat_id:who,text:notes.join('\n')});
 }

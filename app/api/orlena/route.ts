@@ -1,5 +1,6 @@
 import {database} from '../../../server/member-auth';
 import {processUpdate,ready,validSecret} from '../../../server/orlena.mjs';
+export const maxDuration=60;
 export const runtime='nodejs';
 export async function POST(req:Request){
  if(!ready()||!validSecret(req.headers.get('x-telegram-bot-api-secret-token')))return new Response(null,{status:403});

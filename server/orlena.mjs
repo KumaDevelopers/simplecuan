@@ -1,3 +1,5 @@
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
 import {broadcastCommand,fxRoom,isBroadcastCallback} from './telegram-fx.mjs';
 import {createHash,createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 export const claimURL='https://simplecuanid.com/paket/gratis#kode-unik';
@@ -17,11 +19,19 @@ export function codeFor(id){
  return 'SCID-'+hex.match(/.{6}/g).join('-');
 }
 export async function telegram(method,body={}){
+ let request={headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+ if(method==='sendPhoto'&&body.photo==='https://simplecuanid.com/telegram/referral-promo.jpg'){
+  const jpg=await readFile(path.join(process.cwd(),'public/telegram/referral-promo.jpg'));
+  const form=new FormData();
+  for(const [key,value] of Object.entries(body))if(key!=='photo')form.append(key,typeof value==='object'?JSON.stringify(value):String(value));
+  form.append('photo',new Blob([jpg],{type:'image/jpeg'}),'referral.jpg');
+  request={body:form};
+ }
  const res=await fetch('https://api.telegram.org/bot'+process.env.ORLENA_TOKEN+'/'+method,{
-  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(7000)
+  method:'POST',...request,cache:'no-store',signal:AbortSignal.timeout(method==='sendPhoto'?15000:7000)
  });
  const data=await res.json();
- if(!res.ok||!data.ok)throw Object.assign(Error('Telegram menolak permintaan'),{status:res.status});
+ if(!res.ok||!data.ok)throw Object.assign(Error('Telegram menolak permintaan'),{status:data.error_code||res.status,description:data.description});
  return data.result;
 }
 export const member=m=>['creator','administrator','member'].includes(m?.status)||(m?.status==='restricted'&&m.is_member===true);

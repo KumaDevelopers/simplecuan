@@ -213,7 +213,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
 }
 
 export function SignalCard({ signal, market, selected, timezone, onClick }: { signal: GoldenSignal; market: Market; selected: boolean; timezone: string; onClick: () => void }) {
-  const stopOrder = market.category==="Forex" && signal.orderType==="stop";
+  const stopOrder = (market.category==="Forex"||market.id==="BTCUSDT") && signal.orderType==="stop";
   const buy = signal.side === "buy";
   const early = signal.status === "cut";
   const result = isGoldenOutcome(signal) ? goldenRealizedAmount(signal, market) : null;

@@ -14,8 +14,8 @@ export function compact(data){
  const groups=statusGroups(state,all);
  groups.incomplete=all.filter(s=>s.status==='unresolved');
  const rows=Object.values(groups).flat().map(s=>{
-  const {id,market,timeframe,side,status,entry,tp,sl,score,createdAt,filledAt,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version}=s;
-  return {id,market,timeframe,side,status,entry,tp,sl,score,createdAt,filledAt,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
+  const {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version}=s;
+  return {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
     engine:'Golden',pips:goldenRealizedAmount(s,data.market)?.value??null};
  });
  return {rows,at:data.updatedAt,gate:performance(rows,data.updatedAt)};

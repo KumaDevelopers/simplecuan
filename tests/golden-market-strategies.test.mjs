@@ -32,7 +32,9 @@ for(const [market,profile,method,fixture,spread] of [['XAUUSD','gold',GOLD_CHANN
    const frames=fixture(tf,side),input={market,frames,asOf:NOW+5,fundamental:macro,costs:{spread,commission:0,slippage:0},options:{cryptoStrategy:"legacy-v428"}};
    const report=evaluateGoldenSignals(input),find=r=>r.signals.find(s=>s.method===method&&s.timeframe===tf),s=find(report);
    assert.ok(s,JSON.stringify(report.candidates.filter(c=>c.timeframe===tf)));
-   assert.equal(report.profile,profile);assert.equal(s.side,side===1?'buy':'sell');assert.equal(s.status,'pending');assert.equal(s.createdAt,NOW+5);assert.equal(s.filledAt,null);assert.ok(side*(s.entry-s.sl)>0&&side*(s.tp-s.entry)>0);assert.ok(s.netRR>=1.2);if(profile==='forex')assert.ok(s.plannedNetPips>=FOREX_MIN_NET_PIPS[tf]-1e-6);
+   const expected=market==='BTCUSDT'&&tf==='30m'?-side:side;
+   if(expected!==side)assert.equal(s.orderType,'stop');
+   assert.equal(report.profile,profile);assert.equal(s.side,expected===1?'buy':'sell');assert.equal(s.status,'pending');assert.equal(s.createdAt,NOW+5);assert.equal(s.filledAt,null);assert.ok(expected*(s.entry-s.sl)>0&&expected*(s.tp-s.entry)>0);assert.ok(s.netRR>=1.2);if(profile==='forex')assert.ok(s.plannedNetPips>=FOREX_MIN_NET_PIPS[tf]-1e-6);
    assert.equal(find(evaluateGoldenSignals({...input,fundamental:null})),undefined);assert.equal(find(evaluateGoldenSignals({...input,fundamental:{...macro,bias:side===1?'bearish':'bullish'}})),undefined);
    if(higher[tf])assert.equal(find(evaluateGoldenSignals({...input,frameAvailability:{[higher[tf]]:{available:false}}})),undefined);
    const wrong=market==='BTCUSDT'?'EURUSD':'BTCUSDT';assert.equal(find(evaluateGoldenSignals({...input,market:wrong})),undefined);

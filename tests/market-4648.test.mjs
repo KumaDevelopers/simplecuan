@@ -14,11 +14,11 @@ test('BTC, EURUSD, USDJPY distances and direction',()=>{
   assert.deepEqual(goldenRealizedAmount({side:'sell',entry,exit,status:'tp'},byId[market]),{value,unit:'pips'});
  }
 });
-test('Public feed selects one fresh LIVE, best score, Golden wins ties',()=>{
+test('Public feed selects one active LIVE or SIM, best score, Golden wins ties',()=>{
  assert.equal(distribute([],[b,a],now).rows[0].id,'a');
  assert.equal(distribute([],[a,c],now).rows[0].id,'c');
  assert.equal(distribute([],[a,c],now,['EURUSD']).rows[0].id,'a');
- assert.equal(distribute([],[{...a,mode:'technical-replay'},{...b,createdAt:now-200,filledAt:now-200}],now).rows.length,0);
+ assert.equal(distribute([],[{...a,mode:'technical-replay'},{...b,createdAt:now-200,filledAt:now-200}],now).rows[0].id,'a');
  assert.equal(distribute([a],[a,c],now).rows.length,1);
 });
 test('36 - 40 needs 54, no more releases at net 50, WIB roll',()=>{

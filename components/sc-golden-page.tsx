@@ -63,7 +63,7 @@ function MarketRadar(){
 }
 function FreePosition({s}:{s:Row}){
  return <div className="fs-position">
-  <div className="fs-instrument"><strong>{s.market}</strong><b data-side={s.side}>{s.side==='buy'?'↗ BUY':'↘ SELL'}{s.orderType==='stop'?' STOP':''}</b><span>{frames[s.timeframe]}</span></div>
+  <div className="fs-instrument"><strong>{s.market}</strong><span>{s.mode==='technical-replay'?'SIM · Simulasi OHLC':'LIVE'}</span><b data-side={s.side}>{s.side==='buy'?'↗ BUY':'↘ SELL'}{s.orderType==='stop'?' STOP':''}</b><span>{frames[s.timeframe]}</span></div>
   <div className="fs-quotes">{([['Entry',s.entry],['Take profit',s.tp],['Stop loss',s.sl]] as const).map(([label,value])=><div key={label}><span>{label}</span><strong>{quote(s,value)}</strong>{label!=='Entry'&&<small>{decimal(Math.abs(value-s.entry)/pip(s.market))} pip</small>}</div>)}</div>
   <div className="fs-foot"><span>Aktif {format(activationTime(s))} WIB{s.trailingStop?' · SL berjalan '+quote(s,s.trailingStop.price):''}</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Buka chart ↗</a></div>
  </div>;
@@ -71,7 +71,7 @@ function FreePosition({s}:{s:Row}){
 function FreeOutcome({s}:{s:Row}){
  const p=s.pips??0;
  return <details className="fs-outcome">
-  <summary><strong>{s.market}</strong><span className="fs-order">{s.side.toUpperCase()} · {frames[s.timeframe]}</span><time>{clock(s.resolvedAt!)} WIB</time><b data-gain={Math.sign(p)}>{resultName(s)}</b><strong data-gain={Math.sign(p)}>{signed(p)} pip</strong><i aria-hidden="true"/></summary>
+  <summary><strong>{s.market}</strong><span className="fs-order">{s.mode==='technical-replay'?'SIM':'LIVE'} · {s.side.toUpperCase()} · {frames[s.timeframe]}</span><time>{clock(s.resolvedAt!)} WIB</time><b data-gain={Math.sign(p)}>{resultName(s)}</b><strong data-gain={Math.sign(p)}>{signed(p)} pip</strong><i aria-hidden="true"/></summary>
   <div><span>Entry <b>{quote(s,s.entry)}</b></span><span>TP <b>{quote(s,s.tp)}</b></span><span>SL <b>{quote(s,s.sl)}</b></span>{s.exit!=null&&<span>Exit <b>{quote(s,s.exit)}</b></span>}<span>Aktif {format(activationTime(s))} WIB</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Buka chart ↗</a></div>
  </details>;
 }
@@ -92,7 +92,7 @@ export function PublicFeed(){
     {!active.length&&!error&&<MarketRadar/>}
     <div className="fs-copy">
      <div className="fs-status"><b><i/>{error?'Tertunda':!feed?'Memuat':active.length?'Sinyal aktif':'Menunggu sinyal'}</b>{!!feed?.at&&<span>Diperbarui {clock(feed.at)} WIB</span>}</div>
-     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Coba perbarui sinyal.</p></div>:active.length?active.map(s=><FreePosition key={s.id} s={s}/>):<div><h3>{feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{feed?'Sinyal akan muncul otomatis saat harga menyentuh level entry dan aktivasi terkonfirmasi.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
+     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Coba perbarui sinyal.</p></div>:active.length?active.map(s=><FreePosition key={s.id} s={s}/>):<div><h3>{feed?.remaining===0?'Target 50 pip tercapai':feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{feed?.remaining===0?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Satu sinyal LIVE atau SIM (simulasi OHLC) ditampilkan setelah entry terkonfirmasi.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
     </div>
    </div>
    <div className="fs-stats">{stats.map(([label,value],i)=><div key={label}><span>{label}</span><strong data-gain={i===0?Math.sign(net):0}>{value}{i===0&&feed&&<small> pip</small>}</strong></div>)}</div>

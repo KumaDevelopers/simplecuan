@@ -49,14 +49,25 @@ export async function refresh(sql,old={},worker=false){
  return {batch,checkpoint:{fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{at,rows,gates,blocked,cutoff,historyVersion,
   backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,...free,fxOutcomes:free.rows.filter(publicResult)})};
 }
-export async function board(sql,kind,worker=false){
- if(worker||process.env.GOLDEN_EXTERNAL_WORKER!=='1'){
+export async function board(sql,kind,worker=false,scheduled=false){
+ const external=process.env.GOLDEN_EXTERNAL_WORKER==='1';
+ if(worker||!external||scheduled){
   const token=randomUUID();
   const [claim]=await sql`UPDATE sc_market_board SET owner_id=${token},lease_until=now()+interval '55 seconds'
-   WHERE id=1 AND refresh_at<=now() AND (lease_until IS NULL OR lease_until<=now()) RETURNING checkpoint`;
+   WHERE id=1 AND refresh_at<=now()
+   AND (${!external||worker} OR refresh_at<=now()-interval '65 seconds') AND (lease_until IS NULL OR lease_until<=now()) RETURNING checkpoint`;
   if(claim){
    try{
     const next=await refresh(sql,claim.checkpoint??{},worker);
+    const outcomes=next.public_feed.fxOutcomes;
+    const archivedIds=new Set(claim.checkpoint?.freeArchived??[]);
+    const key=s=>JSON.stringify([s.mode,s.market,s.id,s.sharedAt]);
+    const pending=new Map((claim.checkpoint?.freePending??[]).map(s=>[key(s),s]));
+    for(const s of outcomes)if(!archivedIds.has(key(s)))pending.set(key(s),s);
+    next.checkpoint.freeArchived=outcomes.map(key);
+    next.checkpoint.freePending=[...pending.values()];
+    const batchId=pending.size?token:null;
+    next.checkpoint.freeBatch=batchId;
     const result=await sql`WITH saved AS (UPDATE sc_market_board SET checkpoint=${JSON.stringify(next.checkpoint)}::jsonb,
      members=${JSON.stringify(next.members)}::jsonb,public_feed=${JSON.stringify(next.public_feed)}::jsonb,
      owner_id=NULL,lease_until=NULL,refresh_at=now()+interval '55 seconds'
@@ -65,6 +76,19 @@ export async function board(sql,kind,worker=false){
        SELECT ${next.checkpoint.cutoff}::date,${JSON.stringify(next.batch)}::jsonb FROM saved WHERE ${next.batch.length>0}
        RETURNING cutoff)
      SELECT id FROM saved`;
+    if(result.length&&batchId){
+     // The persisted outbox survives timeouts and retries. Never erase a newer scan's batch.
+     try{
+      await sql`CREATE TABLE IF NOT EXISTS sc_free_outcomes (
+       publication text PRIMARY KEY, result jsonb NOT NULL, saved_at timestamptz NOT NULL DEFAULT now())`;
+      await sql`WITH archived AS (INSERT INTO sc_free_outcomes(publication,result)
+       SELECT item->>'key',item->'row' FROM jsonb_array_elements(
+        ${JSON.stringify([...pending].map(([key,row])=>({key,row})))}::jsonb) item
+       ON CONFLICT(publication) DO NOTHING RETURNING publication)
+       UPDATE sc_market_board SET checkpoint=checkpoint-'freePending'-'freeBatch'
+       WHERE id=1 AND checkpoint->>'freeBatch'=${batchId} AND owner_id IS NULL`;
+     }catch(error){console.warn('Free outcome archive pending',error.name)}
+    }
     if(result.length)return kind==='diagnostic'?{...next.members,inputs:next.checkpoint.fx.diagnostics}:next[kind];
    }catch(error){
     console.warn('Market update failed',error.name);

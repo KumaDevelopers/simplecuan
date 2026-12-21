@@ -1,0 +1,28 @@
+name: SimpleCuan signals
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '2-59/5 * * * *'
+permissions: {}
+concurrency:
+  group: simplecuan-signals
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Refresh and verify public board
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2; do
+            if curl --fail --silent --show-error --location --max-time 65 \
+              "https://simplecuanid.com/api/signals?scheduled=1&run=$GITHUB_RUN_ID-$attempt" |
+              jq -e 'select(.version == "4.6.61" and (.at | type) == "number" and (now - .at < 125) and (.rows | type) == "array") | {version, at, day, count:(.rows | length)}'; then
+              exit 0
+            fi
+            if [ "$attempt" = 1 ]; then sleep 32; fi
+          done
+          echo "::error::No fresh market snapshot"
+          exit 1

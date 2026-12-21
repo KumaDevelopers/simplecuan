@@ -21,7 +21,7 @@ test('legacy pending removed, activation after a long wait becomes public once',
 });
 test('database cache, page API and Telegram reject every nonactive status',async()=>{
  const rows=['pending','unresolved','expired','cancelled','cut','tp','sl'].map(status=>({...s,status,filledAt:now,sharedAt:now}));
- rows.push({...s,mode:'technical-replay',filledAt:now,sharedAt:now});
+ rows.push({...s,mode:'unknown',filledAt:now,sharedAt:now});
  const feed=await board(async ([q])=>q.startsWith('UPDATE')?[]:[{public_feed:{rows}}],'public_feed');
  assert.deepEqual(feed.rows,[]);
  assert.deepEqual(signalCandidates({rows},now),[]);

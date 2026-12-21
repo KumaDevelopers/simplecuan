@@ -1,8 +1,9 @@
 "use client";
 import "./free-signals.css";
-import {useEffect,useState,useMemo} from 'react';
+import {useEffect,useState,useMemo,useRef} from 'react';
 import {Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
 import {SignalCard} from './golden-panels';
+import {startBoardPolling} from '../lib/market-polling.mjs';
 import {markets,byId} from '../lib/instruments.mjs';
 import {day,open,done,pip,decimal,publicActive,activationTime,publicResult,resultName} from '../lib/market-policy.mjs';
 import type {GoldenSignal} from '../lib/golden-types';
@@ -15,26 +16,15 @@ const format=(stamp:number)=>new Date(stamp*1000).toLocaleString('id-ID',{timeZo
 const names:Record<string,string>={pending:'Pending',active:'Aktif',sl:'SL',tp:'TP',expired:'Kedaluwarsa',cancelled:'Cancel',unresolved:'Data terputus'};
 const frames:Record<string,string>={'5m':'M5','15m':'M15','30m':'M30','1h':'H1','4h':'H4','1d':'D1','1w':'W1'};
 export function useBoard(enabled=true,url='/api/market'){
- const [feed,set]=useState<Feed>(),[error,fail]=useState(false),[attempt,refresh]=useState(0);
+ const [feed,set]=useState<Feed>(),[error,fail]=useState(false);
+ const polling=useRef<ReturnType<typeof startBoardPolling>|null>(null);
  useEffect(()=>{
   if(!enabled)return;
-  let busy=false;
-  const controller=new AbortController();
-  async function read(){
-   if(document.hidden||busy)return;
-   busy=true;
-   try{
-    const res=await fetch(url,{signal:controller.signal});
-    if(!res.ok)throw Error();
-    const data=await res.json();
-    if(!Array.isArray(data.rows))throw Error();
-    set(data);fail(Date.now()/1000-data.at>150);
-   }catch{if(!controller.signal.aborted)fail(true)}finally{busy=false}
-  }
-  void read();const timer=setInterval(read,60000);document.addEventListener('visibilitychange',read);
-  return ()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',read)};
- },[enabled,url,attempt]);
- return {feed,error,refresh:()=>refresh(n=>n+1)};
+  const poll=startBoardPolling({url,onData:(data:Feed)=>set(data),onError:(failed:boolean)=>fail(failed)});
+  polling.current=poll;
+  return ()=>{poll.stop();polling.current=null};
+ },[enabled,url]);
+ return {feed,error,refresh:()=>polling.current?.refresh()};
 }
 function Card({s,free=false}:{s:Row;free?:boolean}){
  const fmt=(n:number)=>n.toFixed(byId[s.market].precision);
@@ -92,7 +82,7 @@ export function PublicFeed(){
     {!active.length&&!error&&<MarketRadar/>}
     <div className="fs-copy">
      <div className="fs-status"><b><i/>{error?'Tertunda':!feed?'Memuat':active.length?'Sinyal aktif':'Menunggu sinyal'}</b>{!!feed?.at&&<span>Diperbarui {clock(feed.at)} WIB</span>}</div>
-     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Coba perbarui sinyal.</p></div>:active.length?active.map(s=><FreePosition key={s.id} s={s}/>):<div><h3>{feed?.remaining===0?'Target 50 pip tercapai':feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{feed?.remaining===0?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Satu sinyal LIVE atau SIM (simulasi OHLC) ditampilkan setelah entry terkonfirmasi.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
+     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Sistem akan mencoba kembali secara otomatis.</p></div>:active.length?active.map(s=><FreePosition key={s.id} s={s}/>):<div><h3>{feed?.remaining===0?'Target 50 pip tercapai':feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{feed?.remaining===0?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Sinyal akan muncul apabila sudah terkonfirmasi oleh sistem kami.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
     </div>
    </div>
    <div className="fs-stats">{stats.map(([label,value],i)=><div key={label}><span>{label}</span><strong data-gain={i===0?Math.sign(net):0}>{value}{i===0&&feed&&<small> pip</small>}</strong></div>)}</div>
@@ -232,7 +222,7 @@ export default function GoldenPage(){
  {markets.filter(m=>m.category==='Forex'||['BTCUSDT','XAUUSD'].includes(m.id)).map(m=><option key={m.id}>{m.id}</option>)}</select>
  {pair&&<a href={'/chart?signals&symbol='+pair+'&tf='+(byId[pair]?.category==='Forex'?'1h':'15m')}>Buka chart ↗</a>}</div>
  </div>
- {error&&<p role="alert">Sinkronisasi tertunda. Periksa waktu data.</p>}
+ {error&&<p role="alert">Sinkronisasi tertunda. Sistem mencoba kembali secara otomatis.</p>}
  {!!feed?.blocked?.length&&<p>Feed tertunda · {feed.blocked.join(', ')}</p>}
  {feed&&filtered?<>{source!=='live'&&feed.forexArchive&&(!pair||byId[pair]?.category==='Forex')?<small>Forex · 11–18 Des 2026 · {feed.rows.filter(s=>s.engine==='Premium'&&s.mode==='technical-replay'&&(!pair||s.market===pair)&&day(s.createdAt)>='2026-12-11'&&day(s.createdAt)<='2026-12-18').length} order SIM · {pair||feed.forexArchive.pairs+' pair'} · Termasuk kedaluwarsa</small>:source!=='live'&&feed.backfill&&(!pair||byId[pair]?.category==='Forex')&&<small>{'Forex · SIM sejak '+format(feed.backfill.start)+' WIB · '+feed.backfill.checked+'/'+feed.backfill.total+' pair diperiksa'}</small>}<Results key={selection+source} pair={pair} feed={filtered}/></>:!error&&<p>Memuat Signal Market…</p>}
  </section>

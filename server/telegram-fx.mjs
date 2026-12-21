@@ -35,7 +35,7 @@ Mau menikmati akses penuh SimpleCuan tanpa biaya? Sekarang kamu bisa mendapatkan
 👥 Komunitas: <a href="https://t.me/simplecuanchat">https://t.me/simplecuanchat</a>`;
 export const promoPhoto=site+'/telegram/referral-promo.jpg';
 
-// One durable claim per destination/key. Retry only explicit 429, not ambiguous
+// One durable claim per destination/key. Retry explicit Telegram rejections, not ambiguous
 // transport failures: Telegram has no idempotency key for sendPhoto/sendMessage.
 export async function deliver(sql,api,destination,key,method,body){
  const [claim]=await sql`INSERT INTO sc_telegram_delivery(destination,delivery_key)
@@ -47,7 +47,8 @@ export async function deliver(sql,api,destination,key,method,body){
  let result;
  try{result=await api(method,{...body,chat_id:destination});}
  catch(e){
-  const state=Number(e?.status)===429?'rejected':'unknown';
+  const status=Number(e?.status);
+  const state=(status===429||method==='sendMessage'&&[400,403].includes(status))?'rejected':'unknown';
   await sql`UPDATE sc_telegram_delivery SET state=${state},touched_at=now() WHERE destination=${destination} AND delivery_key=${key}`;
   if(method==='sendPhoto'&&[400,403].includes(e?.status))return 'Telegram '+e.status+' — '+String(e.description||'periksa ID dan izin posting').slice(0,160);
   return state;
@@ -57,15 +58,15 @@ export async function deliver(sql,api,destination,key,method,body){
 }
 
 export function signalCandidates(feed,now=Math.floor(Date.now()/1000)){
- return (Array.isArray(feed?.rows)?feed.rows:[]).filter(s=>s&&s.id&&s.mode==='live'&&
-  publicActive(s)&&activationTime(s)<=now&&now-activationTime(s)<=600&&['buy','sell','long','short'].includes(String(s.side).toLowerCase())&&
-  Number.isFinite(s.sharedAt)&&s.sharedAt<=now&&now-s.sharedAt<=600&&
+ return (Array.isArray(feed?.rows)?feed.rows:[]).filter(s=>s&&s.id&&
+  publicActive(s)&&activationTime(s)<=now&&['buy','sell','long','short'].includes(String(s.side).toLowerCase())&&
+  Number.isFinite(s.sharedAt)&&s.sharedAt<=now&&
   [s.entry,s.tp,s.sl].every(Number.isFinite)).slice(0,3);
 }
 export function signalMessage(s){
  return '📊 <b>SINYAL GRATIS • SimpleCuan FX</b>\n\n'+
   '<b>'+esc(s.market)+'</b> • '+esc(s.timeframe)+' • '+esc(String(s.side).toUpperCase())+(s.orderType==='stop'?' STOP':'')+
-  '\nStatus: '+'Aktif'+
+  '\nStatus: Aktif • '+(s.mode==='technical-replay'?'SIM (simulasi OHLC)':'LIVE')+
   '\nEntry: '+esc(s.entry)+'\nTake Profit: '+esc(s.tp)+'\nStop Loss: '+esc(s.sl)+
   '\nRilis gratis: '+esc(wib(Math.max(s.sharedAt,activationTime(s))*1000))+footer;
 }
@@ -81,7 +82,7 @@ export function resultMessage(s){
  const pipText=(s.pips>0?'+':'')+s.pips;
  const tf=String(s.timeframe).replace(/^(\d+)([mhdw])$/i,(_,n,u)=>u.toUpperCase()+n);
  return '<b>'+esc(resultName(s).toUpperCase())+' • '+pipText+' pips</b>\n'+
-  esc(s.market)+' • '+esc(String(s.side).toUpperCase())+' • '+esc(tf)+
+  esc(s.market)+' • '+esc(String(s.side).toUpperCase())+' • '+esc(tf)+' • '+(s.mode==='technical-replay'?'SIM':'LIVE')+
   (Number.isFinite(s.exit)?'\nExit: '+esc(s.exit):'')+'\nSelesai: '+esc(wib(s.resolvedAt*1000));
 }
 async function replyToResults(sql,feed,api,destination,now){
@@ -110,9 +111,10 @@ async function replyToResults(sql,feed,api,destination,now){
 }
 export async function publishFx(sql,feed,api,now=Math.floor(Date.now()/1000)){
  const destination=fxRoom();
- if(!destination||!process.env.ORLENA_TOKEN)return {enabled:false};
+ if(!destination||!process.env.ORLENA_TOKEN)return {enabled:false,reason:'fx_configuration'};
  const [config]=await sql`SELECT enabled FROM sc_bot_config WHERE singleton`;
- if(!config?.enabled)return {enabled:false};
+ if(!config?.enabled)return {enabled:false,reason:'bot_inactive'};
+ if(!feed||Number.isFinite(feed.at)&&(feed.at>now+30||now-feed.at>150))return {enabled:true,sent:0,failed:1,reason:'stale_feed'};
  // Source must be the persisted public_feed, never members/checkpoint.
  const results=[];
  for(const s of signalCandidates(feed,now)){

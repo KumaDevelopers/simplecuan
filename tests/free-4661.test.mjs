@@ -7,11 +7,11 @@ import {signalCandidates} from '../server/telegram-fx.mjs';
 const t=Date.parse('2026-12-21T07:30:00Z')/1000;
 const live={id:'l',market:'BTCUSDT',engine:'Golden',mode:'live',score:90,status:'active',createdAt:t-3600,filledAt:t-1200,side:'buy',entry:42000,tp:42500,sl:41800};
 const sim={...live,id:'s',mode:'technical-replay',score:99};
-test('SIM older than three minutes can take the slot, then LIVE; no simulated Telegram entry',()=>{
+test('SIM older than three minutes can take the slot, then LIVE; SIM is eligible for Telegram',()=>{
  const first=distribute([],[live,sim],t);
  assert.deepEqual(first.rows.map(s=>s.id),['s']);
  assert.equal(first.rows[0].sharedAt,t);
- assert.deepEqual(signalCandidates(first,t),[]);
+ assert.equal(signalCandidates(first,t)[0].id,sim.id);
  const loss={...sim,status:'sl',pips:-20,resolvedAt:t+60,r:-1};
  const second=distribute(first.rows,[live,loss],t+60);
  assert.equal(second.net,-20);

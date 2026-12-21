@@ -10,7 +10,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - name: Refresh and verify public board
         shell: bash
@@ -19,10 +19,24 @@ jobs:
           for attempt in 1 2; do
             if curl --fail --silent --show-error --location --max-time 65 \
               "https://simplecuanid.com/api/signals?scheduled=1&run=$GITHUB_RUN_ID-$attempt" |
-              jq -e 'select(.version == "4.6.62" and (.at | type) == "number" and (now - .at < 125) and (.rows | type) == "array") | {version, at, day, count:(.rows | length)}'; then
+              jq -e 'select(.version == "4.6.63" and (.at | type) == "number" and (now - .at < 125) and (.rows | type) == "array") | {version, at, day, count:(.rows | length)}'; then
               exit 0
             fi
             if [ "$attempt" = 1 ]; then sleep 32; fi
           done
           echo "::error::No fresh market snapshot"
           exit 1
+      - name: Retry Telegram delivery from committed public feed (optional authenticated backup)
+        env:
+          FX_CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$FX_CRON_SECRET" ]; then
+            echo "No Actions CRON_SECRET; automatic market-commit delivery remains enabled."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            --header "Authorization: Bearer $FX_CRON_SECRET" \
+            https://simplecuanid.com/api/telegram-fx |
+            jq -e 'select(.enabled == true and .failed == 0) | {enabled,sent,failed}'

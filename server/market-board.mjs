@@ -49,7 +49,8 @@ export async function refresh(sql,old={},worker=false){
  return {batch,checkpoint:{fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{at,rows,gates,blocked,cutoff,historyVersion,
   backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,...free,fxOutcomes:free.rows.filter(publicResult)})};
 }
-export async function board(sql,kind,worker=false,scheduled=false){
+/** @param {((feed:any)=>void)|undefined} [onCommitted] */
+export async function board(sql,kind,worker=false,scheduled=false,onCommitted=undefined){
  const external=process.env.GOLDEN_EXTERNAL_WORKER==='1';
  if(worker||!external||scheduled){
   const token=randomUUID();
@@ -76,6 +77,8 @@ export async function board(sql,kind,worker=false,scheduled=false){
        SELECT ${next.checkpoint.cutoff}::date,${JSON.stringify(next.batch)}::jsonb FROM saved WHERE ${next.batch.length>0}
        RETURNING cutoff)
      SELECT id FROM saved`;
+    // Only the winning lease owner can schedule a notification for a committed public snapshot.
+    if(result.length&&onCommitted){try{onCommitted(next.public_feed)}catch(error){console.warn('FX scheduling',error.name)}}
     if(result.length&&batchId){
      // The persisted outbox survives timeouts and retries. Never erase a newer scan's batch.
      try{

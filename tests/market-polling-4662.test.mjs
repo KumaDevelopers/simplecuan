@@ -84,8 +84,8 @@ test('both routes bypass cached responses and use the overdue-worker fallback, s
  const member=readFileSync(new URL('../app/api/market/route.ts',import.meta.url),'utf8');
  const wf=readFileSync(new URL('../.github/workflows/simplecuan-signals.yml',import.meta.url),'utf8');
  for(const route of [pub,member]){
-  assert.match(route,/force-dynamic/);assert.match(route,/no-store/);assert.match(route,/false,true\)/);
+  assert.match(route,/force-dynamic/);assert.match(route,/no-store/);assert.match(route,/false,true,afterMarketCommit/);
  }
  assert.match(member,/memberDenied\(req\)/);assert.match(pub,/fxOutcomes,\.\.\.visible/);
- assert.match(pub,/4\.6\.62/);assert.match(wf,/4\.6\.62/);
+ assert.match(pub,/4\.6\.63/);assert.match(wf,/4\.6\.63/);
 });

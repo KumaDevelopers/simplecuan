@@ -1,3 +1,6 @@
+import {after} from 'next/server';
+import {telegram} from '../../../server/orlena.mjs';
+import {afterMarketCommit} from '../../../server/market-fx-notify.mjs';
 import {database} from '../../../server/member-auth';
 import {board} from '../../../server/market-board.mjs';
 export const maxDuration=60;
@@ -7,8 +10,8 @@ export async function GET(){
  try{
   const sql=database();
   if(!sql)throw Error();
-  const feed=await board(sql,'public_feed',false,true);
-  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"4.6.62"},{headers});}
+  const feed=await board(sql,'public_feed',false,true,afterMarketCommit(sql,after,telegram));
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"4.6.63"},{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{headers,status:503});
 }

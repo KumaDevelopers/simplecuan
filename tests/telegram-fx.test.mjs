@@ -27,8 +27,8 @@ test('FX must be a different Telegram supergroup/channel ID',()=>{
  process.env.ORLENA_FX_CHAT_ID='-100999';assert.equal(fxRoom(),'');
  process.env.ORLENA_FX_CHAT_ID='-100888';
 });
-test('selects only live, recent, active/public rows',()=>{
- assert.deepEqual(signalCandidates({rows:[sample,{...sample,mode:'sim'},{...sample,sharedAt:now-601},{...sample,sharedAt:undefined},{...sample,status:'sl'},{...sample,status:'pending',expiresAt:now-1}]},now),[sample]);
+test('selects active public LIVE and SIM even after ten minutes',()=>{
+ assert.deepEqual(signalCandidates({rows:[sample,{...sample,id:'sim',mode:'technical-replay',filledAt:now-900,sharedAt:now-601},{...sample,mode:'sim'},{...sample,sharedAt:undefined},{...sample,status:'sl'},{...sample,status:'pending',expiresAt:now-1}]},now),[sample,{...sample,id:'sim',mode:'technical-replay',filledAt:now-900,sharedAt:now-601}]);
 });
 test('FX sends each public release once, with escaped prediction HTML',async()=>{
  const {sql,calls,queries,api}=fixture();

@@ -1,5 +1,6 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {database} from '../../../server/member-auth';
+import {activeFeed} from '../../../lib/market-policy.mjs';
 import {board} from '../../../server/market-board.mjs';
 import {telegram} from '../../../server/orlena.mjs';
 import {publishFx,fxRoom} from '../../../server/telegram-fx.mjs';
@@ -15,10 +16,11 @@ export async function GET(req:Request){
  const sql=database();
  if(!sql)return reply({error:'Database unavailable'},503);
  try{
-  // The existing board lease limits scan concurrency. If an external worker
-  // owns the scan, board reads its persisted public feed instead.
-  const feed=await board(sql,'public_feed');
+  // Read committed public data; the market scheduler separately performs scans.
+  const [row]=await sql`SELECT public_feed FROM sc_market_board WHERE id=1`;
+  const cached=activeFeed(row?.public_feed);
+  const feed=cached&&Number.isFinite(cached.at)&&Math.floor(Date.now()/1000)-cached.at<125?cached:await board(sql,'public_feed',false,true);
   const result=await publishFx(sql,feed,telegram);
-  return reply(result,result.failed?503:200);
+  return reply(result,!result.enabled||result.failed?503:200);
  }catch{return reply({error:'FX belum dapat dipublikasikan'},503);}
 }

@@ -5,7 +5,7 @@ import {GOLDEN_RELEASE,goldenStrategyVersion,supportsGoldenSignalVersion,evaluat
 test('Native heading and BTC strategy use the current release, preserving earlier records',()=>{
  assert.equal(GOLDEN_RELEASE,'4.6.46');
  assert.match(readFileSync('components/terminal.tsx','utf8'),/Native v\{goldenStrategyVersion\(market.id\)\}/);
- assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.46');
+ assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.64');
  assert.ok(supportsGoldenSignalVersion('4.6.16'));
  assert.ok(supportsGoldenSignalVersion('4.6.25'));
  const input=JSON.parse(readFileSync('tests/fixtures/trend/BTCUSDT-1797058586.json','utf8'));

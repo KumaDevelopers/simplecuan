@@ -9,7 +9,7 @@ import {day,open,done,pip,decimal,publicActive,activationTime,publicResult,resul
 import type {GoldenSignal} from '../lib/golden-types';
 type Row=GoldenSignal & {market:string;engine:string;pips:number|null;afterTP?:boolean|null};
 import {counters,combineStats,eventDay,inRange,periodRange,movePeriod} from '../lib/market-history.mjs';
-type Feed={forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;day?:string;blocked?:string[];
+type Feed={engines?:Record<string,string|null>;forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;day?:string;blocked?:string[];
  backfill?:{start:number;end:number;done:boolean;checked:number;total:number;pairs:Record<string,{ok?:boolean;partial?:boolean;archived?:boolean;error?:string}>};
  gates?:Record<string,{n:number;wr:number|null;days:{date:string;wr:number}[]}>;diagnostics?:Record<string,{reason?:string;error?:string}>};
 const format=(stamp:number)=>new Date(stamp*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'});
@@ -223,6 +223,7 @@ export default function GoldenPage(){
  return <section id="golden" className="sm-board">
  <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><Diagnostic/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
  <small>{feed?'Pembaruan '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
+ {feed&&<small>Server BTC {feed.engines?.BTCUSDT?'v'+feed.engines.BTCUSDT:'menunggu'} · XAU {feed.engines?.XAUUSD?'v'+feed.engines.XAUUSD:'menunggu'} · Versi pada kartu mengikuti waktu rilis sinyal.</small>}
  {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR hari ini',stats.wr==null?'—':stats.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
  <div className="sm-controls"><div className="sm-filters">{[['','Gabungan'],['live','LIVE'],['technical-replay','SIM']].map(([key,label])=><button key={key} aria-pressed={source===key} onClick={()=>chooseSource(key)}>{label}</button>)}{(source||forex)&&<small>Hanya periode dengan detail tersimpan</small>}</div>
  <div className="sm-filters"><select aria-label="Pilih pair" value={selection} onChange={e=>set(e.target.value)}><option value="">Semua pair</option><option value="forex">Semua Forex</option>

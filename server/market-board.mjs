@@ -21,7 +21,7 @@ export function compact(data,previous=[]){
   return {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
     engine:'Golden',afterTP:prior.get(id)?.resolvedAt===resolvedAt&&prior.get(id)?.tp===tp?prior.get(id)?.afterTP:afterExit4664(s,bars,data.updatedAt),pips:goldenRealizedAmount(s,data.market)?.value??null};
  });
- return {rows,at:data.updatedAt,gate:performance(rows,data.updatedAt)};
+ return {rows,engineVersion:data.report.version,at:data.updatedAt,gate:performance(rows,data.updatedAt)};
 }
 export async function refresh(sql,old={},worker=false){
  const now=Math.floor(Date.now()/1000),golden={},blocked=[];
@@ -49,8 +49,9 @@ export async function refresh(sql,old={},worker=false){
   if(v.error)blocked.push(id);
  }
  const free=distribute(old.free??[],rows,at,blocked);
- return {batch,checkpoint:{fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{at,rows,gates,blocked,cutoff,historyVersion,
-  backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,...free,fxOutcomes:free.rows.filter(publicResult)})};
+ const engines=Object.fromEntries(['BTCUSDT','XAUUSD'].map(id=>[id,golden[id]?.engineVersion??null]));
+ return {batch,checkpoint:{fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{at,engines,rows,gates,blocked,cutoff,historyVersion,
+  backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,engines,...free,fxOutcomes:free.rows.filter(publicResult)})};
 }
 /** @param {((feed:any)=>void)|undefined} [onCommitted] */
 export async function board(sql,kind,worker=false,scheduled=false,onCommitted=undefined){

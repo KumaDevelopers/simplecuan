@@ -15,9 +15,9 @@ function feed(id,tf,n,at=now){
  });
 }
 test('Actual BTC release and legacy ledger support',()=>{
- assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.57');
+ assert.equal(goldenStrategyVersion('BTCUSDT'),'4.6.64');
  assert.ok(supportsGoldenSignalVersion('4.6.31'));
- assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.46');
+ assert.equal(goldenStrategyVersion('XAUUSD'),'4.6.64');
 });
 test('Premium can release during entire current M15 slot, not only first five minutes',async()=>{
  const fx=await scanPremium(null,now+600,(id,tf,n)=>feed(id,tf,n));

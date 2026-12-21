@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {goldenStrategyVersion,evaluateGoldenSignals,GOLDEN_UI_VERSION} from '../lib/golden-engine.mjs';
+import {from4664} from '../lib/risk-4664.mjs';
+import {byId,frames as seconds} from '../lib/instruments.mjs';
+import {sharedOptions,compatibleCheckpoint} from '../server/golden-shared.mjs';
+import {initialGoldenCosts} from '../lib/golden-display.mjs';
+test('UI, checkpoint and WIB boundary',()=>{
+ assert.equal(GOLDEN_UI_VERSION,'4.6.64');
+ assert.equal(from4664,Date.parse('2026-12-21T16:00:00Z')/1000);
+ for(const [id,old] of [['BTCUSDT','4.6.57'],['XAUUSD','4.6.46']]){
+  assert.equal(goldenStrategyVersion(id,from4664-1),old);
+  assert.equal(goldenStrategyVersion(id,from4664),'4.6.64');
+  assert.ok(compatibleCheckpoint(id,old));assert.ok(!compatibleCheckpoint(id,undefined));
+ }
+ for(const f of ['terminal','golden-panels']){
+  const s=fs.readFileSync('components/'+f+'.tsx','utf8');
+  assert.ok(!s.includes('4.6.54'));assert.match(s,/GOLDEN_UI_VERSION/);
+ }
+});
+for(const id of ['BTCUSDT','XAUUSD'])test(id+' runs new rules on a shifted test clock and preserves old signal versions',()=>{
+ const raw=JSON.parse(fs.readFileSync('tests/fixtures/check464/'+id+'.json'));
+ // Move only the fixture clock by three whole weeks, not market prices. Functional test, not performance evidence.
+ const shift=21*86400,asOf=Math.floor(raw.asOf)+shift;
+ const frames=Object.fromEntries(Object.entries(raw.frames).map(([tf,rows])=>[tf,rows.map(s=>({...s,time:s.time+shift,end:s.time+shift+seconds[tf],closed:true})).filter(s=>s.end<=asOf)]));
+ const market=byId[id];
+ const input={market,frames,asOf,costs:initialGoldenCosts(market,frames['5m'].at(-1).close),options:{...sharedOptions,btcHistory:true,qualityFrom:0,compactFrom:0,goldIntraday28:true}};
+ const report=evaluateGoldenSignals({...input,mode:'technical-replay'});
+ const live=evaluateGoldenSignals({...input,mode:'live'});
+ for(const r of [live,report])assert.equal(r.version,'4.6.64');
+ const next=report.signals.filter(s=>s.createdAt>=from4664);
+ assert.ok(next.length>0);
+ assert.ok(next.every(s=>s.version==='4.6.64'));
+ assert.ok(next.some(s=>id==='BTCUSDT'?s.adaptive4664:s.closeTrail4664));
+ assert.ok(report.signals.filter(s=>s.createdAt<from4664).every(s=>s.version!=='4.6.64'));
+});

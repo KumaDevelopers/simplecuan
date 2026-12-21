@@ -30,17 +30,21 @@ export async function history(symbol,frame,limit,before){
  return feed.bars;
 }
 
+// These checkpoints use the same format. Resume their positions, never reuse an old computed report as a new one.
+export function compatibleCheckpoint(symbol,version){
+ return version===goldenStrategyVersion(symbol)||version===goldenStrategyVersion(symbol,-Infinity);
+}
 function canResumeBtc(prior,at){
  const old=prior?.replayReport;
- return old?.version===goldenStrategyVersion('BTCUSDT')&&old.evaluatedAt<=at&&at-old.evaluatedAt<7200&&
+ return compatibleCheckpoint('BTCUSDT',old?.version)&&old.evaluatedAt<=at&&at-old.evaluatedAt<7200&&
    old.coverage?.['5m']?.status==='ready'&&Number.isFinite(old.coverage['5m'].lastClosedAt);
 }
 export async function scanMarket(symbol,prior){
  const gold=symbol==='XAUUSD',market=byId[symbol],frames={};
- const restore=gold && (prior?.replayReport?.version!==goldenStrategyVersion(symbol) || Date.now()/1000-prior.replayReport.evaluatedAt>=7200);
+ const restore=gold && (!compatibleCheckpoint(symbol,prior?.replayReport?.version) || Date.now()/1000-prior.replayReport.evaluatedAt>=7200);
  // Fetch a full seven-calendar-day window plus warmup on first recovery;
  // normal checkpoint catch-up only requests the missing time + warmup.
- const checkpoint=prior?.replayReport?.version===goldenStrategyVersion(symbol)?prior.replayReport.evaluatedAt:null;
+ const checkpoint=compatibleCheckpoint(symbol,prior?.replayReport?.version)?prior.replayReport.evaluatedAt:null;
  const gap=Number.isFinite(checkpoint)?Math.min(7*86400,Math.max(0,Date.now()/1000-checkpoint)):7*86400;
  const depth=Object.fromEntries(['1m','5m','15m','30m','1h','4h'].map(tf=>[tf,180+Math.ceil(gap/seconds[tf])]));
  const keys=gold?[...GOLDEN_FRAMES,'1m']:GOLDEN_FRAMES;
@@ -121,7 +125,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const cutoff=midnight(detailStart(asOf));
  const keep=s=>keepDetail(s,cutoff);
  const report=evaluateGoldenSignals({...input,mode:'live',macroAt,previousSignals:(prior?.report.signals??[]).filter(keep)});
- const upgrade=gold && prior?.replayReport && prior.replayReport.version!==goldenStrategyVersion(symbol);
+ const upgrade=gold && prior?.replayReport && !compatibleCheckpoint(symbol,prior.replayReport.version);
  const checkpoint=gold&&!upgrade?prior?.replayReport:null;
  const sim={...input,mode:'technical-replay',asOf:Math.floor(asOf),options:{...options,replayFrom:checkpoint?.evaluatedAt},
    previousSignals:(checkpoint?.signals??[]).filter(keep)};
@@ -135,7 +139,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const rebuilt=rebuild?replayGoldWindows({...sim,frames:historyBars}):null;
  const key=gold?null:btcReplayKey(sim);
  let replayReport=rebuilt?.report??restoreBtcReplay(prior,key,sim);
- if(!replayReport&&!gold&&prior?.replayReport?.version===goldenStrategyVersion(symbol)&&prior?.btcMemo&&canResumeBtc(prior,asOf)){
+ if(!replayReport&&!gold&&compatibleCheckpoint(symbol,prior?.replayReport?.version)&&prior?.btcMemo&&canResumeBtc(prior,asOf)){
    // Resume at the last observed M5 close, including delayed bars after an outage.
    const cursor=prior.replayReport.coverage['5m'].lastClosedAt;
    if(sim.frames['5m'].some(b=>b.closed&&b.end===cursor)){
@@ -161,7 +165,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    const ready=Number.isFinite(first)&&['5m','15m','30m','1h'].every(tf=>replayReport.coverage[tf]?.status==='ready');
    const rebuildFrom=ready?Math.max(first+400*300,asOf-5*86400):Infinity;
    const settled=new Map(prior.replayReport.signals.filter(s=>keep(s)&&
-     (s.version===replayReport.version||s.createdAt<rebuildFrom)&&['tp','sl','cut'].includes(s.status)&&Number.isFinite(s.r)).map(s=>[s.id,s]));
+     (compatibleCheckpoint(symbol,s.version)||s.createdAt<rebuildFrom)&&['tp','sl','cut'].includes(s.status)&&Number.isFinite(s.r)).map(s=>[s.id,s]));
    const merged=replayReport.signals.map(s=>{
      const priorRow=settled.get(s.id);
      settled.delete(s.id);

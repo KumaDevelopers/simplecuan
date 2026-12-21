@@ -1,4 +1,5 @@
 "use client";
+import "./free-signals.css";
 import {useEffect,useState,useMemo} from 'react';
 import {Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
 import {SignalCard} from './golden-panels';
@@ -51,17 +52,53 @@ function Card({s,free=false}:{s:Row;free?:boolean}){
  {s.status!=='unresolved'&&s.resolvedAt&&<small>Selesai {format(s.resolvedAt)} WIB {s.pips!=null&&<b>{s.pips>0?'+':''}{s.pips} pip</b>}</small>}
  </article>;
 }
+const clock=(t:number)=>new Date(t*1000).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).replace('.',':');
+const signed=(n:number)=>(n>0?'+':'')+decimal(n).toLocaleString('id-ID',{maximumFractionDigits:1});
+const quote=(s:Row,n:number)=>n.toFixed(byId[s.market]?.precision??2);
+function MarketRadar(){
+ return <div aria-hidden="true" className="fs-radar">
+  <div className="fs-disc"><i/><i/><i/><i/><i/><i/></div>
+  <div className="fs-bars">{[24,32,26,48,38,55,44,65,58,78,68,83,75,95,82,90,74].map((y,i)=><i key={i} style={{bottom:y+'%',height:(i%3*5+13)+'px'}}/>)}</div>
+ </div>;
+}
+function FreePosition({s}:{s:Row}){
+ return <div className="fs-position">
+  <div className="fs-instrument"><strong>{s.market}</strong><b data-side={s.side}>{s.side==='buy'?'↗ BUY':'↘ SELL'}{s.orderType==='stop'?' STOP':''}</b><span>{frames[s.timeframe]}</span></div>
+  <div className="fs-quotes">{([['Entry',s.entry],['Take profit',s.tp],['Stop loss',s.sl]] as const).map(([label,value])=><div key={label}><span>{label}</span><strong>{quote(s,value)}</strong>{label!=='Entry'&&<small>{decimal(Math.abs(value-s.entry)/pip(s.market))} pip</small>}</div>)}</div>
+  <div className="fs-foot"><span>Aktif {format(activationTime(s))} WIB{s.trailingStop?' · SL berjalan '+quote(s,s.trailingStop.price):''}</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Buka chart ↗</a></div>
+ </div>;
+}
+function FreeOutcome({s}:{s:Row}){
+ const p=s.pips??0;
+ return <details className="fs-outcome">
+  <summary><strong>{s.market}</strong><span className="fs-order">{s.side.toUpperCase()} · {frames[s.timeframe]}</span><time>{clock(s.resolvedAt!)} WIB</time><b data-gain={Math.sign(p)}>{resultName(s)}</b><strong data-gain={Math.sign(p)}>{signed(p)} pip</strong><i aria-hidden="true"/></summary>
+  <div><span>Entry <b>{quote(s,s.entry)}</b></span><span>TP <b>{quote(s,s.tp)}</b></span><span>SL <b>{quote(s,s.sl)}</b></span>{s.exit!=null&&<span>Exit <b>{quote(s,s.exit)}</b></span>}<span>Aktif {format(activationTime(s))} WIB</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Buka chart ↗</a></div>
+ </details>;
+}
 export function PublicFeed(){
- const {feed,error}=useBoard(true,'/api/signals');
+ const {feed,error,refresh}=useBoard(true,'/api/signals');
  const active=error?[]:feed?.rows.filter(publicActive)??[];
  const results=feed?.rows.filter(s=>publicResult(s)&&s.resolvedAt!=null&&day(s.resolvedAt)===feed?.day)??[];
- return <section id="sinyal" className="sm-board"><h2>Sinyal gratis</h2>
- <p>Signal Market</p>
- {error&&<p role="alert">Pembaruan tertunda. Menunggu data terbaru.</p>}
- {feed?<><p><b>{feed.day} · {feed.net ?? 0} pip</b></p>
- <div className="sm-grid">{active.map(s=><Card key={s.id} s={s} free/>)}</div>
- {!error&&!active.length&&<p>Belum ada sinyal gratis yang aktif.</p>}
- {results.length>0&&<><h3>Hasil hari ini · WIB</h3><div className="sm-grid">{results.map(s=><Card key={s.id} s={s} free/>)}</div></>}</>:!error&&<p>Memuat sinyal…</p>}</section>;
+ const wins=results.filter(s=>(s.r??s.pips??0)>0).length;
+ const net=feed?feed.net??0:0;
+ const date=feed?.day?new Date(feed.day+'T00:00:00+07:00').toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric'}):'';
+ const stats=[['Neto hari ini',feed?signed(net):'—'],['Selesai',feed?results.length:'—'],['Profit / rugi',feed?wins+' / '+results.filter(s=>(s.r??s.pips??0)<0).length:'—'],['Winrate',results.length?Math.round(wins*100/results.length)+'%':'—']] as const;
+ return <section id="sinyal" className="fs-board" aria-label="Sinyal gratis">
+  <div className="fs-head"><div><p>Signal Market</p><h2>Sinyal gratis</h2></div>
+   <div className="fs-tools"><span>{date}</span><button type="button" aria-label="Perbarui sinyal" title="Perbarui sinyal" onClick={refresh}><RefreshCw size={17}/></button></div>
+  </div>
+  <div className="fs-box">
+   <div className="fs-stage" data-state={error?'error':active.length?'active':'idle'}>
+    {!active.length&&!error&&<MarketRadar/>}
+    <div className="fs-copy">
+     <div className="fs-status"><b><i/>{error?'Tertunda':!feed?'Memuat':active.length?'Sinyal aktif':'Menunggu sinyal'}</b>{!!feed?.at&&<span>Diperbarui {clock(feed.at)} WIB</span>}</div>
+     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Coba perbarui sinyal.</p></div>:active.length?active.map(s=><FreePosition key={s.id} s={s}/>):<div><h3>{feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{feed?'Sinyal akan muncul otomatis saat harga menyentuh level entry dan aktivasi terkonfirmasi.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
+    </div>
+   </div>
+   <div className="fs-stats">{stats.map(([label,value],i)=><div key={label}><span>{label}</span><strong data-gain={i===0?Math.sign(net):0}>{value}{i===0&&feed&&<small> pip</small>}</strong></div>)}</div>
+  </div>
+  {results.length>0&&<div className="fs-history"><h3>Hasil hari ini</h3>{results.map(s=><FreeOutcome key={s.id} s={s}/>)}</div>}
+ </section>;
 }
 type Basis='createdAt'|'resolvedAt'|'filledAt';
 type Period='all'|'day'|'week'|'month';

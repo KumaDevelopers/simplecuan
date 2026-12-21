@@ -7,7 +7,7 @@ import {startBoardPolling} from '../lib/market-polling.mjs';
 import {markets,byId} from '../lib/instruments.mjs';
 import {day,open,done,pip,decimal,publicActive,activationTime,publicResult,resultName} from '../lib/market-policy.mjs';
 import type {GoldenSignal} from '../lib/golden-types';
-type Row=GoldenSignal & {market:string;engine:string;pips:number|null};
+type Row=GoldenSignal & {market:string;engine:string;pips:number|null;afterTP?:boolean|null};
 import {counters,combineStats,eventDay,inRange,periodRange,movePeriod} from '../lib/market-history.mjs';
 type Feed={forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;day?:string;blocked?:string[];
  backfill?:{start:number;end:number;done:boolean;checked:number;total:number;pairs:Record<string,{ok?:boolean;partial?:boolean;archived?:boolean;error?:string}>};
@@ -127,6 +127,8 @@ function Results({feed,pair,side=false}:{feed:Feed;pair:string;side?:boolean}){
  const t=combineStats([archived,counters(rows)]),groups=[rows.filter(open),rows.filter(done),rows.filter(s=>!open(s)&&!done(s))];
  const tab=chosen??(groups[0].length?0:groups[1].length?1:2);
  const gate=feed.gates?.[pair],info=feed.diagnostics?.[pair];
+ const audited=rows.filter(s=>typeof s.afterTP==='boolean');
+ const later=(status:string)=>{const list=audited.filter(s=>s.status===status);return list.length?list.filter(s=>s.afterTP).length+'/'+list.length:'—'};
  const hasOld=archived.n+archived.cancel+archived.missing>0;
  const oldOnly=hasOld&&!rows.length;
  const months=useMemo(()=>{
@@ -163,6 +165,11 @@ function Results({feed,pair,side=false}:{feed:Feed;pair:string;side?:boolean}){
  <b aria-live="polite">{title} · WIB</b>
  {!ready?failed?<div role="alert">Arsip belum termuat. <button onClick={retry}>Coba lagi</button></div>:<small>Memuat statistik arsip…</small>:<>
  <div className="sm-stats">{Object.entries({'Winrate':t.wr==null?'—':t.wr+'%', 'Profit':t.profit+' pip','SL':t.slPips+' pip','Neto':t.net+' pip','Jumlah TP':t.tp,'Jumlah SL':t.sl,'Cut profit':t.cp,'Cut loss':t.cl,'Selesai':t.n,'Menang':t.wins,'Cancel':t.cancel,'Data terputus':t.missing}).map(([k,v])=><span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
+ {rows.some(s=>s.engine==='Golden')&&<details className="sm-months"><summary>Evaluasi exit · 60 menit</summary>
+ <p>Missed TP setelah cut profit {later('cut')} · SL Recovery {later('sl')}</p>
+ <small>Jumlah posisi yang menyentuh TP awal dalam 12 candle M5 lengkap setelah keluar, dari total posisi yang bisa diperiksa. Hasil yang tercatat tetap sama. Tanda — berarti data belum cukup.</small>
+ </details>}
+ {t.n>0&&<small>Rata-rata neto {(t.net/t.n).toFixed(2)} pip per posisi · Profit factor {t.loss<0?(t.profit/Math.abs(t.loss)).toFixed(2):'—'}</small>}
  <small>Rugi total {t.loss} pip · WR sesuai filter sumber sinyal. Target 60% belum terjamin.</small>
  {feed.cutoff&&<small>Detail tersedia untuk posisi aktif dan sinyal yang selesai sejak {dateName(feed.cutoff)} WIB. {hasOld?'Termasuk '+archived.n+' hasil selesai dari arsip.':'Hasil yang lebih lama disimpan sebagai rekap.'}</small>}
  {months.length>0&&<details className="sm-months"><summary>Rekap tiap bulan · {months.length} bulan</summary>

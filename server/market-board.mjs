@@ -8,7 +8,10 @@ import {combinedRows,statusGroups} from '../lib/golden-combined.mjs';
 import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
 import {activeFeed,publicResult,distribute,performance} from '../lib/market-policy.mjs';
 
-export function compact(data){
+import {afterExit4664} from '../lib/risk-4664.mjs';
+export function compact(data,previous=[]){
+ const prior=new Map(previous.filter(s=>typeof s.afterTP==='boolean').map(s=>[s.id,s]));
+ const bars=new Map((data.frames?.['5m']?.bars??[]).map(b=>[b.time,b]));
  const state={...data,signals:data.report.signals};
  const all=combinedRows(state);
  const groups=statusGroups(state,all);
@@ -16,7 +19,7 @@ export function compact(data){
  const rows=Object.values(groups).flat().map(s=>{
   const {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version}=s;
   return {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
-    engine:'Golden',pips:goldenRealizedAmount(s,data.market)?.value??null};
+    engine:'Golden',afterTP:prior.get(id)?.resolvedAt===resolvedAt&&prior.get(id)?.tp===tp?prior.get(id)?.afterTP:afterExit4664(s,bars,data.updatedAt),pips:goldenRealizedAmount(s,data.market)?.value??null};
  });
  return {rows,at:data.updatedAt,gate:performance(rows,data.updatedAt)};
 }
@@ -26,7 +29,7 @@ export async function refresh(sql,old={},worker=false){
   const prior=old.golden?.[id],seen=prior?.revision??-1;
   try{
    const result=worker?await readGolden(sql,id,seen):await sharedScan(sql,id,scanMarket,seen);
-   golden[id]=result.data?{...compact(result.data),revision:result.revision}:prior;
+   golden[id]=result.data?{...compact(result.data,prior?.rows),revision:result.revision}:prior;
    if(result.failed||!golden[id]||now-golden[id].at>120)blocked.push(id);
   }catch{golden[id]=prior;blocked.push(id)}
  }

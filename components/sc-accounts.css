@@ -58,3 +58,42 @@
 }
 @media(max-width:600px){.sc.sc-portal .acu{padding:15px}}
 .sc.sc-portal .acu .acu-person{flex:1 1 260px;max-width:100%}.sc.sc-portal .acu .acu-person>div{flex:1 1 auto}.sc.sc-portal .acu .acu-head>.acu-person{flex-basis:270px}
+
+/* Member creation and password reset */
+.sc.sc-portal .acu-create-form {
+ container-type:inline-size; padding:22px; border-radius:18px; display:grid; gap:18px;
+}
+.sc.sc-portal .acu-create-form>* {margin:0; min-width:0;}
+.sc.sc-portal .acu-create-head {display:flex;align-items:center;gap:12px}
+.sc.sc-portal .acu-create-symbol {width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:12px;background:var(--portal-hover,#eaf4ee);color:var(--g)}
+.sc.sc-portal .acu-create-head h2 {font-size:21px;line-height:1.3;letter-spacing:-.4px;margin:0;color:inherit}
+.sc.sc-portal .acu-create-head p {font-size:13px;color:var(--muted);margin:3px 0 0}
+.sc.sc-portal .acu-create-form .acu-create-fields {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.82fr);gap:14px;align-items:start}
+.sc.sc-portal .acu-create-fields>label,.sc.sc-portal .acu-create-password{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:600}
+.sc.sc-portal .acu-create-fields label{font-size:13px;font-weight:600;line-height:1.35;color:inherit}
+.sc.sc-portal .acu-create-form :is(input,select){box-sizing:border-box;width:100%;height:46px;min-height:46px;max-width:100%;margin:0;border-radius:10px;font-size:16px;line-height:1.3;padding:0 12px;font-weight:400}
+.sc.sc-portal .acu-create-password-field{position:relative;min-width:0}
+.sc.sc-portal .acu-create-password-field input{padding-right:50px}
+.sc.sc-portal .acu-create-password-field .acu-create-eye{position:absolute;top:1px;right:2px;display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border:0;box-shadow:none;background:transparent;color:var(--muted);border-radius:8px;cursor:pointer}
+.sc.sc-portal .acu-create-eye:hover{color:var(--g);background:var(--portal-hover)}
+.sc.sc-portal .acu-create-eye:focus-visible{outline:2px solid var(--g);outline-offset:-3px}
+.sc.sc-portal .acu-create-password small{font-weight:400;font-size:11px;color:var(--muted);line-height:1.3}
+.sc.sc-portal .acu-create-form>.row{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.sc.sc-portal .acu-create-form>.row button{width:auto;min-height:44px;border-radius:10px;font-size:14px;padding:11px 25px}
+.sc.sc-portal .acu-create-feedback:empty{display:none}
+.sc.sc-portal .acu-create-success{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #b8e3cf;background:#e9f8ef;color:#176448;border-radius:11px;overflow-wrap:anywhere;font-size:14px;line-height:1.4}
+.sc.sc-portal .acu-create-success>svg{flex:none}
+.sc.sc-portal .acu-create-success strong{flex:1;min-width:0}
+.sc.sc-portal .acu-create-success button{display:grid;place-items:center;flex:0 0 36px;height:36px;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
+.sc.sc-portal .acu-create-error{border-radius:10px;padding:12px;background:#fceae8;color:#96372f;font-size:13px}
+[data-sc-theme=dark] .sc.sc-portal .acu-create-success{background:#203e31;border-color:#365f4b;color:#b2efcc}
+[data-sc-theme=dark] .sc.sc-portal .acu-create-error{background:#492c2b;color:#ffc9c3}
+@container(max-width:640px){
+ .sc.sc-portal .acu-create-form .acu-create-fields{grid-template-columns:minmax(0,1fr);gap:14px}
+ .sc.sc-portal .acu-create-form>.row{justify-content:stretch}
+ .sc.sc-portal .acu-create-form>.row button{flex:1}
+}
+@media(max-width:600px){
+ .sc.sc-portal .acu-create-form{padding:16px;gap:16px}
+ .sc.sc-portal .acu-create-head h2{font-size:19px}
+}

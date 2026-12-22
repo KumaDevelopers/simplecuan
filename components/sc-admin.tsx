@@ -4,7 +4,7 @@ import AdminPassword from "./sc-admin-password";
 import OrlenaAdmin from "./orlena-admin";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { ChartNoAxesCombined, Radio, Users, MonitorSmartphone, RefreshCw, ChevronDown, MessageCircle } from "lucide-react";
+import { ChartNoAxesCombined, Radio, Users, MonitorSmartphone, RefreshCw, ChevronDown, MessageCircle, Eye, EyeOff, CheckCircle2, UserPlus, X } from "lucide-react";
 import SupportPage from "./sc-support";
 import RenewalAdmin from "./sc-renewal-admin";
 import { accessDurations, getAccessDuration, type AccessDurationId } from "../lib/membership.mjs";
@@ -55,7 +55,14 @@ function MembershipDuration({member,busy,save}:{member:Member;busy:boolean;save:
 
 function PasswordInput(){
  const [show,setShow]=useState(false);
- return <div><label>Kata sandi<input type={show?"text":"password"} name="password" autoComplete="new-password" minLength={10} maxLength={128} required/></label><button className="outline" type="button" onClick={()=>setShow(!show)}>{show?"Sembunyikan":"Lihat password"}</button></div>
+ return <div className="acu-create-password">
+  <label htmlFor="acu-new-password">Kata sandi</label>
+  <div className="acu-create-password-field">
+   <input id="acu-new-password" type={show?"text":"password"} name="password" autoComplete="new-password" minLength={10} maxLength={128} required placeholder="Minimal 10 karakter" aria-describedby="acu-password-hint" autoCapitalize="none" spellCheck={false}/>
+   <button className="acu-create-eye" type="button" aria-label={show?"Sembunyikan password":"Tampilkan password"} title={show?"Sembunyikan password":"Tampilkan password"} aria-pressed={show} onClick={()=>setShow(v=>!v)}>{show?<EyeOff size={20}/>:<Eye size={20}/>}</button>
+  </div>
+  <small id="acu-password-hint">10–128 karakter</small>
+ </div>;
 }
 function Editor({ tab }: { tab: Tab }) {
   const [items, setItems] = useState<unknown[]>([]);
@@ -65,6 +72,7 @@ function Editor({ tab }: { tab: Tab }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [resetUser, chooseReset] = useState("");
+  const [passwordRevision, setPasswordRevision] = useState(0);
   const [news, setNews] = useState<NewsEvent[] | null>(null);
   const [newsId, setNewsId] = useState("");
   const [newsError, setNewsError] = useState("");
@@ -97,12 +105,14 @@ function Editor({ tab }: { tab: Tab }) {
   }, [endpoint]);
 
   async function mutate(data: object) {
+    const change = data as {action?:string; username?:unknown};
     setBusy(true);
     setMessage("");
     setError("");
     try {
-      await siteRequest(endpoint, data);
-      setMessage("Perubahan tersimpan.");
+      const result = await siteRequest<{ok?:boolean}>(endpoint, data);
+      if (tab === "members" && result?.ok !== true) throw Error("Perubahan belum terkonfirmasi. Segarkan daftar akun.");
+      setMessage(tab === "members" && change.action === "create" ? `Akun ${String(change.username).trim().toLowerCase()} berhasil dibuat!` : tab === "members" && change.action === "reset" ? "Password berhasil diganti!" : tab === "members" && change.action === "restore" ? "Akun berhasil diaktifkan kembali!" : "Perubahan tersimpan.");
       try { await refresh(); } catch { setError("Muat ulang halaman untuk memperbarui daftar."); }
       return true;
     } catch (failure) {
@@ -124,13 +134,13 @@ function Editor({ tab }: { tab: Tab }) {
       data.revealAt = String(data.revealAt) + "+07:00";
     }
     if (tab === "members") data.action = restoring ? "restore" : resetUser ? "reset" : "create";
-    if (await mutate(data)) { form.reset(); chooseReset(""); }
+    if (await mutate(data)) { form.reset(); setPasswordRevision(v=>v+1); chooseReset(""); }
   }
 
   const members = tab === "members" ? items as Member[] : [];
   return <>
-    <form className="panel sc-admin-form" key={resetUser} method="post" onSubmit={submit}>
-      <h2>{tab === "prediksi" ? "Tulis prediksi news" : restoring ? "Aktifkan akun kembali" : resetUser ? "Atur kata sandi baru" : "Buat akun member"}</h2>
+    <form className={"panel sc-admin-form"+(tab==="members"?" acu-create-form":"")} key={resetUser} method="post" onSubmit={submit}>
+      {tab==="members"?<div className="acu-create-head"><span className="acu-create-symbol"><UserPlus size={22}/></span><div><h2>{restoring?"Aktifkan akun kembali":resetUser?"Atur kata sandi baru":"Buat akun member"}</h2><p>{members.filter(m=>m.slot!==null).length} dari 10 slot aktif</p></div></div>:<h2>Tulis prediksi news</h2>}
       {tab === "prediksi" && <>
         <div className="sc-news-auto"><div className="row sc-news-auto-head"><div><b>Semua mata uang · High impact</b><small>Rilis hari ini (WIB)</small></div><button type="button" className="outline" onClick={()=>void refreshNews()}><RefreshCw size={15}/> Segarkan</button></div>
           {newsError?<p role="alert" className="sc-error">{newsError}</p>:news===null?<p>Memuat agenda…</p>:!news.length?<p>Tidak ada rilis high impact dengan jadwal pasti hari ini.</p>:<label>Nama rilis<select name="eventId" value={newsId} onChange={e=>setNewsId(e.target.value)} required>{news.map(e=><option key={e.id} value={e.id}>{e.currency} · {e.title} · {wibInputTime(e.scheduledAt).slice(11)} WIB</option>)}</select></label>}
@@ -146,18 +156,19 @@ function Editor({ tab }: { tab: Tab }) {
         <p className="note">Landing page hanya menampilkan prediksi publik terbaru yang masih aktif. Semua prediksi tersedia untuk member.</p>
       </>}
       {tab === "members" && <>
-        <p>{members.filter(m => m.slot !== null).length} dari 10 slot aktif</p>
-        <div className="fields">
-          <label>Username<input name="username" autoComplete="off" defaultValue={resetUser} readOnly={!!resetUser} pattern="[A-Za-z0-9_.\-]{3,32}" required/></label>
-          <PasswordInput/>
+        <div className="fields acu-create-fields">
+          <label>Username<input name="username" autoComplete="off" placeholder="Username member" minLength={3} maxLength={32} autoCapitalize="none" spellCheck={false} defaultValue={resetUser} readOnly={!!resetUser} pattern="[A-Za-z0-9_.\-]{3,32}" required/></label>
+          <PasswordInput key={passwordRevision}/>
           {(!resetUser||restoring)&&<label>Durasi akses<select name="plan" defaultValue="quarter" required>{accessDurations.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
         </div>
       </>}
-      <div className="row"><button className="solid" disabled={busy || (tab==="prediksi"&&!selectedNews)}>{tab==="members" ? "Simpan akun" : "Terbitkan"}</button>
+      <div className="row"><button className="solid" disabled={busy || (tab==="prediksi"&&!selectedNews)}>{tab==="members" ? busy ? "Menyimpan…" : resetUser ? "Simpan perubahan" : "Buat akun" : "Terbitkan"}</button>
       {resetUser && <button className="outline" type="button" onClick={() => chooseReset("")}>Batal</button>}</div>
+      {tab==="members"&&<div className="acu-create-feedback" role="status" aria-live="polite">{message&&<div className="acu-create-success"><CheckCircle2 size={22}/><strong>{message}</strong><button type="button" aria-label="Tutup notifikasi" onClick={()=>setMessage("")}><X size={18}/></button></div>}</div>}
+      {tab==="members"&&error&&<p className="acu-create-error" role="alert">{error}</p>}
     </form>
-    <p className="sc-feedback" role="status">{message}</p>
-    {error && <p className="sc-error" role="alert">{error}</p>}
+    {tab!=="members"&&<p className="sc-feedback" role="status">{message}</p>}
+    {tab!=="members"&&error&&<p className="sc-error" role="alert">{error}</p>}
     {tab === "prediksi" && <PredictionCounts feed={counts}/>}
     <div className={"panel sc-admin-list"+(tab==="members"?" acu-list":"")}>
       {!items.length && <p className="empty">Belum ada entri.</p>}

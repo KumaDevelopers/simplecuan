@@ -1,7 +1,7 @@
 import {randomUUID,createHash} from 'node:crypto';
 import {database} from './member-auth';
 import {signature,paymentStatus,checkoutUrl} from '../lib/doku.mjs';
-export type DokuOrder={id:string;plan:string;amount:number;mode:string;kind:'signup'|'renewal';owner_username:string|null;customer_name:string;customer_email:string;customer_phone:string;status:string;request_id:string;checkout_url:string|null;created_at:string;paid_at:string|null;completed_at:string|null;initiated_at:string|null;token_hash:string};
+export type DokuOrder={id:string;plan:string;amount:number;mode:string;kind:'signup'|'renewal';owner_username:string|null;customer_name:string;customer_email:string;customer_phone:string;status:string;request_id:string;checkout_url:string|null;created_at:string;paid_at:string|null;completed_at:string|null;initiated_at:string|null;token_hash:string;requested_username?:string|null;requested_hash?:string|null;requested_vault?:string|null};
 export const hashToken=(value:string)=>createHash('sha256').update(value).digest('hex');
 export function dokuConfig(){
  const clientId=process.env.DOKU_CLIENT_ID?.trim(),secret=process.env.DOKU_SECRET_KEY?.trim(),mode=process.env.DOKU_MODE;
@@ -15,7 +15,7 @@ async function dokuFetch(config:Config,target:string,body?:string,requestId:stri
  const timestamp=new Date().toISOString().replace(/\.\d{3}Z$/,'Z');
  return fetch(config.host+target,{method:body===undefined?'GET':'POST',headers:{'Client-Id':config.clientId,'Request-Id':requestId,'Request-Timestamp':timestamp,Signature:signature({clientId:config.clientId,requestId,timestamp,target,body,secret:config.secret}),'Content-Type':'application/json',Accept:'application/json'},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
 }
-export function publicOrder(o:DokuOrder){return {manual:o.mode==="manual",customer:o.mode==="manual"?o.customer_name:undefined,id:o.id,plan:o.plan,amount:Number(o.amount),kind:o.kind,status:o.status,checkout_url:checkoutUrl(o.checkout_url),created_at:o.created_at,paid_at:o.paid_at,completed_at:o.completed_at,username:o.status==='completed'?o.owner_username:null};}
+export function publicOrder(o:DokuOrder){return {signupPrepared:!!o.requested_hash,requestedUsername:o.requested_username??null,manual:o.mode==="manual",customer:o.mode==="manual"?o.customer_name:undefined,id:o.id,plan:o.plan,amount:Number(o.amount),kind:o.kind,status:o.status,checkout_url:checkoutUrl(o.checkout_url),created_at:o.created_at,paid_at:o.paid_at,completed_at:o.completed_at,username:o.status==='completed'?o.owner_username:null};}
 export async function startDoku(order:DokuOrder,config:Config){
  const sql=database();if(!sql||order.mode!==config.mode)throw Error('Pembayaran tidak tersedia.');
  if(order.status==='pending'&&checkoutUrl(order.checkout_url))return checkoutUrl(order.checkout_url)!;

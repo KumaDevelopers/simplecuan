@@ -1,4 +1,5 @@
 "use client";
+import AdminPassword from "./sc-admin-password";
 import OrlenaAdmin from "./orlena-admin";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -13,7 +14,7 @@ import { PredictionContent, PredictionCounts, predictionLabels, siteRequest, typ
 const tabs = [{id:"orlena",label:"OrlenaBot",icon:MessageCircle}, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }, { id: "support", label: "Chat Support", icon: MessageCircle }] as const;
 type Tab = typeof tabs[number]["id"];
 type Device = {id:string;label:string;location:string;first_seen_at:string;last_login_at:string|null;last_seen_at:string;active:boolean};
-type Member = {customer_name?:string|null;customer_email?:string|null;customer_phone?:string|null; membership_plan:string; membership_expires_at:string|null; expired:boolean; username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
+type Member = {password_available?:boolean;customer_name?:string|null;customer_email?:string|null;customer_phone?:string|null; membership_plan:string; membership_expires_at:string|null; expired:boolean; username: string; slot: number | null; device_limit:number; active_devices:number; devices:Device[]; created_at:string };
 type NewsEvent = {currency:string;id:string;title:string;scheduledAt:number};
 const deviceTime=(value:string)=>new Date(value).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB';
 
@@ -51,6 +52,10 @@ function MembershipDuration({member,busy,save}:{member:Member;busy:boolean;save:
 }
 
 
+function PasswordInput(){
+ const [show,setShow]=useState(false);
+ return <div><label>Kata sandi<input type={show?"text":"password"} name="password" autoComplete="new-password" minLength={10} maxLength={128} required/></label><button className="outline" type="button" onClick={()=>setShow(!show)}>{show?"Sembunyikan":"Lihat password"}</button></div>
+}
 function Editor({ tab }: { tab: Tab }) {
   const [items, setItems] = useState<unknown[]>([]);
   const [counts, setCounts] = useState({valid: 0, failed: 0});
@@ -85,7 +90,9 @@ function Editor({ tab }: { tab: Tab }) {
     refresh().catch(e => setError(e.message));
     if (tab !== "prediksi" && tab !== "members") return;
     const timer = setInterval(() => { void refresh().catch(() => {}); }, tab === "members" ? 30000 : 15000);
-    return () => clearInterval(timer);
+    const changed=()=>void refresh().catch(()=>{});
+    if(tab==="members")window.addEventListener("sc-members-changed",changed);
+    return () => {clearInterval(timer);window.removeEventListener("sc-members-changed",changed);};
   }, [endpoint]);
 
   async function mutate(data: object) {
@@ -141,7 +148,7 @@ function Editor({ tab }: { tab: Tab }) {
         <p>{members.filter(m => m.slot !== null).length} dari 10 slot aktif</p>
         <div className="fields">
           <label>Username<input name="username" autoComplete="off" defaultValue={resetUser} readOnly={!!resetUser} pattern="[A-Za-z0-9_.\-]{3,32}" required/></label>
-          <label>Kata sandi<input type="password" name="password" autoComplete="new-password" minLength={10} maxLength={128} required/></label>
+          <PasswordInput/>
           {(!resetUser||restoring)&&<label>Durasi akses<select name="plan" defaultValue="quarter" required>{accessDurations.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
         </div>
       </>}
@@ -171,7 +178,11 @@ function Editor({ tab }: { tab: Tab }) {
           <button className="outline" disabled={busy} onClick={() => { chooseReset(member.username); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Ganti sandi</button>
           <button className="outline" disabled={busy} onClick={() => { if (confirm("Cabut akses " + member.username + "?")) void mutate({ username: member.username, action: "revoke" }); }}>Cabut</button>
         </div> : <button className="outline" disabled={busy} onClick={() => { chooseReset(member.username); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Aktifkan</button>}
-      </div><MembershipDuration member={member} busy={busy} save={mutate}/><DeviceDetails member={member} busy={busy} save={mutate}/>
+      </div><AdminPassword key={member.username+":"+member.password_available+":"+message} identity={member.username} available={!!member.password_available} endpoint="/api/members" payload={{action:"reveal_password",username:member.username}}/>
+       <form className="fields" onSubmit={e=>{e.preventDefault();const email=new FormData(e.currentTarget).get("email");void mutate({action:"set_email",username:member.username,email})}}>
+         <label>Email<input type="email" name="email" key={member.customer_email??""} defaultValue={member.customer_email??""} required maxLength={120} /></label>
+         <button className="outline" disabled={busy} type="submit">Simpan email</button>
+       </form><MembershipDuration member={member} busy={busy} save={mutate}/><DeviceDetails member={member} busy={busy} save={mutate}/>
       </article>)}
     </div>
   </>;

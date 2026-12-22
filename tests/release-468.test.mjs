@@ -56,7 +56,7 @@ test('purchase clock starts on verified payment, permanent access has no countdo
  const Remaining=compile('components/sc-remaining.tsx').default;
  assert.match(renderToStaticMarkup(createElement(Remaining,{expires:null})),/Selamanya/);
 });
-test('manual signup requires valid username and matching passwords before WhatsApp',()=>{
+test('manual signup persists valid username and matching passwords before WhatsApp',async()=>{
  const Qris=compile('components/sc-qris.tsx').default;
  const order={id:'SC'+'a'.repeat(26),customer:'Test',amount:100000,plan:'quarter',kind:'signup',status:'pending',recovery:'PRIVATE_TOKEN'};
  const render=draft=>renderToStaticMarkup(createElement(Qris,{order,draft}));
@@ -67,10 +67,42 @@ test('manual signup requires valid username and matching passwords before WhatsA
  for(const draft of [null,{...good,username:''},{...good,username:'admin'},{...good,confirm:'x'},{...good,password:'',confirm:''},{...good,password:'short',confirm:'short'}]){
   assert.doesNotMatch(render(draft),/wa.me/);
  }
- const url=new URL(render(good).match(/href="([^"]+)"/)[1]);
- assert.equal(url.origin+url.pathname,'https://wa.me/6281221922139');
- assert.match(url.searchParams.get('text'),/Username yang diminta: ardra_1/);
- assert.doesNotMatch(url.href,/PRIVATE_|password/);
+ assert.doesNotMatch(render(good),/href="https:\/\/wa.me/);
+ assert.match(render(good),/Username dan password akan disertakan/);
+ const Interactive=compile('components/sc-qris.tsx',{react:{useState:f=>[typeof f==='function'?f():f,()=>{}],useEffect:()=>{}}}).default;
+ const findButton=node=>{
+  if(!node||typeof node!=='object')return null;
+  if(node.type==='button'&&node.props.children==='Konfirmasi ke Admin')return node;
+  return (Array.isArray(node.props?.children)?node.props.children:[node.props?.children]).map(findButton).find(Boolean);
+ };
+ const calls=[],prepared=[],prior=globalThis.window;
+ const tab={opener:{},location:{replace:url=>calls.push(['navigate',url])},close:()=>calls.push(['close'])};
+ globalThis.window={open:(...args)=>{calls.push(['open',...args]);return tab}};
+ const onPrepare=async fields=>{prepared.push(fields);return true};
+ try{
+  const password='P@ss&+ $& 123'; const valid={username:'ARDRA_1',password,confirm:password};
+  for(const draft of [null,{...valid,confirm:'x'},{...valid,username:'admin'}]){
+   const button=findButton(Interactive({order,draft,onPrepare}));
+   assert.ok(button.props.disabled);button.props.onClick();
+  }
+  assert.equal(calls.length,0);
+  const button=findButton(Interactive({order,draft:valid,onPrepare}));
+  assert.equal(button.props.disabled,false);button.props.onClick();
+  await Promise.resolve();await Promise.resolve();
+  assert.equal(calls.length,2);assert.deepEqual(prepared,[valid]);
+  const url=new URL(calls[1][1]);
+  assert.equal(url.origin+url.pathname,'https://wa.me/6281221922139');
+  const message=url.searchParams.get('text');
+  assert.ok(message.includes('Username yang diminta: ardra_1\nPassword: '+password));
+  assert.doesNotMatch(message,/PRIVATE_TOKEN|Konfirmasi password/);
+  assert.equal(tab.opener,null);
+  const denied=findButton(Interactive({order,draft:valid,onPrepare:async()=>false}));
+  denied.props.onClick();await Promise.resolve();await Promise.resolve();
+  assert.deepEqual(calls.slice(2).map(c=>c[0]),['open','close']);
+  const expired=renderToStaticMarkup(createElement(Qris,{order:{...order,status:'expired'},draft:valid}));
+  assert.doesNotMatch(expired,/Password%3A|PRIVATE_TOKEN|P%40ss/);
+ }finally{if(prior===undefined)delete globalThis.window;else globalThis.window=prior}
+
 });
 test('manual payment uses the same solid style as DOKU with its own QR icon',()=>{
  const checkout=read('components/sc-checkout.tsx');

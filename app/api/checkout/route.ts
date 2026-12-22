@@ -1,3 +1,4 @@
+import {sealMemberPassword,openMemberPassword} from '../../../server/member-password-vault.mjs';
 import {approveManual} from '../../../server/approve-manual';
 import {NextRequest,NextResponse} from 'next/server';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -26,7 +27,7 @@ export async function GET(request:NextRequest){
  const sql=database();if(!sql)return fail('Database belum tersedia.');
  if(request.nextUrl.searchParams.get('admin')==='1'){
   const admin=await adminAccess(request,false);if(admin instanceof Response)return admin;
-  return privateJson({orders:await sql`SELECT id,plan,amount,mode,kind,owner_username,customer_name,customer_email,customer_phone,status,created_at,paid_at FROM sc_doku_orders ORDER BY created_at DESC LIMIT 100`});
+  return privateJson({orders:await sql`SELECT id,plan,amount,mode,kind,owner_username,customer_name,customer_email,customer_phone,status,created_at,paid_at,requested_username,(requested_hash IS NOT NULL) AS signup_prepared,(requested_vault IS NOT NULL) AS password_available FROM sc_doku_orders ORDER BY created_at DESC LIMIT 100`});
  }
  const id=request.nextUrl.searchParams.get('order');
  if(!validInvoice(id)){
@@ -75,23 +76,52 @@ export async function POST(request:NextRequest){
   return withToken({order:publicOrder(row as DokuOrder),recovery:id+'.'+token},id,token);
  }
  if(!validInvoice(data.id))return fail('Nomor pesanan tidak valid.',400);
- if(data.action==='admin_manual'||data.action==='admin_check'||data.action==='admin_close_unpaid'){
+ if(data.action==='admin_manual'||data.action==='admin_check'||data.action==='admin_close_unpaid'||data.action==='admin_reveal_signup'||data.action==='admin_prepare_signup'){
   const admin=await adminAccess(request);if(admin instanceof Response)return admin;
   const [row]=await sql`SELECT * FROM sc_doku_orders WHERE id=${data.id}`;
   if(!row)return fail('Pesanan tidak ditemukan.',404);
+  if(data.action==='admin_prepare_signup'){
+   if(row.mode!=='manual'||row.kind!=='signup'||row.status!=='pending')return fail('Pesanan tidak menunggu pendaftaran.',409);
+   const username=typeof data.username==='string'?data.username.trim().toLowerCase():'';
+   const password=data.password;
+   if(!/^[a-z0-9_.-]{3,32}$/.test(username)||username==='admin'||typeof password!=='string'||password.length<10||password.length>128)return fail('Username atau kata sandi tidak valid.',400);
+   const hash=await makeAdminPasswordHash(password),vault=sealMemberPassword(username,password);
+   const [result]=await sql`SELECT sc_manual_prepare_signup(${row.id},${row.token_hash},${username},${hash},${vault}) AS status`;
+   if(result?.status!=='ok')return fail('Username sudah dipakai atau pesanan berubah.',409);
+   return privateJson({ok:true});
+  }
+  if(data.action==='admin_reveal_signup'){
+   if(row.mode!=='manual'||row.kind!=='signup'||row.status!=='pending')return fail('Data pendaftaran tidak tersedia.',404);
+   const password=openMemberPassword(row.requested_username,row.requested_vault);
+   if(password===null)return fail('Password belum tersedia untuk ditampilkan.',404);
+   await sql`INSERT INTO sc_member_admin_audit(username,action) VALUES(${row.requested_username},'reveal_pending')`;
+   return privateJson({password});
+  }
   if(data.action==='admin_manual'){
-   if(data.confirmed!==true||row.mode!=='manual'||row.status!=='pending'||row.paid_at)return fail('Pesanan tidak menunggu verifikasi QRIS.',409);
+   if(data.confirmed!==true||row.mode!=='manual'||(!['pending','completed'].includes(row.status)))return fail('Pesanan tidak menunggu verifikasi QRIS.',409);
    const result=await approveManual(row as DokuOrder);
-   if(!['completed','paid'].includes(result))return fail('Periksa status pembayaran dan slot akun.',409);
+   if(result==='missing_credentials')return fail('Username dan password belum tersimpan. Minta pendaftar menekan Konfirmasi ke Admin atau isi data dari pesan WhatsApp.',409);
+   if(result==='unavailable')return fail('Username atau slot sudah dipakai. Periksa data pendaftaran sebelum verifikasi.',409);
+   if(result!=='completed')return fail('Periksa status pembayaran dan slot akun.',409);
    return privateJson({ok:true});
   }
   if(data.action==='admin_close_unpaid'){
    // Manual release only after independent confirmation of non-payment in DOKU dashboard. A late success goes to review.
    if(data.confirmed!==true)return fail('Konfirmasi pemeriksaan di dashboard DOKU.',400);
-   await sql`UPDATE sc_doku_orders SET status='expired',reserved_slot=NULL WHERE id=${data.id} AND status IN ('reserved','pending') AND mode=${row.mode} AND status=${row.status} AND paid_at IS NULL`;
+   await sql`UPDATE sc_doku_orders SET status='expired',reserved_slot=NULL,requested_username=NULL,requested_hash=NULL,requested_vault=NULL WHERE id=${data.id} AND status IN ('reserved','pending') AND mode=${row.mode} AND status=${row.status} AND paid_at IS NULL`;
   }else if(config&&row.mode===config.mode)await checkDoku(row as DokuOrder,config);else return fail('Metode tidak tersedia.',409);return privateJson({ok:true});
  }
  const order=await authorizedOrder(request,data.id);if(!order||(order.mode!=='manual'&&order.mode!==config?.mode&&order.status!=='reserved'))return fail('Pesanan tidak tersedia.',404);
+ if(data.action==='prepare_signup'){
+  const token=request.cookies.get(cookieName(order.id))?.value;
+  if(!validRecovery(token)||order.mode!=='manual'||order.kind!=='signup'||order.status!=='pending')return fail('Pesanan tidak menunggu pendaftaran.',409);
+  const username=typeof data.username==='string'?data.username.trim().toLowerCase():'',password=data.password;
+  if(!/^[a-z0-9_.-]{3,32}$/.test(username)||username==='admin'||typeof password!=='string'||password.length<10||password.length>128||password!==data.confirm)return fail('Username atau konfirmasi kata sandi tidak valid.',400);
+  const hash=await makeAdminPasswordHash(password),vault=sealMemberPassword(username,password);
+  const [result]=await sql`SELECT sc_manual_prepare_signup(${order.id},${hashToken(token)},${username},${hash},${vault}) AS status`;
+  if(result?.status!=='ok')return fail('Username sudah dipakai atau pesanan berubah. Periksa kembali.',409);
+  return privateJson({ok:true,username});
+ }
  if(data.action==='manual'||data.action==='reported'){
   const reported=data.action==='reported';
   const [updated]=await sql`UPDATE sc_doku_orders SET mode='manual',
@@ -118,7 +148,7 @@ export async function POST(request:NextRequest){
   const password=data.password;
   if(!/^[a-z0-9_.-]{3,32}$/.test(username)||username==='admin'||typeof password!=='string'||password.length<10||password.length>128)return fail('Username 3–32 karakter (huruf, angka, titik, garis bawah atau tanda hubung), kata sandi 10–128 karakter.',400);
   const hash=await makeAdminPasswordHash(password);
-  const [row]=await sql`SELECT sc_doku_claim(${order.id},${hashToken(token)},${order.mode},${username},${hash}) AS status`;
+  const [row]=await sql`SELECT sc_claim_with_vault(${order.id},${hashToken(token)},${order.mode},${username},${hash},${sealMemberPassword(username,password)}) AS status`;
   if(row?.status!=='ok')return fail('Username sudah dipakai atau pesanan telah digunakan. Coba username lain.',409);
  }else return fail('Aksi tidak tersedia.',400);
  const [updated]=await sql`SELECT * FROM sc_doku_orders WHERE id=${order.id}`;return privateJson({order:publicOrder(updated as DokuOrder)});

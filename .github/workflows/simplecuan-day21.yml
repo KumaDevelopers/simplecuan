@@ -1,0 +1,33 @@
+name: SimpleCuan 21 Dec SIM correction
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/simplecuan-day21.yml'
+      - 'server/day21-store.mjs'
+  schedule:
+    - cron: '4-59/5 * * * *'
+permissions: {}
+concurrency:
+  group: simplecuan-day21
+  cancel-in-progress: false
+jobs:
+  recalculate21:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [BTCUSDT, XAUUSD]
+    steps:
+      - name: Calculate historical SIM if needed
+        run: |
+          for attempt in 1 2 3 4; do
+            if curl --fail --silent --show-error --max-time 65 "https://simplecuanid.com/api/replay-21?symbol=${{ matrix.symbol }}&scheduled=1" | tee /tmp/repair21.json | jq -e 'select(.build=="4664-auto21-fix" and .ready==true)'; then
+              exit 0
+            fi
+            cat /tmp/repair21.json || true
+            if [ "$attempt" != 4 ]; then sleep 25; fi
+          done
+          exit 1

@@ -12,8 +12,8 @@ export async function GET(){
   const sql=database();
   if(!sql)throw Error();
   const feed=await board(sql,'public_feed',false,true,afterMarketCommit(sql,after,telegram));
-  if(feed)await dayBook(sql,after);
-  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"4.6.64",build:"4664-auto21"},{headers});}
+  if(feed)await dayBook(sql,null);
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"4.6.64",build:"4664-auto21-fix"},{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{headers,status:503});
 }

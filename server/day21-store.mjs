@@ -1,45 +1,79 @@
 import {randomUUID} from 'node:crypto';
 import {replay21} from './replay-21.mjs';
 import {symbols21,end21,eligible21} from '../lib/day21.mjs';
-let memo,table,retry=0;
-const key='2026-12-21-wib-sim-4664-auto1';
-function valid(book){
- return symbols21.every(id=>Array.isArray(book?.[id])&&book[id].every(s=>eligible21(s)&&s.market===id&&s.version==='4.6.64'));
+const memo=new Map(), cooldown=new Map();
+let table;
+const key=id=>'2026-12-21-wib-sim-4664-auto2-'+id;
+const legacy='2026-12-21-wib-sim-4664-auto1';
+const valid=(rows,id)=>Array.isArray(rows)&&rows.every(s=>eligible21(s)&&s.market===id&&s.version==='4.6.64');
+function safeError(e){
+ const m=String(e?.message??'');
+ return /^(Warmup|Gap|Feed|Invalid feed|Version|Exit|Pair|Data)[\w :.-]{0,150}$/.test(m)?m:'Calculation or storage failed';
+}
+async function ensure(sql){
+ table??=sql`CREATE TABLE IF NOT EXISTS sc_day_recalculation (
+   code text PRIMARY KEY, payload jsonb, owner text, retry_at timestamptz, saved_at timestamptz)`.then(()=>true).catch(e=>{table=null;throw e});
+ await table;
+}
+export async function calculatePair21(id,run=replay21){
+ const r=await run(id);
+ if(r.symbol!==id||!valid(r.rows,id))throw Error('Invalid calculation');
+ return JSON.parse(JSON.stringify(r.rows));
 }
 export async function calculate21(run=replay21){
- const pairs=await Promise.all(symbols21.map(async id=>{
-  const result=await run(id);
-  if(result.symbol!==id)throw Error('Market mismatch');
-  return [id,result.rows];
- }));
- const book=JSON.parse(JSON.stringify(Object.fromEntries(pairs)));
- if(!valid(book))throw Error('Invalid 21 Dec calculation');
- return book;
+ return Object.fromEntries(await Promise.all(symbols21.map(async id=>[id,await calculatePair21(id,run)])));
+}
+async function lookup(sql,id){
+ if(memo.has(id))return {rows:memo.get(id),state:'ready'};
+ await ensure(sql);
+ const [row]=await sql`SELECT payload,retry_at>now() AS busy,owner FROM sc_day_recalculation WHERE code=${key(id)}`;
+ if(valid(row?.payload,id)){memo.set(id,row.payload);return {rows:row.payload,state:'ready'}}
+ const [old]=await sql`SELECT payload FROM sc_day_recalculation WHERE code=${legacy}`;
+ if(valid(old?.payload?.[id],id)){memo.set(id,old.payload[id]);return {rows:old.payload[id],state:'ready'}}
+ return {state:row?.owner&&row.busy?'running':row?.payload?.error?'retry':'pending',error:row?.payload?.error};
+}
+// Runs on a dedicated scheduled request, with a database lease for each independent pair.
+export async function runDayPair(sql,id,run=replay21){
+ if(!symbols21.includes(id)||Date.now()<end21*1000)return {state:'pending'};
+ let token;
+ try{
+  const state=await lookup(sql,id);
+  if(state.state==='ready'||state.state==='running')return state;
+  token=randomUUID();
+  const [claim]=await sql`INSERT INTO sc_day_recalculation(code,owner,retry_at)
+   VALUES(${key(id)},${token},now()+interval '90 seconds')
+   ON CONFLICT(code) DO UPDATE SET owner=excluded.owner,retry_at=excluded.retry_at
+   WHERE (sc_day_recalculation.payload IS NULL OR jsonb_typeof(sc_day_recalculation.payload)='object')
+     AND sc_day_recalculation.retry_at<=now() RETURNING code`;
+  if(!claim)return state;
+  try{
+   const rows=await calculatePair21(id,run);
+   const [saved]=await sql`UPDATE sc_day_recalculation SET payload=${JSON.stringify(rows)}::jsonb,
+      saved_at=now(),owner=NULL WHERE code=${key(id)} AND owner=${token} RETURNING code`;
+   if(saved){memo.set(id,rows);return {state:'ready',rows}}
+   return {state:'pending'};
+  }catch(e){
+   const error=safeError(e);
+   console.error('SIM 21 Dec',id,error);
+   await sql`UPDATE sc_day_recalculation SET payload=${JSON.stringify({error})}::jsonb,
+      owner=NULL,retry_at=now()+interval '60 seconds' WHERE code=${key(id)} AND owner=${token}`;
+   return {state:'retry',error};
+  }
+ }catch(e){console.error('SIM 21 Dec storage',id,e?.code);return {state:'retry',error:'Database unavailable'}}
+}
+export async function dayStatus(sql,id){
+ try{return await lookup(sql,id)}catch{return {state:'retry',error:'Database unavailable'}}
 }
 export async function dayBook(sql,schedule){
- if(memo)return memo;
- if(Date.now()<retry||Date.now()<end21*1000)return null;
- try{
-  table??=sql`CREATE TABLE IF NOT EXISTS sc_day_recalculation (
-   code text PRIMARY KEY, payload jsonb, owner text, retry_at timestamptz, saved_at timestamptz)`.then(()=>true);
-  await table;
-  const [row]=await sql`SELECT payload, retry_at>now() AS busy FROM sc_day_recalculation WHERE code=${key}`;
-  if(valid(row?.payload))return memo=row.payload;
-  if(row?.busy||!schedule){retry=Date.now()+10000;return null}
-  const token=randomUUID();
-  const [claim]=await sql`INSERT INTO sc_day_recalculation(code,owner,retry_at)
-   VALUES(${key},${token},now()+interval '90 seconds')
-   ON CONFLICT(code) DO UPDATE SET owner=excluded.owner,retry_at=excluded.retry_at
-   WHERE sc_day_recalculation.payload IS NULL AND sc_day_recalculation.retry_at<=now() RETURNING code`;
-  if(claim)schedule(async()=>{
-   try{
-    const book=await calculate21();
-    const [saved]=await sql`UPDATE sc_day_recalculation SET payload=${JSON.stringify(book)}::jsonb,
-      saved_at=now(),owner=NULL WHERE code=${key} AND owner=${token} RETURNING code`;
-    if(saved)memo=book;
-   }catch(e){console.error('SIM 21 Dec pending',e?.message)}
-  });
-  retry=Date.now()+10000;
- }catch(e){table=null;retry=Date.now()+60000;console.error('SIM 21 Dec storage',e?.code)}
- return null;
+ const entries=await Promise.all(symbols21.map(async id=>{
+  const status=await dayStatus(sql,id);
+  if(status.state==='ready')return [id,status.rows];
+  if(schedule&&status.state!=='running'&&Date.now()>=(cooldown.get(id)??0)){
+   cooldown.set(id,Date.now()+90000);
+   schedule(()=>runDayPair(sql,id));
+  }
+  return null;
+ }));
+ const book=Object.fromEntries(entries.filter(Boolean));
+ return Object.keys(book).length?book:null;
 }

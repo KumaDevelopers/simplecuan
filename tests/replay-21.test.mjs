@@ -15,11 +15,13 @@ const page=async(symbol,tf,n,before)=>Array.from({length:n},(_,i)=>{
  const step=seconds[tf],time=before-(n-i)*step;
  return {time,end:time+step,closed:true,open:100,close:101,high:102,low:99,volume:12};
 });
-test('Checks paging, midnight cut-off, missing M1, disallowed forex',async()=>{
+test('Checks paging, midnight cut-off, M5 fallback for missing M1, disallowed forex',async()=>{
  const f=await loadDay('BTCUSDT',page);
  assert.equal(f['5m'].length,2200);
  assert.equal(f['5m'].at(-1).end,end);
- await assert.rejects(loadDay('XAUUSD',async(...a)=>(await page(...a)).filter(b=>a[1]!=='1m'||b.time!==end-120)),/Gap/);
+ const gold=await loadDay('XAUUSD',async(...a)=>(await page(...a)).filter(b=>a[1]!=='1m'||b.time!==end-120));
+ assert.deepEqual(gold['1m'],[]);
+ await assert.rejects(loadDay('XAUUSD',async(...a)=>(await page(...a)).filter(b=>a[1]!=='5m'||b.time!==end-300)),/Gap/);
  await assert.rejects(loadDay('GBPUSD',page),/Pair/);
 });
 for(const symbol of ['BTCUSDT','XAUUSD'])test('Engine smoke test with time-shifted fixture '+symbol,async()=>{

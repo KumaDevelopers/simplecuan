@@ -1,14 +1,16 @@
 import type {NextRequest} from 'next/server';
-import {database,memberDenied} from '../../../server/member-auth';
-import {dayBook} from '../../../server/day21-store.mjs';
+import {database} from '../../../server/member-auth';
+import {dayStatus,runDayPair} from '../../../server/day21-store.mjs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
 export async function GET(req:NextRequest){
- const denied=await memberDenied(req);
- if(denied)return denied;
+ const headers={'Cache-Control':'no-store'};
  const symbol=req.nextUrl.searchParams.get('symbol');
- if(symbol!=='BTCUSDT'&&symbol!=='XAUUSD')return Response.json({error:'Pair tidak tersedia.'},{status:400});
+ if(symbol!=='BTCUSDT'&&symbol!=='XAUUSD')return Response.json({error:'Pair tidak tersedia.'},{status:400,headers});
  const sql=database();
- const book=sql?await dayBook(sql,null):null;
- return Response.json({symbol,ready:!!book,version:'4.6.64',day:'2026-12-21'},{headers:{'Cache-Control':'private, no-store'}});
+ // Fixed historical date and pair, database lease limits execution. Never expose signal entries.
+ const result:{state:string;error?:string;rows?:{replayCoverage?:string}[]}=sql?(req.nextUrl.searchParams.get('scheduled')==='1'?await runDayPair(sql,symbol):await dayStatus(sql,symbol)):
+ {state:'retry',error:'Database unavailable',rows:undefined};
+ const {state,error,rows}=result;
+ return Response.json({symbol,state,ready:state==='ready',error,count:rows?.length,coverage:rows?.find(r=>r.replayCoverage)?.replayCoverage,version:'4.6.64',build:'4664-auto21-fix',day:'2026-12-21'},{headers});
 }

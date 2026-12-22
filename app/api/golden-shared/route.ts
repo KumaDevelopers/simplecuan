@@ -1,5 +1,4 @@
 import {dayBook} from '../../../server/day21-store.mjs';
-import {after} from 'next/server';
 import type {NextRequest} from 'next/server';
 import {database,memberDenied} from '../../../server/member-auth';
 import {sharedScan,readGolden} from '../../../server/golden-store.mjs';
@@ -25,8 +24,8 @@ export async function GET(req:NextRequest){
    const sql=database();
    if(!sql)throw Error('Database unavailable');
    const seen=Number(req.nextUrl.searchParams.get('revision'));
-   const book=job?null:await dayBook(sql,after);
-   const cursor=book&&req.nextUrl.searchParams.get('adjusted21')!=='1'?-1:Number.isSafeInteger(seen)?seen:-1;
+   const book=job?null:await dayBook(sql,null);
+   const cursor=book?.[symbol]&&req.nextUrl.searchParams.get('adjusted21')!=='1'?-1:Number.isSafeInteger(seen)?seen:-1;
    const external=process.env.GOLDEN_EXTERNAL_WORKER==='1';
    const result=external?await readGolden(sql,symbol,cursor,job):await sharedScan(sql,symbol,compute,cursor,job);
    const {revision,data,failed}=result;
@@ -34,7 +33,7 @@ export async function GET(req:NextRequest){
    if(!revision)return Response.json({revision,failed},{status:failed?503:202,headers});
    if(data){
      // Keep server-only input history out of the member response.
-     if(book&&data.replayReport)data.replayReport.adjusted21=book[symbol];
+     if(book?.[symbol]&&data.replayReport)data.replayReport.adjusted21=book[symbol];
      delete data.btcMemo;
      delete data.observations;
      delete data.dollarObservations;

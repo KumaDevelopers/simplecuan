@@ -50,3 +50,38 @@ test('no manual control and no retransmission to Telegram',()=>{
  assert.doesNotMatch(page,/Replay21|Jalankan replay|api\/replay-21/);
  assert.doesNotMatch(fs.readFileSync('server/day21-store.mjs','utf8'),/telegram|sendMessage|distribute\(/);
 });
+import {runDayPair,dayStatus,dayBook} from '../server/day21-store.mjs';
+test('BTC publishes independently when XAU has missing candles; retry is persisted',async()=>{
+ const db=new Map();
+ let now=Date.now();
+ const sql=async(parts,...args)=>{
+  const q=parts.join('?').replace(/\s+/g,' ').trim();
+  if(q.startsWith('CREATE TABLE'))return [];
+  if(q.startsWith('SELECT')){const r=db.get(args[0]);return r?[{...r,busy:r.retry>now}]:[]}
+  if(q.startsWith('INSERT')){
+   const [k,owner]=args,r=db.get(k);
+   if(r&&(Array.isArray(r.payload)||r.retry>now))return [];
+   db.set(k,{payload:r?.payload??null,owner,retry:now+90000});return [{code:k}]
+  }
+  if(q.startsWith('UPDATE')){
+   const [payload,k,owner]=args,r=db.get(k);
+   if(r?.owner!==owner)return [];
+   db.set(k,{payload:JSON.parse(payload),owner:null,retry:now+60000});return [{code:k}]
+  }
+  throw Error('Unexpected query');
+ };
+ const bitcoin={...sample,id:'new',version:'4.6.64',adjusted21:true};
+ const btc=await runDayPair(sql,'BTCUSDT',async symbol=>({symbol,rows:[bitcoin]}));
+ assert.equal(btc.state,'ready');
+ const fail=await runDayPair(sql,'XAUUSD',async()=>{throw Error('Gap 1m 2026-12-21 12:01')});
+ assert.equal(fail.state,'retry');
+ assert.match((await dayStatus(sql,'XAUUSD')).error,/Gap 1m/);
+ assert.deepEqual(await dayBook(sql,null),{BTCUSDT:[bitcoin]});
+ const gold={...bitcoin,market:'XAUUSD',id:'gold'};
+ now+=61000;
+ assert.equal((await runDayPair(sql,'XAUUSD',async symbol=>({symbol,rows:[gold]}))).state,'ready');
+ const ready=await dayBook(sql,null);
+ assert.deepEqual(ready,{BTCUSDT:[bitcoin],XAUUSD:[gold]});
+ // A ready record is immutable when the scheduled job runs again.
+ assert.equal((await runDayPair(sql,'BTCUSDT',async()=>{throw Error('Must not run')})).state,'ready');
+});

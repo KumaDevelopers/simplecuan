@@ -1,7 +1,7 @@
-import decemberReplay from './premium-dec-replay.json' with {type:'json'};
+import decemberReplay from './premium-dec-4667.json' with {type:'json'};
 // One bounded pair at a time, independently of the LIVE scan. All decisions use
 // candles closed at the historical decision timestamp; never publish SIM as LIVE.
-import {symbols,periods,setup,advance,completeHours} from './premium.mjs';
+import {symbols,periods,premium67,setup,advance,completeHours} from './premium.mjs';
 import {aggregateBars} from '../lib/instruments.mjs';
 import {day,forexWeekday} from '../lib/market-policy.mjs';
 import {detailStart,midnight} from '../lib/market-history.mjs';
@@ -17,7 +17,7 @@ export function replayCandidates(id,raw,start,end){
  for(let i=13;i<hours.length;i++){
   const t=hours[i].end;
   if(t<start||t>=end)continue;
-  const s=setup(id,hours.slice(i-13,i+1),t);
+  const window=hours.slice(i-13,i+1); if(window.some((b,k)=>k&&b.time!==window[k-1].end))continue; const s=premium67(setup(id,window,t),window);
   if(s)candidates.push(advance({...s,mode:'technical-replay'},hours.slice(i+1)));
  }
  return {candidates,hourly:hours.length>0,first:Math.min(hours[0]?.time??Infinity,m[0]?.time??Infinity),last:hours.at(-1)?.end,frames:Object.fromEntries(periods.map(tf=>[tf,inputs[tf].length]))};
@@ -38,13 +38,13 @@ export function selectReplay(candidates,live=[]){
  return selected;
 }
 export async function resumePremiumHistory(fx,now,history){
- const prev=fx.backfill?.version==='4.6.55'?fx.backfill:null;
+ const prev=fx.backfill?.version==='4.6.67'?fx.backfill:null;
  if(prev?.done){
   const retry=Object.values(prev.pairs).some(p=>!p.ok&&now-p.at>=6*3600);
   if(!retry)return fx;
   return {...fx,backfill:{...prev,done:false,pairs:Object.fromEntries(Object.entries(prev.pairs).map(([id,p])=>[id,p.ok?p:{...p,attempts:0}]))}};
  }
- const plan=prev??{version:'4.6.55',start:Math.max(premiumHistoryStart,midnight(detailStart(now))),end:now,pairs:{}};
+ const plan=prev??{version:'4.6.67',start:Math.max(premiumHistoryStart,midnight(detailStart(now))),end:now,pairs:{}};
  // No historical backfill before the product inception date.
  if(plan.end<=plan.start)return fx;
  const id=symbols.find(id=>!plan.pairs[id]?.ok&&(plan.pairs[id]?.attempts??0)<3&&now-(plan.pairs[id]?.at??0)>=120);

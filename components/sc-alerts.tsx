@@ -27,29 +27,45 @@ function Toast({item,close}:{item:Notice;close:()=>void}){
 }
 export default function Alerts({children}:{children:ReactNode}){
  const path=usePathname();
+ const [ready,setReady]=useState(false);
  const [counts,setCounts]=useState<Record<string,number>>({});
  const [notices,setNotices]=useState<Notice[]>([]);
  const audio=useRef<AudioContext|null>(null),seq=useRef(0);
- useEffect(()=>{
-  function unlock(){
-   try{const ctx=audio.current??=new AudioContext();if(ctx.state==="suspended")void ctx.resume().catch(()=>{});}catch{}
+ const pending=useRef(new Map<Topic,number>());
+  function play(topic:Topic,offset:number){
+   const ctx=audio.current;if(!ctx||ctx.state!=="running"){
+     pending.current.set(topic,Date.now());return;
+   }
+   types[topic].notes.forEach((freq,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+offset+i*.115;
+    o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.24);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.26);
+   });
   }
-  window.addEventListener("pointerdown",unlock);window.addEventListener("keydown",unlock);
-  return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);void audio.current?.close();audio.current=null}
+ useEffect(()=>{
+  let disposed=false;
+  async function unlock(e:Event){
+   const test=e.type==="sc-sound";
+   try{
+    const ctx=audio.current??=new AudioContext();
+    if(ctx.state!=="running")await ctx.resume();
+    if(disposed||ctx.state!=="running")return;
+    let offset=0;
+    if(test){play((e as CustomEvent<Topic>).detail,0);offset=.6}
+    for(const [topic,t] of pending.current)if(Date.now()-t<30000){play(topic,offset);offset+=.55}
+    pending.current.clear();
+    setReady(true);window.dispatchEvent(new Event("sc-audio-ready"));
+   }catch{window.dispatchEvent(new Event("sc-audio-failed"))}
+  }
+  const events=["click","touchend","keydown","sc-sound"];
+  events.forEach(k=>window.addEventListener(k,unlock));
+  return()=>{disposed=true;events.forEach(k=>window.removeEventListener(k,unlock));void audio.current?.close?.();audio.current=null}
  },[]);
  useEffect(()=>{
   let stop=false,busy=false,timer:ReturnType<typeof setTimeout>,lastUser="";
   const memory:Record<string,string>={};
   function read(key:string){try{return JSON.parse(localStorage.getItem(key)??memory[key]??"null")}catch{return JSON.parse(memory[key]??"null")}}
   function write(key:string,value:unknown){memory[key]=JSON.stringify(value);try{localStorage.setItem(key,memory[key])}catch{}}
-  function play(topic:Topic,offset:number){
-   const ctx=audio.current;if(!ctx||ctx.state!=="running")return;
-   types[topic].notes.forEach((freq,i)=>{
-    const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+offset+i*.115;
-    o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.085,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.24);
-    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.26);
-   });
-  }
   async function load(){
    if(stop||busy||document.hidden)return;
    busy=true;clearTimeout(timer);
@@ -102,5 +118,5 @@ export default function Alerts({children}:{children:ReactNode}){
   void load();
   return()=>{stop=true;clearTimeout(timer);window.removeEventListener("storage",sync);document.removeEventListener("visibilitychange",resume);window.removeEventListener("online",resume)};
  },[path]);
- return <Counts.Provider value={counts}>{children}<div className="sc-toast-stack" aria-live="polite">{notices.map(item=><Toast key={item.key} item={item} close={()=>setNotices(old=>old.filter(n=>n.key!==item.key))}/>)}</div></Counts.Provider>
+ return <Counts.Provider value={counts}>{children}<div className="sc-toast-stack" aria-live="polite">{notices.length>0&&!ready&&<button className="sc-enable" onClick={()=>setNotices(old=>[...old])}>Ketuk untuk mengaktifkan suara</button>}{notices.map(item=><Toast key={item.key} item={item} close={()=>setNotices(old=>old.filter(n=>n.key!==item.key))}/>)}</div></Counts.Provider>
 }

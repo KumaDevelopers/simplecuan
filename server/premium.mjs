@@ -32,6 +32,28 @@ export function setup(id,hours,now){
   tp:price(id,entry+d*target*p),sl:price(id,entry-d*risk*p),netRR:target/risk,atr,
   reasons:['Momentum 3 jam. Order stop berlaku mulai jam penuh berikutnya. Saat gap, TP dan SL mengikuti harga fill.']};
 }
+// Forward-only edition. Keep setup() unchanged for the historical v4.6.55 replay.
+export function premium66(signal,hours){
+ if(!signal||hours.length<14)return null;
+ const d=direction(signal),p=pip(signal.market);
+ const hour=(signal.sourceClosedAt/3600+7)%24;
+ if(hour<13||hour>=17||d*(hours.at(-1).close-hours.at(-14).open)>0)return null;
+ const risk=Math.round(Math.abs(signal.sl-signal.entry)/p);
+ const target=Math.ceil(.35*risk);
+ return {...signal,version:'4.6.66',method:'H1 reversal',tp:price(signal.market,signal.entry+d*target*p),
+  netRR:target/risk,reasons:[...signal.reasons,'Rilis 13–16 WIB. Momentum 3 jam melawan atau mendatar terhadap perubahan 14 jam. TP 35% jarak SL, dibulatkan ke atas.']};
+}
+// Experimental 4.6.67. Cost budget includes entry and exit together, in pips.
+export function premium67(raw,bars){
+ if(!raw||bars.length<14)return null;
+ const h=(raw.sourceClosedAt/3600+7)%24;
+ const d=direction(raw),p=pip(raw.market),budget=3;
+ if(h<13||h>=15||raw.score>80||d*(bars.at(-1).close-bars.at(-14).open)<0)return null;
+ const risk=Math.round(Math.abs(raw.entry-raw.sl)/p),target=risk+2*budget;
+ return {...raw,version:'4.6.67',method:'H1 trend',tp:price(raw.market,raw.entry+d*target*p),
+  netRR:(target-budget)/(risk+budget),costBudgetPips:budget,
+  reasons:[...raw.reasons,'Rilis 13–14 WIB. Tren 14 jam mendukung momentum. RR rencana 1:1 dengan anggaran biaya 3 pip.']};
+}
 export function propose(id,frames,now){
  if(!forexWeekday(now))return null;
  return setup(id,frames['1h']??[],now);
@@ -62,7 +84,7 @@ function advanceStop(s,bars){
   if(d*(worst-s.sl)<=0)return finish('sl',d*(b.open-s.sl)<0?b.open:s.sl,b);
   if(d*(best-s.tp)>=0)return finish('tp',s.tp,b);
   const move=d*(b.close-s.entry);
-  if(!pending&&d*(b.close-b.open)<0&&(move>=.35*risk||move<=-.35*risk))return finish('cut',b.close,b);
+  if(!pending&&d*(b.close-b.open)<0&&((move>=(s.version==="4.6.67"?risk+6*p:.35*risk))||move<=-.35*risk))return finish('cut',b.close,b);
   if(!forexWeekday(b.end+3600))return finish('cut',b.close,b);
  }
  return s;
@@ -90,6 +112,17 @@ export function advance(signal,bars){
   if(d*(b.close-b.open)<0&&(move>=15*p-1e-10||move<=-.65*risk))return finish('cut',b.close,b);
  }
  return s;
+}
+// Only the last H1 release of the WIB session. Keep the original ranking and cap.
+export function eveningSelection(candidates,issued=[]){
+ const used=new Set();
+ const key=s=>[s.sourceClosedAt,s.market.slice(0,3),s.side].join(':');
+ for(const s of issued)used.add(key(s));
+ return [...candidates].sort((a,b)=>b.score-a.score||a.market.localeCompare(b.market)).filter(s=>{
+  if((s.sourceClosedAt/3600+7)%24!==19)return true;
+  if(used.has(key(s)))return false;
+  used.add(key(s));return true;
+ });
 }
 export async function scanPremium(old,now,history){
  const slot=bucketTime(now,'15m');
@@ -140,8 +173,9 @@ export async function scanPremium(old,now,history){
    frames['1w']=aggregateBars(frames['1d'],'1w');
    for(const tf of periods)frames[tf]=frames[tf].filter(b=>b.closed&&b.end<=now);
    info.inputs=Object.fromEntries(periods.map(tf=>[tf,frames[tf].slice(-16)]));
-   let candidate=propose(id,frames,now);
-   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu momentum H1 dalam sesi';
+   const experimental=process.env.SC_PREMIUM_MODEL==='4.6.67';
+   let candidate=(experimental?premium67:premium66)(propose(id,frames,now),hourly);
+   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':experimental?'Menunggu konfirmasi Premium 4.6.67 · 13–14 WIB':'Menunggu konfirmasi Premium 4.6.66 · 13–16 WIB';
    if(candidate)candidates.push(candidate);
   }catch{
    state.retry=true;
@@ -151,7 +185,11 @@ export async function scanPremium(old,now,history){
  }
  for(let i=0;i<symbols.length;i+=3)await Promise.all(symbols.slice(i,i+3).map(scan));
  const count=state.rows.filter(s=>s.mode==='live'&&bucketTime(s.createdAt,'15m')===slot).length;
- for(const s of candidates.sort((a,b)=>b.score-a.score||a.market.localeCompare(b.market)).slice(0,Math.max(0,3-count))){
+ const ranked=candidates.sort((a,b)=>b.score-a.score||a.market.localeCompare(b.market)).slice(0,Math.max(0,3-count));
+ const chosen=eveningSelection(ranked,state.rows.filter(s=>s.mode==='live'&&bucketTime(s.createdAt,'15m')===slot));
+ for(const s of ranked)if(!chosen.includes(s))state.diagnostics[s.market].reason='Eksposur searah pada mata uang dasar yang sama pukul 19.00 WIB';
+ for(const s of chosen){
+
   state.rows.push(s);state.diagnostics[s.market].reason='Dirilis';
  }
  return state;

@@ -1,0 +1,60 @@
+.sc.sc-portal .acu-list{display:grid;gap:14px;background:none;border:0;padding:0;overflow:visible}
+.sc.sc-portal .acu{--wash:color-mix(in srgb,#16986f 5%,var(--portal-surface,#fff));--accent:#17694f;container-type:inline-size;min-width:0;padding:22px;border:1px solid var(--line);background:var(--portal-surface,#fff);border-radius:18px;scroll-margin-top:100px;font-size:14px;line-height:1.5}
+[data-sc-theme=dark] .sc.sc-portal .acu{--accent:#79dfb7}
+.sc.sc-portal .acu:target{outline:2px solid var(--accent)}
+.sc.sc-portal .acu *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.sc.sc-portal .acu small{display:block;font-size:12px;line-height:1.55;color:var(--muted)}
+.sc.sc-portal .acu strong{font-size:16px;line-height:1.35}
+.sc.sc-portal .acu h2{font-size:20px;letter-spacing:-.5px;line-height:1.25;margin:0 0 4px}
+.sc.sc-portal .acu .row,.sc.sc-portal .acu :is(.acu-head,.acu-person,.acu-line,.acu-value){display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.sc.sc-portal .acu .acu-head,.sc.sc-portal .acu .acu-value{justify-content:space-between}
+.sc.sc-portal .acu .acu-person{flex-wrap:nowrap;gap:12px}
+.sc.sc-portal .acu .acu-avatar{background:var(--wash);color:var(--accent);border:1px solid var(--line);display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:14px;font-weight:700}
+.sc.sc-portal .acu .acu-badge{font-size:11px;line-height:1.5;font-weight:600;padding:4px 10px;border-radius:30px;background:#edf1f2;color:#465961}
+.sc.sc-portal .acu [data-state=completed],.sc.sc-portal .acu [data-state=paid]{background:#daf5e8;color:#116047}
+.sc.sc-portal .acu [data-state=pending],.sc.sc-portal .acu [data-state=review]{background:#fff0ce;color:#875409}
+.sc.sc-portal .acu :is(button,input,select){font-size:13px;line-height:1.3;min-height:40px;border-radius:10px;width:auto;max-width:100%;padding:9px 13px;margin:0}
+.sc.sc-portal .acu button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+.sc.sc-portal .acu button:disabled{cursor:default;opacity:.5}
+.sc.sc-portal .acu button.acu-danger{color:#b5433c;border-color:#e7bdb7}
+.sc.sc-portal .acu .acu-fields,.sc.sc-portal .acu .acu-request{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;background:var(--wash);border-radius:13px;padding:14px 16px;margin:16px 0}
+.sc.sc-portal .acu .acu-email,.sc.sc-portal .acu .acu-edit form{display:flex;align-items:end;gap:8px;background:none;box-shadow:none;margin:0;border:none;border-radius:0;padding:0}
+.sc.sc-portal .acu .acu-email label,.sc.sc-portal .acu .acu-edit label{flex:1;display:grid;gap:4px;font-size:12px}
+.sc.sc-portal .acu .acu-email input,.sc.sc-portal .acu .acu-edit input{width:100%}
+.sc.sc-portal .acu .acu-value{min-height:40px;margin-top:4px;font-size:13px;flex-wrap:nowrap}
+.sc.sc-portal .acu .acu-value span{white-space:pre-wrap}
+.sc.sc-portal .acu .acu-eye{padding:7px;border:0;background:transparent;color:var(--accent);flex:none;min-width:40px}
+.sc.sc-portal .acu-orders{margin:22px 0}
+.sc.sc-portal .acu .acu-tools{display:grid;grid-template-columns:1fr auto;gap:10px;margin:20px 0 8px}
+.sc.sc-portal .acu .acu-tools label{display:flex;align-items:center;position:relative}
+.sc.sc-portal .acu .acu-tools svg{position:absolute;left:13px}
+.sc.sc-portal .acu .acu-tools input{width:100%;padding-left:40px}
+.sc.sc-portal .acu .acu-order{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:20px 0;border-top:1px solid var(--line)}
+.sc.sc-portal .acu .acu-price{justify-self:end;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.sc.sc-portal .acu .acu-details{display:grid;gap:3px;align-content:center}
+.sc.sc-portal .acu .acu-id{font-family:monospace;font-size:11px}
+.sc.sc-portal .acu .acu-request{margin:0;gap:10px;font-size:13px;align-items:start}
+.sc.sc-portal .acu .acu-request :is(b,a,span){display:inline-block;margin-top:5px}
+.sc.sc-portal .acu .acu-request .acu-value{margin:0;min-height:30px}
+.sc.sc-portal .acu .acu-request a,.sc.sc-portal .acu .acu-edit summary{color:var(--accent);font-weight:600;cursor:pointer}
+.sc.sc-portal .acu .acu-edit,.sc.sc-portal .acu .acu-actions{grid-column:1/-1}
+.sc.sc-portal .acu .acu-edit form{margin-top:12px}
+.sc.sc-portal .acu .acu-actions{justify-content:end}
+.sc.sc-portal .acu .acu-actions:empty{display:none}
+@container(max-width:700px){
+ .sc.sc-portal .acu .acu-fields,.sc.sc-portal .acu .acu-order,.sc.sc-portal .acu .acu-tools{grid-template-columns:1fr;gap:12px}
+ .sc.sc-portal .acu .acu-price{justify-self:start;font-size:16px}
+ .sc.sc-portal .acu .acu-edit form{display:grid;grid-template-columns:1fr}
+ .sc.sc-portal .acu :is(input,select){font-size:16px;min-height:44px}
+ .sc.sc-portal .acu .row button{flex:1;min-height:44px}
+ .sc.sc-portal .acu .sc-member-row>.row,.sc.sc-portal .acu .acu-head>button{width:100%}
+ .sc.sc-portal .acu .acu-fields{padding:12px}
+ .sc.sc-portal .acu .acu-email button{min-height:44px}
+}
+@container(max-width:390px){
+ .sc.sc-portal .acu .acu-request{grid-template-columns:1fr}
+ .sc.sc-portal .acu .acu-actions{display:grid;grid-template-columns:1fr}
+ .sc.sc-portal .acu .acu-email{display:grid;grid-template-columns:1fr}
+}
+@media(max-width:600px){.sc.sc-portal .acu{padding:15px}}
+.sc.sc-portal .acu .acu-person{flex:1 1 260px;max-width:100%}.sc.sc-portal .acu .acu-person>div{flex:1 1 auto}.sc.sc-portal .acu .acu-head>.acu-person{flex-basis:270px}

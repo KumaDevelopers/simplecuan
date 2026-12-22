@@ -1,4 +1,5 @@
 "use client";
+import "./sc-accounts.css";
 import AdminPassword from "./sc-admin-password";
 import OrlenaAdmin from "./orlena-admin";
 
@@ -158,7 +159,7 @@ function Editor({ tab }: { tab: Tab }) {
     <p className="sc-feedback" role="status">{message}</p>
     {error && <p className="sc-error" role="alert">{error}</p>}
     {tab === "prediksi" && <PredictionCounts feed={counts}/>}
-    <div className="panel sc-admin-list">
+    <div className={"panel sc-admin-list"+(tab==="members"?" acu-list":"")}>
       {!items.length && <p className="empty">Belum ada entri.</p>}
       {tab === "prediksi" && (items as Prediction[]).map(prediction => {
         const gradable = !prediction.waiting && serverTime >= Date.parse(prediction.release_at);
@@ -172,17 +173,17 @@ function Editor({ tab }: { tab: Tab }) {
           </div>
         </article>;
       })}
-      {members.map(member => <article className="sc-member-card" key={member.username}><div className="sc-member-row">
-        <div><b>{member.username}</b><p>{member.slot ? "Slot " + member.slot : "Akses dicabut"}</p>{member.customer_name&&<small>{member.customer_name} · {member.customer_email} · {member.customer_phone}</small>}</div>
+      {members.map(member => <article id={"member-"+member.username} className="sc-member-card acu" key={member.username}><div className="sc-member-row">
+        <div className="acu-person"><span className="acu-avatar">{member.username.slice(0,2).toUpperCase()}</span><div><div className="acu-line"><strong>{member.username}</strong><span className="acu-badge" data-state={!member.slot||member.expired?'expired':'completed'}>{!member.slot?'Dicabut':member.expired?'Kedaluwarsa':'Aktif'}</span></div><small>{[member.slot?'Slot '+member.slot:'',member.customer_name,member.customer_phone].filter(Boolean).join(' · ')}</small></div></div>
         {member.slot ? <div className="row">
           <button className="outline" disabled={busy} onClick={() => { chooseReset(member.username); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Ganti sandi</button>
-          <button className="outline" disabled={busy} onClick={() => { if (confirm("Cabut akses " + member.username + "?")) void mutate({ username: member.username, action: "revoke" }); }}>Cabut</button>
+          <button className="outline acu-danger" disabled={busy} onClick={() => { if (confirm("Cabut akses " + member.username + "?")) void mutate({ username: member.username, action: "revoke" }); }}>Cabut</button>
         </div> : <button className="outline" disabled={busy} onClick={() => { chooseReset(member.username); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Aktifkan</button>}
-      </div><AdminPassword key={member.username+":"+member.password_available+":"+message} identity={member.username} available={!!member.password_available} endpoint="/api/members" payload={{action:"reveal_password",username:member.username}}/>
-       <form className="fields" onSubmit={e=>{e.preventDefault();const email=new FormData(e.currentTarget).get("email");void mutate({action:"set_email",username:member.username,email})}}>
-         <label>Email<input type="email" name="email" key={member.customer_email??""} defaultValue={member.customer_email??""} required maxLength={120} /></label>
-         <button className="outline" disabled={busy} type="submit">Simpan email</button>
-       </form><MembershipDuration member={member} busy={busy} save={mutate}/><DeviceDetails member={member} busy={busy} save={mutate}/>
+      </div><div className="acu-fields"><AdminPassword key={member.username+":"+member.password_available+":"+message} identity={member.username} available={!!member.password_available} endpoint="/api/members" payload={{action:"reveal_password",username:member.username}}/>
+       <form className="acu-email" onSubmit={e=>{e.preventDefault();const email=new FormData(e.currentTarget).get("email");void mutate({action:"set_email",username:member.username,email})}}>
+         <label>Email<input type="email" placeholder="Alamat email" name="email" key={member.customer_email??""} defaultValue={member.customer_email??""} required maxLength={120} /></label>
+         <button className="outline" disabled={busy} type="submit">Simpan</button>
+       </form></div><MembershipDuration member={member} busy={busy} save={mutate}/><DeviceDetails member={member} busy={busy} save={mutate}/>
       </article>)}
     </div>
   </>;

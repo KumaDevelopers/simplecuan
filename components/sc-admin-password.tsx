@@ -12,5 +12,8 @@ export default function AdminPassword({available,endpoint,payload,identity}:{ava
   try{const response=await siteRequest<{password:string}>(endpoint,payload);setPassword(response.password)}
   catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }
- return <div className="sc-admin-password"><div className="row"><span>Password</span><code style={{overflowWrap:'anywhere',whiteSpace:'pre-wrap'}}>{available?(password??'••••••••••'):'Belum tersedia'}</code>{available&&<button type="button" className="outline" disabled={busy} onClick={()=>void reveal()} aria-label={password===null?'Tampilkan password':'Sembunyikan password'}>{password===null?<Eye size={15}/>:<EyeOff size={15}/>} {password===null?'Lihat':'Sembunyikan'}</button>}</div>{error&&<small role="alert">{error}</small>}{!available&&<small>Password lama tidak dapat dibaca. Pastikan SC_MEMBER_PASSWORD_KEY sudah disetel, lalu gunakan ganti sandi jika perlu.</small>}</div>
+ return <div className="acu-secret"><small>Password</small>
+ <div className="acu-value"><span>{available?(password??'••••••••••'):'Tidak tersimpan'}</span>
+ {available&&<button type="button" className="acu-eye" disabled={busy} onClick={()=>void reveal()} aria-pressed={password!==null} aria-label={password===null?'Tampilkan password':'Sembunyikan password'}>{password===null?<Eye size={17}/>:<EyeOff size={17}/>}</button>}</div>
+ {error&&<small role="alert">{error}</small>}</div>
 }

@@ -43,7 +43,7 @@ export function premium66(signal,hours){
  return {...signal,version:'4.6.66',method:'H1 reversal',tp:price(signal.market,signal.entry+d*target*p),
   netRR:target/risk,reasons:[...signal.reasons,'Rilis 13–16 WIB. Momentum 3 jam melawan atau mendatar terhadap perubahan 14 jam. TP 35% jarak SL, dibulatkan ke atas.']};
 }
-// Experimental 4.6.67. Cost budget includes entry and exit together, in pips.
+// Default 4.6.67. Cost budget includes entry and exit together, in pips.
 export function premium67(raw,bars){
  if(!raw||bars.length<14)return null;
  const h=(raw.sourceClosedAt/3600+7)%24;
@@ -173,9 +173,8 @@ export async function scanPremium(old,now,history){
    frames['1w']=aggregateBars(frames['1d'],'1w');
    for(const tf of periods)frames[tf]=frames[tf].filter(b=>b.closed&&b.end<=now);
    info.inputs=Object.fromEntries(periods.map(tf=>[tf,frames[tf].slice(-16)]));
-   const experimental=process.env.SC_PREMIUM_MODEL==='4.6.67';
-   let candidate=(experimental?premium67:premium66)(propose(id,frames,now),hourly);
-   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':experimental?'Menunggu konfirmasi Premium 4.6.67 · 13–14 WIB':'Menunggu konfirmasi Premium 4.6.66 · 13–16 WIB';
+   let candidate=premium67(propose(id,frames,now),hourly);
+   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu konfirmasi Premium 4.6.67 · 13–14 WIB';
    if(candidate)candidates.push(candidate);
   }catch{
    state.retry=true;

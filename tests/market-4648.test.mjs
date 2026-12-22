@@ -40,8 +40,8 @@ test('Daily and recent performance are descriptive only',()=>{
 function feed(id,tf,n){
  const t=bucketTime(now,tf),p=id.endsWith('JPY')?.01:.0001;
  return Array.from({length:n},(_,i)=>{
-  const time=t-(n-i)*frames[tf],x=(id.endsWith('JPY')?150:1)+(tf==="15m"?Math.abs(i-(n-16)):i)*p;
-  return {time,end:time+frames[tf],closed:true,open:x-p,close:x,low:x-p*1.1,high:x+p*.1};
+  const time=t-(n-i)*frames[tf],x=(id.endsWith('JPY')?150:1)+i*p;
+  return {time,end:time+frames[tf],closed:true,open:x-p,close:x,low:x-p*1.1,high:x+p*3};
  });
 }
 test('9 FX markets, six frames, cached slot, max three, H1 stop target, no M5',async()=>{
@@ -50,7 +50,7 @@ test('9 FX markets, six frames, cached slot, max three, H1 stop target, no M5',a
  assert.equal(symbols.length,9);assert.equal(fx.rows.length,3);
  assert.deepEqual(Object.keys(fx.diagnostics.EURUSD.inputs),periods);
  assert.equal(periods.includes('5m'),false);
- for(const s of fx.rows)assert.ok(s.orderType==='stop'&&s.tp>s.entry&&s.version==="4.6.66"&&s.netRR>=.35&&s.netRR<.44);
+ for(const s of fx.rows)assert.ok(s.orderType==='stop'&&s.tp>s.entry&&s.version==="4.6.67"&&s.netRR>=1);
  const cached=await scanPremium(fx,now+60,()=>{throw Error()});
  assert.equal(cached,fx);assert.equal(calls,27);
 });

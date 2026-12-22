@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Alerts from "../components/sc-alerts";
 import SessionWatch from "../components/sc-session-watch";
 import "./globals.css";
 import "./portal.css";
@@ -26,5 +27,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="id" data-sc-theme="light" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }}/></head><body>{children}<SessionWatch/></body></html>;
+  return <html lang="id" data-sc-theme="light" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeBootstrap }}/></head><body><Alerts>{children}</Alerts><SessionWatch/></body></html>;
 }

@@ -15,7 +15,7 @@ export function completeHours(bars,now){
 export function setup(id,hours,now){
  const bars=hours.slice(-14),b=bars.at(-1);
  if(bars.length<14||!forexWeekday(now)||now<b.end||now-b.end>=900||
-    bars.some(x=>!x.closed||x.end-x.time!==3600||x.end>b.end))return null;
+    bars.some((x,i)=>!x.closed||x.end-x.time!==3600||x.end>b.end||(i>0&&bars[i-1].end!==x.time)))return null;
  const hour=(b.end/3600+7)%24;
  if(hour<13||hour>=20||bars.at(-4).end!==b.end-10800)return null;
  const atr=bars.reduce((sum,x)=>sum+x.high-x.low,0)/14;

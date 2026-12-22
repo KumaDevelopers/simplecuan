@@ -176,6 +176,15 @@ function Results({feed,pair,side=false}:{feed:Feed;pair:string;side?:boolean}){
  <small>Winrate dihitung dari posisi selesai dengan pip positif. Posisi impas masuk jumlah selesai.</small>
  {period==='day'&&!hasOld&&t.n>0&&<section className="sm-months">
  <strong>Hasil per pair · {title} WIB</strong>
+ {rows.some(s=>s.engine==='Premium'&&done(s))&&<details open>
+ <summary>Forex per versi · {basis==='resolvedAt'?'Tanggal selesai':basis==='createdAt'?'Tanggal rilis':'Tanggal masuk'}</summary>
+ {Array.from(new Set(rows.filter(s=>s.engine==='Premium'&&done(s)).map(s=>(s.mode==='technical-replay'?'SIM':'LIVE')+' · '+(s.version||'versi tidak tercatat')))).sort().map(key=>{
+  const group=rows.filter(s=>s.engine==='Premium'&&done(s)&&((s.mode==='technical-replay'?'SIM':'LIVE')+' · '+(s.version||'versi tidak tercatat'))===key);
+  const u=combineStats([counters(group)]);
+  return <details key={key}><summary>{key} · {u.wins}/{u.n} menang · {u.wr??'—'}% · {u.net} pip</summary>
+  {group.map(s=><p key={s.id}>{s.market} · {s.side.toUpperCase()} · Rilis {format(s.createdAt)} WIB · Selesai {s.resolvedAt?format(s.resolvedAt):'—'} WIB · {resultName(s)} · {s.pips} pip</p>)}</details>;
+ })}
+ </details>}
  {Array.from(new Set(rows.filter(done).map(s=>s.market))).sort().map(m=>{
  const list=rows.filter(s=>s.market===m&&done(s)&&Number.isFinite(s.pips));
  const u=combineStats([counters(list)]);

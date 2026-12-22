@@ -54,6 +54,48 @@ export function premium67(raw,bars){
   netRR:(target-budget)/(risk+budget),costBudgetPips:budget,
   reasons:[...raw.reasons,'Rilis 13–14 WIB. Tren 14 jam mendukung momentum. RR rencana 1:1 dengan anggaran biaya 3 pip.']};
 }
+// 4.6.68: same selection as 4.6.67, opposite side. The old stop level becomes a
+// limit order; the old SL distance becomes TP and the old TP distance becomes SL.
+export function premium68(raw,bars){
+ const s=premium67(raw,bars);
+ if(!s)return null;
+ const p=pip(s.market),reward=Math.abs(s.entry-s.sl)/p,risk=Math.abs(s.tp-s.entry)/p;
+ return {...s,id:s.id.replace('fx55-','fx68-'),version:'4.6.68',method:'H1 reverse',orderType:'limit',
+  side:s.side==='buy'?'sell':'buy',tp:s.sl,sl:s.tp,netRR:(reward-3)/(risk+3),
+  reasons:['Eksperimen: arah dibalik dari 4.6.67. Order limit berlaku mulai jam penuh berikutnya. Uji historis belum menunjukkan keuntungan.']};
+}
+// SL is checked first, against the trade. No TP is credited on the fill candle,
+// because the high or low may have printed before the limit filled.
+function advanceLimit(s,bars){
+ const d=direction(s),p=pip(s.market),risk=Math.abs(s.entry-s.sl),target=Math.abs(s.entry-s.tp);
+ const finish=(status,exit,b)=>({...s,status,exit,resolvedAt:b.end,r:d*(exit-s.entry)/risk,pips:decimal(d*(exit-s.entry)/p)});
+ for(const b of bars){
+  if(!open(s)||!b.closed||b.time<(s.checked??s.validFrom))continue;
+  if(s.status==='pending'&&(b.time>=s.expiresAt||!forexWeekday(b.time)))return {...s,status:'expired',resolvedAt:Math.min(b.time,s.expiresAt)};
+  if(b.time!==(s.checked??s.validFrom))continueWeekend(s,b);
+  if(b.time!==(s.checked??s.validFrom)||b.end-b.time!==3600)return {...s,status:'unresolved',resolvedAt:b.time};
+  s.checked=b.end;
+  const worst=d>0?b.low:b.high,best=d>0?b.high:b.low,pending=s.status==='pending';
+  if(pending){
+   if(d*(worst-s.entry)>0){
+    if(b.end>=s.expiresAt)return {...s,status:'expired',resolvedAt:s.expiresAt};
+    continue;
+   }
+   s.plan={entry:s.entry,tp:s.tp,sl:s.sl};s.trigger=s.entry;
+   if(d*(b.open-s.entry)<0){
+    s.entry=price(s.market,b.open);
+    s.sl=price(s.market,s.entry-d*risk);s.tp=price(s.market,s.entry+d*target);
+   }
+   s.status='active';s.filledAt=b.end;
+  }
+  if(d*(worst-s.sl)<=0)return finish('sl',d*(b.open-s.sl)<0?b.open:s.sl,b);
+  if(!pending&&d*(best-s.tp)>=0)return finish('tp',s.tp,b);
+  // Early profit exit, the mirror of the 4.6.67 early loss exit.
+  if(!pending&&d*(b.close-b.open)>0&&d*(b.close-s.entry)>=.35*target)return finish('cut',b.close,b);
+  if(!forexWeekday(b.end+3600))return finish('cut',b.close,b);
+ }
+ return s;
+}
 export function propose(id,frames,now){
  if(!forexWeekday(now))return null;
  return setup(id,frames['1h']??[],now);
@@ -91,6 +133,7 @@ function advanceStop(s,bars){
 }
 export function advance(signal,bars){
  if(signal.orderType==='stop')return advanceStop({...signal},bars);
+ if(signal.version==='4.6.68')return advanceLimit({...signal},bars);
  const s={...signal},p=pip(s.market),d=direction(s),risk=Math.abs(s.entry-s.sl);
  const finish=(status,exit,b)=>({...s,status,exit,resolvedAt:b.end,r:d*(exit-s.entry)/risk,pips:decimal(d*(exit-s.entry)/p)});
  for(const b of bars){
@@ -173,8 +216,8 @@ export async function scanPremium(old,now,history){
    frames['1w']=aggregateBars(frames['1d'],'1w');
    for(const tf of periods)frames[tf]=frames[tf].filter(b=>b.closed&&b.end<=now);
    info.inputs=Object.fromEntries(periods.map(tf=>[tf,frames[tf].slice(-16)]));
-   let candidate=premium67(propose(id,frames,now),hourly);
-   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu konfirmasi Premium 4.6.67 · 13–14 WIB';
+   let candidate=premium68(propose(id,frames,now),hourly);
+   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu konfirmasi Premium 4.6.68 · 13–14 WIB';
    if(candidate)candidates.push(candidate);
   }catch{
    state.retry=true;

@@ -65,7 +65,7 @@ export function signalCandidates(feed,now=Math.floor(Date.now()/1000)){
 }
 export function signalMessage(s){
  return '📊 <b>SINYAL GRATIS • SimpleCuan FX</b>\n\n'+
-  '<b>'+esc(s.market)+'</b> • '+esc(s.timeframe)+' • '+esc(String(s.side).toUpperCase())+(s.orderType==='stop'?' STOP':'')+
+  '<b>'+esc(s.market)+'</b> • '+esc(s.timeframe)+' • '+esc(String(s.side).toUpperCase())+(s.orderType==='stop'?' STOP':s.orderType==='limit'?' LIMIT':'')+
   '\nStatus: Aktif • '+(s.mode==='technical-replay'?'SIM (simulasi OHLC)':'LIVE')+
   '\nEntry: '+esc(s.entry)+'\nTake Profit: '+esc(s.tp)+'\nStop Loss: '+esc(s.sl)+
   '\nRilis gratis: '+esc(wib(Math.max(s.sharedAt,activationTime(s))*1000))+footer;

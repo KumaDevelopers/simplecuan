@@ -53,7 +53,7 @@ function MarketRadar(){
 }
 function FreePosition({s}:{s:Row}){
  return <div className="fs-position">
-  <div className="fs-instrument"><strong>{s.market}</strong><span>{s.mode==='technical-replay'?'SIM · Simulasi OHLC':'LIVE'}</span><b data-side={s.side}>{s.side==='buy'?'↗ BUY':'↘ SELL'}{s.orderType==='stop'?' STOP':''}</b><span>{frames[s.timeframe]}</span></div>
+  <div className="fs-instrument"><strong>{s.market}</strong><span>{s.mode==='technical-replay'?'SIM · Simulasi OHLC':'LIVE'}</span><b data-side={s.side}>{s.side==='buy'?'↗ BUY':'↘ SELL'}{s.orderType==='stop'?' STOP':s.orderType==='limit'?' LIMIT':''}</b><span>{frames[s.timeframe]}</span></div>
   <div className="fs-quotes">{([['Entry',s.entry],['Take profit',s.tp],['Stop loss',s.sl]] as const).map(([label,value])=><div key={label}><span>{label}</span><strong>{quote(s,value)}</strong>{label!=='Entry'&&<small>{decimal(Math.abs(value-s.entry)/pip(s.market))} pip</small>}</div>)}</div>
   <div className="fs-foot"><span>Aktif {format(activationTime(s))} WIB{s.trailingStop?' · SL berjalan '+quote(s,s.trailingStop.price):''}</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Buka chart ↗</a></div>
  </div>;
@@ -215,7 +215,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  const filter=tab??(groups[0].length?0:1);
  const info=data.feed?.diagnostics?.[pair],back=data.feed?.backfill,coverage=back?.pairs[pair];
  return <section className="golden-panel">
- <div className="golden-panel-heading"><div><span className="golden-eyebrow">TREN H1 · v4.6.67</span><h3><Sparkles size={18}/>Azusa Premium</h3></div><button className="icon-btn" title="Periksa data terbaru" onClick={data.refresh}><RefreshCw size={15}/></button></div>
+ <div className="golden-panel-heading"><div><span className="golden-eyebrow">REVERSE H1 · v4.6.68 · EKSPERIMEN</span><h3><Sparkles size={18}/>Azusa Premium</h3></div><button className="icon-btn" title="Periksa data terbaru" onClick={data.refresh}><RefreshCw size={15}/></button></div>
  <div className="golden-summary"><span>{pair} · Forex · H1</span><button className={'golden-toggle '+(visible?'on':'')} aria-pressed={visible} onClick={onToggle}>{visible?'Tampil':'Tersembunyi'}</button></div>
  <p className="golden-validation">Senin–Jumat pukul 13.00 dan 14.00 WIB. Order stop berlaku satu jam kemudian. RR rencana 1:1 dengan estimasi biaya 3 pip.</p>
  <div className={'golden-context '+(data.error||info?.error?'waiting':'ready')}><ShieldCheck size={17}/><div><strong>{data.error?'Sinkronisasi tertunda':info?.error?'Feed tertunda':'Scanner Premium'}</strong><p>{info?.error||info?.reason||'Menunggu data scanner.'}</p></div></div>
@@ -238,7 +238,7 @@ export default function GoldenPage(){
  const stats=combineStats([counters(settled)]);
  return <section id="golden" className="sm-board">
  <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><Diagnostic/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
- <small>{feed?'Forex 4.6.67 · Pembaruan '+format(feed.at)+' WIB':'Azusa Golden & Premium 4.6.67'}</small>
+ <small>{feed?'Forex 4.6.68 · Pembaruan '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
  {feed&&<small>Server BTC {feed.engines?.BTCUSDT?'v'+feed.engines.BTCUSDT:'menunggu'} · XAU {feed.engines?.XAUUSD?'v'+feed.engines.XAUUSD:'menunggu'} · Versi pada kartu mengikuti waktu rilis sinyal.</small>}
  {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR hari ini',stats.wr==null?'—':stats.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
  {feed?.adjusted21&&<small>21 Des 2026 WIB · SIM {feed.adjusted21Pairs?.join(' dan ')||'BTC dan XAU'} dihitung ulang dengan v4.6.64.</small>}

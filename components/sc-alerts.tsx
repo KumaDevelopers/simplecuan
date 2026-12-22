@@ -27,7 +27,6 @@ function Toast({item,close}:{item:Notice;close:()=>void}){
 }
 export default function Alerts({children}:{children:ReactNode}){
  const path=usePathname();
- const [ready,setReady]=useState(false);
  const [counts,setCounts]=useState<Record<string,number>>({});
  const [notices,setNotices]=useState<Notice[]>([]);
  const audio=useRef<AudioContext|null>(null),seq=useRef(0);
@@ -44,21 +43,21 @@ export default function Alerts({children}:{children:ReactNode}){
   }
  useEffect(()=>{
   let disposed=false;
-  async function unlock(e:Event){
-   const test=e.type==="sc-sound";
+  // Try at once. Browsers that block autoplay release audio on the first
+  // tap, click or key press anywhere on the page.
+  async function unlock(){
    try{
     const ctx=audio.current??=new AudioContext();
     if(ctx.state!=="running")await ctx.resume();
     if(disposed||ctx.state!=="running")return;
     let offset=0;
-    if(test){play((e as CustomEvent<Topic>).detail,0);offset=.6}
     for(const [topic,t] of pending.current)if(Date.now()-t<30000){play(topic,offset);offset+=.55}
     pending.current.clear();
-    setReady(true);window.dispatchEvent(new Event("sc-audio-ready"));
-   }catch{window.dispatchEvent(new Event("sc-audio-failed"))}
+   }catch{/* The next interaction tries again. */}
   }
-  const events=["click","touchend","keydown","sc-sound"];
+  const events=["pointerdown","click","touchend","keydown"];
   events.forEach(k=>window.addEventListener(k,unlock));
+  void unlock();
   return()=>{disposed=true;events.forEach(k=>window.removeEventListener(k,unlock));void audio.current?.close?.();audio.current=null}
  },[]);
  useEffect(()=>{
@@ -118,5 +117,5 @@ export default function Alerts({children}:{children:ReactNode}){
   void load();
   return()=>{stop=true;clearTimeout(timer);window.removeEventListener("storage",sync);document.removeEventListener("visibilitychange",resume);window.removeEventListener("online",resume)};
  },[path]);
- return <Counts.Provider value={counts}>{children}<div className="sc-toast-stack" aria-live="polite">{notices.length>0&&!ready&&<button className="sc-enable" onClick={()=>setNotices(old=>[...old])}>Ketuk untuk mengaktifkan suara</button>}{notices.map(item=><Toast key={item.key} item={item} close={()=>setNotices(old=>old.filter(n=>n.key!==item.key))}/>)}</div></Counts.Provider>
+ return <Counts.Provider value={counts}>{children}<div className="sc-toast-stack" aria-live="polite">{notices.map(item=><Toast key={item.key} item={item} close={()=>setNotices(old=>old.filter(n=>n.key!==item.key))}/>)}</div></Counts.Provider>
 }

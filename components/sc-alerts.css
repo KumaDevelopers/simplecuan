@@ -25,11 +25,6 @@
 .sc.sc-portal .sc-updates article.panel{max-width:none;width:100%;box-sizing:border-box}
 .sc.sc-portal .sc-updates .sc-change{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;align-items:start;padding:22px 0}
 .sc.sc-portal .sc-updates .sc-change>span{display:grid;place-items:center;width:40px;height:40px;padding:0;margin:0}
-.sc.sc-portal .sc-updates .sc-change>span>svg,.sc.sc-portal .sc-audio-box button svg{margin:0;position:static;transform:none}
-.sc.sc-portal .sc-updates .sc-change h3,.sc.sc-portal .sc-audio-box h3{line-height:1.4;margin:0;font-size:16px}
-.sc-audio-box{padding:18px;background:rgba(39,155,113,.08);border-radius:16px}
-.sc.sc-portal .sc-audio-box p{margin:6px 0 14px;font-size:14px;line-height:1.5}
-.sc-audio-box>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.sc.sc-portal .sc-audio-box button,.sc-enable{display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;border:0;border-radius:10px;min-height:44px;background:#185d49;color:white;font:600 13px system-ui;padding:8px}
-@media(max-width:760px){.sc-audio-box>div{grid-template-columns:1fr 1fr}.sc-audio-box{padding:10px}.sc.sc-portal .sc-updates .sc-change{gap:10px}.sc.sc-portal .sc-audio-box button{font-size:12px;padding:5px}}
-@media(max-width:390px){.sc-audio-box>div{grid-template-columns:1fr}}
+.sc.sc-portal .sc-updates .sc-change>span>svg{margin:0;position:static;transform:none}
+.sc.sc-portal .sc-updates .sc-change h3{line-height:1.4;margin:0;font-size:16px}
+@media(max-width:760px){.sc.sc-portal .sc-updates .sc-change{gap:10px}}

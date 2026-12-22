@@ -7,6 +7,8 @@ import {withForexArchive} from '../../../server/forex-archive.mjs';
 import type { NextRequest } from 'next/server';
 import {database,memberDenied} from '../../../server/member-auth';
 import {board,readResults} from '../../../server/market-board.mjs';
+import {readFx22} from '../../../server/fx22-view.mjs';
+import {history} from '../../../server/golden-shared.mjs';
 export const maxDuration=60;
 export const dynamic='force-dynamic';
 export async function GET(req:NextRequest){
@@ -14,6 +16,7 @@ export async function GET(req:NextRequest){
  if(!job){const denied=await memberDenied(req);if(denied)return denied}
  const headers={'Cache-Control':'private, no-store'};
  try{
+  if(!job&&req.nextUrl.searchParams.has('fx22'))return Response.json(await readFx22(history),{headers});
   const sql=database();
   if(!sql)throw Error();
   const archive=req.nextUrl.searchParams.get('history');

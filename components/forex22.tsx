@@ -3,11 +3,11 @@ import {useEffect,useState} from 'react';
 import {day,done,decimal,totals,resultName} from '../lib/market-policy.mjs';
 type Order={id:string;market:string;engine:string;version?:string;mode?:string;side:string;createdAt:number;resolvedAt?:number|null;status:string;pips?:number|null};
 type Report={end:number;partial:boolean;models:{model:string;rows:Order[]}[]};
-const labels:Record<string,string>={'55+eksposur':'4.6.55 + filter eksposur','55+tren14':'4.6.55 + tren 14 jam'};
+const model='4.6.55';
 const stamp=(n:number)=>new Date(n*1000).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
 const date='2026-12-22';
 export default function Forex22({actual,pair,at}:{actual:Order[];pair:string;at:number}){
- const [sim,setSim]=useState(true),[model,choose]=useState('4.6.55');
+ const [sim,setSim]=useState(true);
  const [report,setReport]=useState<Report>(),[failed,fail]=useState(false),[attempt,retry]=useState(0);
  const [settled,setSettled]=useState(false);
  const slot=Math.min(Math.floor(at/3600),Date.parse('2026-12-23T00:00:00+07:00')/3600000);
@@ -31,32 +31,34 @@ export default function Forex22({actual,pair,at}:{actual:Order[];pair:string;at:
   <strong>Forex · 22 Desember 2026 WIB · {pair||'Semua pair'}</strong>
   <div className="sm-filters">
    <button type="button" aria-pressed={!sim} onClick={()=>setSim(false)}>LIVE Asli</button>
-   <button type="button" aria-pressed={sim} onClick={()=>setSim(true)}>SIM Hitung Ulang</button>
-   {sim&&report&&<select value={model} aria-label="Strategi SIM" onChange={e=>choose(e.target.value)}>
-    {report.models.map(m=><option key={m.model} value={m.model}>{labels[m.model]||m.model}</option>)}
-   </select>}
+   <button type="button" aria-pressed={sim} onClick={()=>setSim(true)}>SIM 4.6.55</button>
    {!sim&&<select aria-label="Dasar tanggal LIVE" value={settled?'exit':'release'} onChange={e=>setSettled(e.target.value==='exit')}>
     <option value="release">Tanggal rilis</option><option value="exit">Tanggal selesai</option>
    </select>}
   </div>
   {sim&&failed&&<p role="alert">Pembaruan SIM gagal. {report?'Hasil terakhir tetap ditampilkan.':''} <button onClick={()=>retry(n=>n+1)}>Coba lagi</button></p>}
   {sim&&!report?(!failed&&<p role="status">Menghitung ulang sembilan pair…</p>):<>
-   <p>{sim?'SIM · Rilis 22 Des, tanpa posisi bawaan. Candle sampai '+stamp(report!.end)+' WIB.':'LIVE asli · '+(settled?'Selesai 22 Des, termasuk posisi bawaan.':'Rilis 22 Des, termasuk hasil yang selesai kemudian.')}</p>
+   <p>{sim?'SIM 4.6.55 · Rilis 22 Des, tanpa posisi bawaan. Candle sampai '+stamp(report!.end)+' WIB.':'LIVE asli · '+(settled?'Selesai 22 Des, termasuk posisi bawaan.':'Rilis 22 Des, termasuk hasil yang selesai kemudian.')}</p>
    {sim&&<small>H1 GBPJPY pukul 05.00 tidak lengkap. Setup yang memerlukan jam itu dilewati. {report?.partial&&<>Data berikutnya belum lengkap. <button onClick={()=>retry(n=>n+1)}>Coba lagi</button></>}</small>}
    <div className="sm-stats" aria-live="polite">
+    <span><small>{!sim&&settled?'Sinyal selesai':'Sinyal dirilis'}</small><b>{rows.length}</b></span>
+    <span><small>TP</small><b>{t.tp}</b></span>
+    <span><small>SL</small><b>{t.sl}</b></span>
+    <span><small>Cut profit</small><b>{t.cp}</b></span>
+    <span><small>Cut loss</small><b>{t.cl}</b></span>
     <span><small>Menang / selesai</small><b>{rows.filter(s=>done(s)&&(s.pips??0)>0).length}/{t.n}</b></span>
     <span><small>Winrate</small><b>{t.n?t.wr+'%':'—'}</b></span>
     <span><small>{sim?'Bruto':'Neto tercatat'}</small><b>{t.n?t.net+' pip':'—'}</b></span>
-    {sim&&<span><small>Biaya asumsi 3 pip/order selesai</small><b>{t.n?decimal(t.net-3*t.n)+' pip':'—'}</b></span>}
+    {sim&&<span><small>Neto simulasi (biaya 3 pip per posisi selesai)</small><b>{t.n?decimal(t.net-3*t.n)+' pip':'—'}</b></span>}
     <span><small>Aktif / pending</small><b>{active}</b></span>
     <span><small>Kedaluwarsa</small><b>{rows.filter(s=>s.status==='expired').length}</b></span>
    </div>
-   {sim&&<small>Simulasi historis. Order aktif atau pending hanya menunjukkan keadaan pada batas waktu SIM.</small>}
+   {sim&&<small>Simulasi historis. Winrate dihitung dari posisi selesai. Order aktif atau pending hanya menunjukkan keadaan pada batas waktu SIM.</small>}
    <div style={{overflowX:'auto'}}><table>
-    <thead><tr>{['Pair','Menang / selesai','WR','Pip'].map(x=><th key={x}>{x}</th>)}</tr></thead>
+    <thead><tr>{['Pair','Sinyal','TP','SL','Cut profit','Cut loss','WR','Pip'].map(x=><th key={x}>{x}</th>)}</tr></thead>
     <tbody>{Array.from(new Set(rows.map(s=>s.market))).sort().map(id=>{
      const list=rows.filter(s=>s.market===id),u=totals(list);
-     return <tr key={id}><td>{id}</td><td data-name="Menang / selesai">{list.filter(s=>done(s)&&(s.pips??0)>0).length}/{u.n}</td><td data-name="WR">{u.n?u.wr+'%':'—'}</td><td data-name="Pip">{u.n?u.net:'—'}</td></tr>
+     return <tr key={id}><td>{id}</td><td data-name="Sinyal">{list.length}</td><td data-name="TP">{u.tp}</td><td data-name="SL">{u.sl}</td><td data-name="Cut profit">{u.cp}</td><td data-name="Cut loss">{u.cl}</td><td data-name="WR">{u.n?u.wr+'%':'—'}</td><td data-name="Pip">{u.n?u.net:'—'}</td></tr>
     })}</tbody>
    </table></div>
    {rows.length?<details><summary>Rincian {rows.length} order · WIB</summary>

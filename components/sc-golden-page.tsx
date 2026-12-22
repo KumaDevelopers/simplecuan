@@ -117,7 +117,7 @@ function useHistory(version?:string|null){
  },[version,attempt]);
  return {history:version&&archive?.version===version?archive.rows:[],ready:!version||archive?.version===version,failed,retry:()=>retry(n=>n+1)};
 }
-function Results({feed,pair,side=false}:{feed:Feed;pair:string;side?:boolean}){
+function Results({feed,pair,side=false,actual}:{feed:Feed;pair:string;side?:boolean;actual?:Row[]}){
  const [date,setDate]=useState(''),[tf,frame]=useState(''),[basis,setBasis]=useState<Basis>('resolvedAt');
  const [period,choose]=useState<Period>('all'),[chosen,select]=useState<number|null>(null),[limit,more]=useState(12);
  const {history,ready,failed,retry}=useHistory(feed.historyVersion);
@@ -177,6 +177,11 @@ function Results({feed,pair,side=false}:{feed:Feed;pair:string;side?:boolean}){
  <small>Winrate dihitung dari posisi selesai dengan pip positif. Posisi impas masuk jumlah selesai.</small>
  {period==='day'&&!hasOld&&t.n>0&&<section className="sm-months">
  <strong>Hasil per pair · {title} WIB</strong>
+ {!side&&actual&&!tf&&anchor==='2026-12-22'&&(!pair||byId[pair]?.category==='Forex')&&<details open>
+ <summary>Forex 4.6.55 · Perbandingan terpisah dari hasil asli</summary>
+ <Forex22 pair={pair} actual={actual} at={feed.at}/>
+ </details>}
+ <strong>Rincian sesuai filter laporan</strong>
  {rows.some(s=>s.engine==='Premium'&&done(s))&&<details open>
  <summary>Forex per versi · {basis==='resolvedAt'?'Tanggal selesai':basis==='createdAt'?'Tanggal rilis':'Tanggal masuk'}</summary>
  {Array.from(new Set(rows.filter(s=>s.engine==='Premium'&&done(s)).map(s=>(s.mode==='technical-replay'?'SIM':'LIVE')+' · '+(s.version||'versi tidak tercatat')))).sort().map(key=>{
@@ -256,11 +261,11 @@ export default function GoldenPage(){
  return <section id="golden" className="sm-board">
  <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><Diagnostic/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
  <small>{feed?'Forex 4.6.55 · Pembaruan '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
- {feed&&<small>Server BTC {feed.engines?.BTCUSDT?'v'+feed.engines.BTCUSDT:'menunggu'} · XAU {feed.engines?.XAUUSD?'v'+feed.engines.XAUUSD:'menunggu'} · Kartu hitung ulang menampilkan versi pembanding.</small>}
+ {feed&&<small>Sinyal baru · BTC {feed.engines?.BTCUSDT?'v'+feed.engines.BTCUSDT:'menunggu'} · Gold {feed.engines?.XAUUSD?'v'+feed.engines.XAUUSD:'menunggu'} · Forex v4.6.55. Riwayat mengikuti versi saat rilis.</small>}
  {!comparing&&feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR hari ini',stats.wr==null?'—':stats.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
  {original&&(!pair||byId[pair]?.category==='Forex')&&<div className="sm-filters">
  <button type="button" aria-pressed={!comparing} onClick={()=>show22(false)}>Signal Market</button>
- <button type="button" aria-pressed={comparing} onClick={()=>show22(true)}>Hitung ulang Forex · 22 Des 2026</button>
+ <button type="button" aria-pressed={comparing} onClick={()=>show22(true)}>Forex 4.6.55 · SIM 22 Des 2026</button>
  </div>}
  {comparing&&original?<><div className="sm-filters"><select aria-label="Pair Forex 22 Des" value={pair} onChange={e=>set(e.target.value||'forex')}>
  <option value="">Semua Forex</option>{markets.filter(m=>m.category==='Forex').map(m=><option key={m.id}>{m.id}</option>)}</select></div>
@@ -276,7 +281,7 @@ export default function GoldenPage(){
  </div>
  {error&&<p role="alert">Sinkronisasi tertunda. Sistem mencoba kembali secara otomatis.</p>}
  {!!feed?.blocked?.length&&<p>Feed tertunda · {feed.blocked.join(', ')}</p>}
- {feed&&filtered?<>{source!=='live'&&feed.forexArchive&&(!pair||byId[pair]?.category==='Forex')?<small>Forex · SIM 4.6.55 · 11–18 Des 2026 · {feed.rows.filter(s=>s.engine==='Premium'&&s.mode==='technical-replay'&&(!pair||s.market===pair)&&day(s.createdAt)>='2026-12-11'&&day(s.createdAt)<='2026-12-18').length} order SIM · {pair||feed.forexArchive.pairs+' pair'} · Termasuk kedaluwarsa</small>:source!=='live'&&feed.backfill&&(!pair||byId[pair]?.category==='Forex')&&<small>{'Forex · SIM sejak '+format(feed.backfill.start)+' WIB · '+feed.backfill.checked+'/'+feed.backfill.total+' pair diperiksa'}</small>}<Results key={selection+source} pair={pair} feed={filtered}/></>:!error&&<p>Memuat Signal Market…</p>}
+ {feed&&filtered?<>{source!=='live'&&feed.forexArchive&&(!pair||byId[pair]?.category==='Forex')?<small>Forex · SIM 4.6.55 · 11–18 Des 2026 · {feed.rows.filter(s=>s.engine==='Premium'&&s.mode==='technical-replay'&&(!pair||s.market===pair)&&day(s.createdAt)>='2026-12-11'&&day(s.createdAt)<='2026-12-18').length} order SIM · {pair||feed.forexArchive.pairs+' pair'} · Termasuk kedaluwarsa</small>:source!=='live'&&feed.backfill&&(!pair||byId[pair]?.category==='Forex')&&<small>{'Forex · SIM sejak '+format(feed.backfill.start)+' WIB · '+feed.backfill.checked+'/'+feed.backfill.total+' pair diperiksa'}</small>}<Results key={selection+source} pair={pair} feed={filtered} actual={original?.rows}/></>:!error&&<p>Memuat Signal Market…</p>}
  </>}
  </section>
 }

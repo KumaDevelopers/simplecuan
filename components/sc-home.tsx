@@ -9,6 +9,8 @@ import { Brand, SignalContent, PredictionContent, PredictionCounts, siteRequest,
 import ForexCalculator from "../components/sc-forex-calculator"
 import dynamic from "next/dynamic";
 import Updates from "./sc-updates";
+import Link from 'next/link';
+import {SoundSettings} from './member-sound';
 import {Unread} from "./sc-alerts";
 import PortalShell, {portalSections} from "./sc-portal-shell";
 import { wibDay, wibWeekStart } from "../lib/wib-calendar.mjs"
@@ -218,10 +220,11 @@ export default function Home() {
 
 export function MemberPortal({user,section}:{user:User;section:string}) {
  return <PortalShell user={user} section={section}>
+  {section==='suara'&&<SoundSettings/>}
   {section==='update'&&<Updates/>}
   {section==='beranda'&&<>
     <div className="sc-portal-title"><div><p>WORKSPACE</p><h1>Halo, {user.username}.</h1></div><a className="solid" href="/chart"><CandlestickChart size={18}/> Buka chart</a></div>
-    <div className="sc-dashboard-grid"><div className="sc-dash-market"><h2>Ringkasan pasar</h2><Market/></div><div className="sc-dash-shortcuts"><h2>Menu cepat</h2><div className="sc-shortcut-grid">{portalSections.filter(x=>x.id!=='beranda').map(({id,label,Icon})=><a key={id} href={'/portal/'+id}><Icon size={20}/><b>{label}</b><Unread category={id}/><ArrowUpRight size={15}/></a>)}</div></div></div>
+    <div className="sc-dashboard-grid"><div className="sc-dash-market"><h2>Ringkasan pasar</h2><Market/></div><div className="sc-dash-shortcuts"><h2>Menu cepat</h2><div className="sc-shortcut-grid">{portalSections.filter(x=>x.id!=='beranda').map(({id,label,Icon})=><Link prefetch={false} key={id} href={'/portal/'+id}><Icon size={20}/><b>{label}</b><Unread category={id}/><ArrowUpRight size={15}/></Link>)}</div></div></div>
     <div className="sc-dashboard-tickers"><h2>Kripto</h2><div className="ticks">{coins.map((c,i)=><Ticker key={c} i={i}/>)}</div></div>
     <p className="note sc-device-notice">Keamanan akun: sesi, perangkat/browser, waktu aktivitas, dan perkiraan wilayah akses dicatat untuk mencegah penggunaan akun bersama. Lokasi bukan GPS.</p>
   </>}

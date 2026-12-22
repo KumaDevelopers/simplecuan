@@ -2,15 +2,16 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import {usePathname} from "next/navigation";
 import {BellRing,Radio,Newspaper,Megaphone,X} from "lucide-react";
+import {SoundProvider,useSound} from './member-sound';
 import {updates} from "./sc-updates";
 import {reconcile} from "../lib/workspace-alerts.mjs";
 import "./sc-alerts.css";
 
 const types={
- prediksi:{label:"Prediksi News sudah tayang",Icon:Radio,notes:[660,880,1320]},
- golden:{label:"Signal Market",Icon:BellRing,notes:[784,1175]},
- berita:{label:"Berita pasar",Icon:Newspaper,notes:[587,494]},
- update:{label:"Info Update",Icon:Megaphone,notes:[523,659,784]}
+ prediksi:{label:"Prediksi News sudah tayang",Icon:Radio},
+ golden:{label:"Signal Market",Icon:BellRing},
+ berita:{label:"Berita pasar",Icon:Newspaper},
+ update:{label:"Info Update",Icon:Megaphone}
 };
 type Topic=keyof typeof types;
 type Item={id:string;title:string};
@@ -26,40 +27,14 @@ function Toast({item,close}:{item:Notice;close:()=>void}){
  return <div className={"sc-toast sc-toast-"+item.topic}><a href={item.href}><span><Icon size={21}/></span><div><strong>{label}</strong><p>{item.title}</p></div></a><button type="button" onClick={close} aria-label="Tutup notifikasi"><X size={18}/></button></div>
 }
 export default function Alerts({children}:{children:ReactNode}){
+ return <SoundProvider><AlertFeed>{children}</AlertFeed></SoundProvider>;
+}
+function AlertFeed({children}:{children:ReactNode}){
+ const {play}=useSound();
  const path=usePathname();
  const [counts,setCounts]=useState<Record<string,number>>({});
  const [notices,setNotices]=useState<Notice[]>([]);
- const audio=useRef<AudioContext|null>(null),seq=useRef(0);
- const pending=useRef(new Map<Topic,number>());
-  function play(topic:Topic,offset:number){
-   const ctx=audio.current;if(!ctx||ctx.state!=="running"){
-     pending.current.set(topic,Date.now());return;
-   }
-   types[topic].notes.forEach((freq,i)=>{
-    const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+offset+i*.115;
-    o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.24);
-    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.26);
-   });
-  }
- useEffect(()=>{
-  let disposed=false;
-  // Try at once. Browsers that block autoplay release audio on the first
-  // tap, click or key press anywhere on the page.
-  async function unlock(){
-   try{
-    const ctx=audio.current??=new AudioContext();
-    if(ctx.state!=="running")await ctx.resume();
-    if(disposed||ctx.state!=="running")return;
-    let offset=0;
-    for(const [topic,t] of pending.current)if(Date.now()-t<30000){play(topic,offset);offset+=.55}
-    pending.current.clear();
-   }catch{/* The next interaction tries again. */}
-  }
-  const events=["pointerdown","click","touchend","keydown"];
-  events.forEach(k=>window.addEventListener(k,unlock));
-  void unlock();
-  return()=>{disposed=true;events.forEach(k=>window.removeEventListener(k,unlock));void audio.current?.close?.();audio.current=null}
- },[]);
+ const seq=useRef(0);
  useEffect(()=>{
   let stop=false,busy=false,timer:ReturnType<typeof setTimeout>,lastUser="";
   const memory:Record<string,string>={};

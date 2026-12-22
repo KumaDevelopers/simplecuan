@@ -43,7 +43,7 @@ export function premium66(signal,hours){
  return {...signal,version:'4.6.66',method:'H1 reversal',tp:price(signal.market,signal.entry+d*target*p),
   netRR:target/risk,reasons:[...signal.reasons,'Rilis 13–16 WIB. Momentum 3 jam melawan atau mendatar terhadap perubahan 14 jam. TP 35% jarak SL, dibulatkan ke atas.']};
 }
-// Default 4.6.67. Cost budget includes entry and exit together, in pips.
+// Legacy 4.6.67. Cost budget includes entry and exit together, in pips.
 export function premium67(raw,bars){
  if(!raw||bars.length<14)return null;
  const h=(raw.sourceClosedAt/3600+7)%24;
@@ -216,8 +216,8 @@ export async function scanPremium(old,now,history){
    frames['1w']=aggregateBars(frames['1d'],'1w');
    for(const tf of periods)frames[tf]=frames[tf].filter(b=>b.closed&&b.end<=now);
    info.inputs=Object.fromEntries(periods.map(tf=>[tf,frames[tf].slice(-16)]));
-   let candidate=premium68(propose(id,frames,now),hourly);
-   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu konfirmasi Premium 4.6.68 · 13–14 WIB';
+   let candidate=propose(id,frames,now);
+   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu momentum H1 4.6.55 · 13–19 WIB';
    if(candidate)candidates.push(candidate);
   }catch{
    state.retry=true;
@@ -227,11 +227,7 @@ export async function scanPremium(old,now,history){
  }
  for(let i=0;i<symbols.length;i+=3)await Promise.all(symbols.slice(i,i+3).map(scan));
  const count=state.rows.filter(s=>s.mode==='live'&&bucketTime(s.createdAt,'15m')===slot).length;
- const ranked=candidates.sort((a,b)=>b.score-a.score||a.market.localeCompare(b.market)).slice(0,Math.max(0,3-count));
- const chosen=eveningSelection(ranked,state.rows.filter(s=>s.mode==='live'&&bucketTime(s.createdAt,'15m')===slot));
- for(const s of ranked)if(!chosen.includes(s))state.diagnostics[s.market].reason='Eksposur searah pada mata uang dasar yang sama pukul 19.00 WIB';
- for(const s of chosen){
-
+ for(const s of candidates.sort((a,b)=>b.score-a.score||a.market.localeCompare(b.market)).slice(0,Math.max(0,3-count))){
   state.rows.push(s);state.diagnostics[s.market].reason='Dirilis';
  }
  return state;

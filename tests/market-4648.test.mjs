@@ -50,7 +50,7 @@ test('9 FX markets, six frames, cached slot, max three, H1 stop target, no M5',a
  assert.equal(symbols.length,9);assert.equal(fx.rows.length,3);
  assert.deepEqual(Object.keys(fx.diagnostics.EURUSD.inputs),periods);
  assert.equal(periods.includes('5m'),false);
- for(const s of fx.rows)assert.ok(s.orderType==='limit'&&s.tp<s.entry&&s.sl>s.entry&&s.version==="4.6.68"&&s.netRR<1);
+ for(const s of fx.rows)assert.ok(s.orderType==='stop'&&s.tp>s.entry&&s.sl<s.entry&&s.version==="4.6.55"&&s.netRR<1);
  const cached=await scanPremium(fx,now+60,()=>{throw Error()});
  assert.equal(cached,fx);assert.equal(calls,27);
 });

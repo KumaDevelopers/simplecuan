@@ -1,4 +1,4 @@
-import archive from './premium-dec-4667.json' with {type:'json'};
+import archive from './premium-dec-replay.json' with {type:'json'};
 import {midnight,detailStart} from '../lib/market-history.mjs';
 const start=midnight('2026-12-11'),end=midnight('2026-12-19');
 import {symbols} from './premium.mjs';const markets=new Set(symbols);

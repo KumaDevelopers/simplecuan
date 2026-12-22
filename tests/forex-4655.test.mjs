@@ -38,5 +38,6 @@ test('Upgrade replaces old Forex SIM only and keeps LIVE when fallback is needed
  assert.ok(fx.backfill.done);
  assert.equal(fx.rows.filter(s=>s.mode==='live').length,1);
  assert.ok(fx.rows.includes(live)&&!fx.rows.some(s=>s.id==='legacy'));
- assert.equal(fx.rows.length,18);assert.ok(fx.rows.filter(s=>s.mode!=='live').every(s=>s.version==='4.6.67'));
+ // LIVE occupies the first SIM slot for this pair.
+ assert.equal(fx.rows.length,rows.length);assert.ok(!fx.rows.some(s=>s.id===rows[0].id));assert.ok(fx.rows.filter(s=>s.mode!=='live').every(s=>s.version==='4.6.55'));
 });

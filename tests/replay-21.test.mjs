@@ -9,7 +9,7 @@ test('Replay is scoped to Dec 21 WIB and leaves the global strategy schedule int
  assert.equal(end,1797872400);
  assert.equal(goldenStrategyVersion('XAUUSD',start+3600),'4.6.46');
  assert.equal(goldenStrategyVersion('BTCUSDT',start+3600),'4.6.57');
- assert.equal(goldenStrategyVersion('BTCUSDT',end),'4.6.64');
+ assert.equal(goldenStrategyVersion('BTCUSDT',end),'4.6.57');
 });
 const page=async(symbol,tf,n,before)=>Array.from({length:n},(_,i)=>{
  const step=seconds[tf],time=before-(n-i)*step;
@@ -32,7 +32,7 @@ for(const symbol of ['BTCUSDT','XAUUSD'])test('Engine smoke test with time-shift
  const result=replayDay(symbol,frames);
  assert.ok(result.rows.some(s=>Number.isFinite(s.pips)));
  for(const row of result.rows){
-  assert.equal(row.version,'4.6.64');assert.equal(row.mode,'technical-replay');
+  assert.equal(row.version,symbol==='BTCUSDT'?'4.6.57':'4.6.64');assert.equal(row.mode,'technical-replay');
   assert.ok(row.createdAt>=start&&row.createdAt<end);
   if(['cut','sl','tp'].includes(row.status))assert.ok(row.resolvedAt>=start&&row.resolvedAt<end&&Number.isFinite(row.pips));
   else {assert.ok(['expired','cancelled','unresolved'].includes(row.status));assert.equal(row.pips,null)}

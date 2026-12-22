@@ -24,7 +24,7 @@ jobs:
       - name: Calculate historical SIM if needed
         run: |
           for attempt in 1 2 3 4; do
-            if curl --fail --silent --show-error --max-time 65 "https://simplecuanid.com/api/replay-21?symbol=${{ matrix.symbol }}&scheduled=1" | tee /tmp/repair21.json | jq -e 'select(.build=="4664-auto21-fix" and .ready==true)'; then
+            if curl --fail --silent --show-error --max-time 65 "https://simplecuanid.com/api/replay-21?symbol=${{ matrix.symbol }}&scheduled=1" | tee /tmp/repair21.json | jq -e 'select(.build=="rollback-4657-4646-dec22" and .ready==true)'; then
               exit 0
             fi
             cat /tmp/repair21.json || true

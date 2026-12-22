@@ -20,15 +20,15 @@ export default function SignalHistory({state}:{state:Props}){
  return <details className="sc-history" onToggle={e=>setOpen(e.currentTarget.open)}>
  <summary>Riwayat per tanggal · WIB</summary>
  {open&&<>
- {state.market.id==="XAUUSD"&&<label><input style={{minWidth:0}} type="checkbox" checked={raw} onChange={e=>{setRaw(e.target.checked);setLimit(20)}}/> Lihat catatan awal tanpa filter ulang di riwayat ini</label>}
+ {<label><input style={{minWidth:0}} type="checkbox" checked={raw} onChange={e=>{setRaw(e.target.checked);setLimit(20)}}/> Lihat LIVE asli tanpa hitung ulang</label>}
  <label>Dasar tanggal<select value={basis} onChange={e=>{setBasis(e.target.value as typeof basis);setLimit(20)}}>
  <option value="createdAt">Tanggal rilis</option><option value="filledAt">Tanggal aktivasi</option><option value="resolvedAt">Tanggal selesai</option></select></label>
  <label>Tanggal<input type="date" value={date} onChange={e=>{setDate(e.target.value);setLimit(20)}}/></label>
  <p>{rows.length} sinyal · {Number(stats.takeProfits)} TP · {Number(stats.stopLosses)} SL · {Number(stats.cutProfits)} cut profit · {Number(stats.cutLosses)} cut loss · {Number(stats.cancelled)+Number(stats.expired)} cancel · {net.wins}/{net.n} menang · WR {net.wr==null?'—':net.wr+'%'} · Profit +{net.profit} pip · Rugi {net.loss} pip · Neto {net.net} pip</p>
- {rows.some(s=>Object.hasOwn(s,"adjusted21"))&&<small>SIM 21 Des 2026 WIB dihitung ulang dengan v4.6.64.</small>}
+ {rows.some(s=>Object.hasOwn(s,"adjusted21"))&&<small>SIM 21 Des 2026 WIB dihitung ulang sesuai versi masing-masing pair.</small>}
  <small>Gabungan observasi virtual dan simulasi. Sinyal ganda dihitung sekali. Hasil belum lengkap tidak masuk winrate.</small>
  {!rows.length&&<p>Tidak ada catatan untuk pilihan ini.</p>}
- {rows.slice(0,limit).map(s=><div key={s.id}><b>{s.side.toUpperCase()} {s.timeframe} · {s.status==='cut'?goldenCutLabel(s):GOLDEN_STATUS[s.status]} · {s.mode==='technical-replay'?'Simulasi':'Observasi'}</b>
+ {rows.slice(0,limit).map(s=><div key={s.id}><b>{s.side.toUpperCase()} {s.timeframe} · {s.status==='cut'?goldenCutLabel(s):GOLDEN_STATUS[s.status]} · {s.liveReview?'LIVE · Hitung ulang':s.mode==='technical-replay'?'Simulasi':'Observasi'}</b>
  <br/>Rilis {clock(s.createdAt)} WIB · v{s.version} · Entry {s.entry} · TP {s.tp} · SL {s.sl}
  {s.resolvedAt&&<small> · Selesai {clock(s.resolvedAt)} WIB</small>}
  {typeof s.resolution==='string'&&<p>{s.resolution}</p>}</div>)}

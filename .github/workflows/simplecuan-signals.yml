@@ -19,7 +19,7 @@ jobs:
           for attempt in 1 2; do
             if curl --fail --silent --show-error --location --max-time 65 \
               "https://simplecuanid.com/api/signals?scheduled=1&run=$GITHUB_RUN_ID-$attempt" |
-              jq -e 'select(.version == "4.6.64" and (.at | type) == "number" and (now - .at < 125) and (.rows | type) == "array") | {version, at, day, count:(.rows | length)}'; then
+              jq -e 'select(.version == "BTC-4.6.57_XAU-4.6.46" and (.at | type) == "number" and (now - .at < 125) and (.rows | type) == "array") | {version, at, day, count:(.rows | length)}'; then
               exit 0
             fi
             if [ "$attempt" = 1 ]; then sleep 32; fi

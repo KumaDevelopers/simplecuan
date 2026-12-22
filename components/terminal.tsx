@@ -162,14 +162,27 @@ export default function Terminal() {
   const recentReplay = useMemo(() => recentGoldenSignals(visibleReplay, goldenAsOf), [visibleReplay, goldenAsOf]);
   const visibleLive = useMemo(() => goldBookVisible(visibleGoldenSignals(merged.filter(s=>s.mode!=="technical-replay"), goldenAsOf), blockedDirectionFrames), [merged, goldenAsOf, blockedDirectionFrames]);
   const selectedDisplayId = liveByReplayId.get(selectedGolden)?.id ?? selectedGolden;
+  const [reviewMarker,markReview]=useState<GoldenSignal|null>(null);
+  useEffect(()=>{
+    markReview(null);
+    function focus(e:Event){
+      const s=(e as CustomEvent<GoldenSignal|null>).detail;
+      if(!s){markReview(null);return}
+      if(s.market!==market.id||!s.id.startsWith('review-'))return;
+      markReview(s);setSelectedGolden(s.id);
+      chart.current?.focusTime(s.resolvedAt??s.createdAt);
+    }
+    window.addEventListener("sc-entry-review",focus);
+    return ()=>window.removeEventListener("sc-entry-review",focus);
+  },[market.id]);
   const chartGoldenSignals = useMemo(() => {
     if(premiumMarket)return (premium.feed?.rows??[]).filter(s=>s.market===market.id&&(isOpenGoldenSignal(s)||isGoldenOutcome(s)||s.id===selectedDisplayId)).sort((a,b)=>a.createdAt-b.createdAt);
     const live = visibleLive.filter(signal => isOpenGoldenSignal(signal) || isGoldenOutcome(signal) ||
       signal.id === selectedDisplayId || recentGoldenSignals([signal], goldenAsOf).length > 0);
     const recentIds = new Set(recentReplay.map(signal => signal.id));
     const sim = visibleReplay.filter(signal => isOpenGoldenSignal(signal) || signal.id === selectedDisplayId || isGoldenOutcome(signal) || recentIds.has(signal.id));
-    return [...live, ...sim].filter(s=>isOpenGoldenSignal(s)||isGoldenOutcome(s)||s.id===selectedDisplayId);
-  }, [visibleLive, visibleReplay, goldenAsOf, recentReplay, selectedDisplayId,premiumMarket,premium.feed,market.id]);
+    return [...live, ...sim,...(reviewMarker?.market===market.id?[reviewMarker]:[])].filter(s=>isOpenGoldenSignal(s)||isGoldenOutcome(s)||s.id===selectedDisplayId);
+  }, [reviewMarker,visibleLive, visibleReplay, goldenAsOf, recentReplay, selectedDisplayId,premiumMarket,premium.feed,market.id]);
   const chartPeriod = frames[frame as keyof typeof frames];
   const focusedGolden = premiumMarket?(chartGoldenSignals.find(s=>s.id===selectedDisplayId)?.id??chartGoldenSignals.findLast(isOpenGoldenSignal)?.id??chartGoldenSignals.at(-1)?.id??""):chartGoldenSignals.some(signal => signal.id === selectedDisplayId) ? selectedDisplayId
     : visibleLive.findLast(isOpenGoldenSignal)?.id
@@ -193,7 +206,7 @@ export default function Terminal() {
       const signal = bySignal.get(label.id);
       if (signal) {
         const text=goldenResultLabel(signal,market,prefs.tz);
-        label.text = inReview(signal) ? text.replace(/ \| (LIVE|SIM)( · v[\d.]+)?/," | Simulasi filter") : text + (signal.historyOrigin ? "\nArsip SIM" + (signal.historyOrigin === "audit" ? " · audit" : "") : "");
+        label.text = signal.id.startsWith("review-")?"UJI ENTRY · "+text : inReview(signal) ? text.replace(/ \| (LIVE|SIM)( · v[\d.]+)?/," | Simulasi filter") : text + (signal.historyOrigin ? "\nArsip SIM" + (signal.historyOrigin === "audit" ? " · audit" : "") : "");
         label.tooltip = `${label.text}\n${signal.version ? "Engine v" + signal.version + "\n" : ""}${label.tooltip ?? ""}`;
       }
     }
@@ -600,7 +613,7 @@ export default function Terminal() {
                   const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
                   const replayReport = golden.replayReport;
                   download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
-                    schemaVersion: 3, btcReview:golden.btcReview, combined:{review:market.id==="BTCUSDT"?"BTC LIVE + simulasi teknikal":"Simulasi filter XAUUSD 16 Des 2026 WIB berdasarkan tanggal rilis",daily:mergedDaily,signals:merged}, combinedOriginal:combinedRows(golden), serverRevision:golden.revision, engineVersion: goldenStrategyVersion(market.id), reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
+                    schemaVersion: 3, btcReview:golden.btcReview, combined:{review:market.id==="BTCUSDT"?"Entry LIVE dengan simulasi exit 21–22 Des WIB + simulasi teknikal":"Simulasi filter Gold 16 Des dan simulasi exit LIVE 22 Des 2026 WIB",daily:mergedDaily,signals:merged}, combinedOriginal:combinedRows(golden), serverRevision:golden.revision, engineVersion: goldenStrategyVersion(market.id), reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
                     market: market.id, source: golden.source, asOf: report.evaluatedAt,
                     frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental, newsSchedule: golden.newsSchedule, newsWatch: report.newsWatch,
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,

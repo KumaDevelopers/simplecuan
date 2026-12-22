@@ -1,3 +1,6 @@
+import {liveBook} from './live-review.mjs';
+import {reviewVersion} from '../lib/live-review.mjs';
+import {goldRollback} from '../lib/golden-engine.mjs';
 import {detailStart,midnight,keepDetail} from '../lib/market-history.mjs';
 import {performance as recentPerformance} from "../lib/market-policy.mjs";
 import {combinedRows} from "../lib/golden-combined.mjs";
@@ -69,7 +72,24 @@ export async function scanMarket(symbol,prior){
  if(symbol==='BTCUSDT'&&!canResumeBtc(prior,Date.now()/1000))await Promise.all(Object.keys(btcDepth).map(async tf=>{
    frames[tf]=await extendBtcHistory(tf,frames[tf],history);
  }));
- return calculate(symbol,prior,frames,snapshot,dxy,Date.now()/1000);
+ const now=Date.now()/1000;
+ const data=calculate(symbol,prior,frames,snapshot,dxy,now);
+ // Extend the review copy only. Normal scan limits and order execution stay unchanged.
+ if(now>=(prior?.reviewRetryAt??0)){
+  const missing=data.report.signals.filter(s=>reviewVersion(s)&&!data.liveReviews[s.id]&&Number.isFinite(s.fillObservedAt));
+  if(missing.length){
+   const oldest=Math.min(...missing.map(s=>s.fillObservedAt));
+   const extra={...frames};
+   if(gold){
+    await Promise.all(['1m','5m'].map(async tf=>{
+     if(frames[tf][0].time>oldest)extra[tf]=await backfill(tf,frames[tf],Math.min(3500,180+Math.ceil((now-oldest)/seconds[tf])),history);
+    }));
+   }else if(frames['5m'][0].time>oldest)extra['5m']=await extendBtcHistory('5m',frames['5m'],history);
+   data.liveReviews=liveBook(data.report.signals,data.liveReviews,extra,now,sharedOptions);
+   data.reviewRetryAt=now+300;
+  }
+ }else data.reviewRetryAt=prior.reviewRetryAt;
+ return data;
 }
 
 export const sharedOptions={
@@ -126,10 +146,14 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const keep=s=>keepDetail(s,cutoff);
  const report=evaluateGoldenSignals({...input,mode:'live',macroAt,previousSignals:(prior?.report.signals??[]).filter(keep)});
  const upgrade=gold && prior?.replayReport && !compatibleCheckpoint(symbol,prior.replayReport.version);
- const checkpoint=gold&&!upgrade?prior?.replayReport:null;
+ // Resume Gold from midnight WIB on rollback, retaining earlier orders.
+ const boundary=goldRollback;
+ const rollback=upgrade&&prior.replayReport.version==='4.6.64'&&asOf>=boundary;
+ const checkpoint=rollback?{evaluatedAt:boundary-1,signals:prior.replayReport.signals.filter(s=>s.createdAt<boundary)}:
+   gold&&!upgrade?prior?.replayReport:null;
  const sim={...input,mode:'technical-replay',asOf:Math.floor(asOf),options:{...options,replayFrom:checkpoint?.evaluatedAt},
    previousSignals:(checkpoint?.signals??[]).filter(keep)};
- const rebuild=gold&&(!checkpoint||asOf-checkpoint.evaluatedAt>=7200);
+ const rebuild=gold&&(rollback||!checkpoint||asOf-checkpoint.evaluatedAt>=7200);
  if(symbol==='BTCUSDT'){
    sim.frames={...bars};
    for(const [tf,n] of Object.entries(btcDepth))sim.frames[tf]=historyBars[tf].slice(-n);
@@ -184,6 +208,6 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const history=gold?{...(replaySession?{replaySession}:{}),goldSimArchives:retainGoldSimArchives(prior,replayReport,asOf,cutoff),
    goldRecoveryBooks:recoveredGoldBooks.filter(b=>b.asOf<=asOf&&b.asOf>=cutoff).map(b=>({...b,signals:b.signals.filter(keep)}))}:{};
  const memo=raw?{btcMemo:{key,...(raw.signals.length!==replayReport.signals.length||raw.signals.some((s,i)=>s!==replayReport.signals[i])?raw:{})}}:{};
- return {compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+ return {liveReviews:liveBook(report.signals,prior?.liveReviews,historyBars,asOf,sharedOptions),compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
    newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
 }

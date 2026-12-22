@@ -6,10 +6,10 @@ import {goldenResultLabel} from '../lib/golden-result-label.mjs';
 const {signal,bars}=JSON.parse(fs.readFileSync(new URL('./fixtures/gold-2026-12-17-near-tp.json',import.meta.url)));
 const market={id:'XAUUSD',precision:2};
 const run=(s,path=bars)=>path.reduce((p,b)=>advanceGoldenSignal(p,b),s);
-test('real 17 Dec M1 signal reproduces old SL and protects 22.4 pips with new rule',()=>{
+test('real 17 Dec M1 signal reproduces old SL and protects 22.4 net pips with new rule',()=>{
  const old=run(signal);
  assert.equal(old.status,'sl');assert.equal(old.exit,3674.58);assert.equal(old.resolvedAt,1797485820);
- assert.match(goldenResultLabel(old,market),/-30.6 pips/);
+ assert.match(goldenResultLabel(old,market),/-34.6 pips/);
  const seed={...signal,version:GOLDEN_RELEASE,goldNearTargetGuard:true};
  const armed=run(seed,bars.filter(b=>b.end<=1797485160));
  assert.equal(armed.status,'active');assert.equal(armed.trailingStop.price,3680.38);

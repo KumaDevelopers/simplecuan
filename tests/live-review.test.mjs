@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {reviewVersion,reviewBoard} from '../lib/live-review.mjs';
+import {liveBook,replayFill} from '../server/live-review.mjs';
+import {advanceGoldenSignal} from '../lib/golden-engine.mjs';
+import {sharedOptions} from '../server/golden-shared.mjs';
+import {reviewedRows} from '../lib/golden-combined.mjs';
+import {chartTotals} from '../lib/day21.mjs';
+import {totals} from '../lib/market-policy.mjs';
+import {byId} from '../lib/instruments.mjs';
+const t=1797872400;
+test('WIB scope only closed LIVE',()=>{
+ const btc={mode:'live',market:'BTCUSDT',createdAt:t-86400,status:'sl'};
+ assert.equal(reviewVersion(btc),'4.6.57');
+ for(const patch of [{createdAt:t-86401},{createdAt:t+86400},{market:'XAUUSD'},{mode:'technical-replay'},{status:'active'},{market:'EURUSD'}])assert.equal(reviewVersion({...btc,...patch}),null);
+ assert.equal(reviewVersion({...btc,createdAt:t,market:'XAUUSD'}),'4.6.46');
+});
+test('Gold exit replays from observed fill, raw LIVE preserved, board and chart agree',()=>{
+ const {signal,bars}=JSON.parse(fs.readFileSync('tests/fixtures/gold-2026-12-17-near-tp.json'));
+ const old=bars.reduce(advanceGoldenSignal,signal);
+ const shift=5*86400;
+ const s={...old,version:'4.6.64',mode:'live',closeTrail4664:true};
+ for(const k of ['createdAt','validFrom','expiresAt','sourceClosedAt','issuedAt','lastEvaluatedAt','filledAt','fillObservedAt','resolvedAt'])if(Number.isFinite(s[k]))s[k]+=shift;
+ const frames={'1m':bars.map(b=>({...b,time:b.time+shift,end:b.end+shift}))};
+ const at=frames['1m'].at(-1).end;
+ assert.equal(replayFill(s,{},at,sharedOptions),null);
+ const liveReviews=liveBook([s],null,frames,at,sharedOptions);
+ const market=byId.XAUUSD;
+ const board=reviewBoard({rows:[s],liveReviews,at});
+ const chart=reviewedRows({market,signals:[s],liveReviews,replayReport:{signals:[]}});
+ assert.equal(s.status,'sl');assert.equal(s.version,'4.6.64');
+ assert.equal(chart[0].status,'cut');assert.equal(chart[0].exit,3680.28);
+ assert.equal(board.rows[0].pips,22.4);assert.equal(board.rows[0].liveReview.pips,-34.6);
+ const a=chartTotals(chart,market),b=totals(board.rows);
+ for(const k of ['wr','profit','loss','net','n'])assert.equal(a[k],b[k]);
+ assert.equal(b.wr,100);
+});

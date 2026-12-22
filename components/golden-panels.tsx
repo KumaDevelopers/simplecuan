@@ -1,6 +1,8 @@
 "use client";
+import EntryReview from "./entry-review";
 import GoldReview from "./gold-review";
 import {chartTotals} from "../lib/day21.mjs";
+import {reviewVersion} from '../lib/live-review.mjs';
 import SignalHistory from "./sc-signal-history";
 import { displayFeed, isBiquote } from "../lib/feed-presentation";
 
@@ -104,18 +106,26 @@ function GoldenDailyPanel({live,asOf,gold,rows,market}:{rows:GoldenSignal[];mark
   const [basis,setBasis]=useState<"outcomes"|"issued">("outcomes");
   const dates=Array.from(new Set([today,yesterday,...Array.from({length:90},(_,i)=>goldenWibDay(asOf-i*86400)??""),...Object.keys(live?.days??{})])).filter(Boolean).sort().reverse();
   const date=chosen&&dates.includes(chosen)?chosen:today;
-  const selectedRows=rows.filter(s=>(frame==='all'||s.timeframe===frame)&&goldenWibDay((basis==='outcomes'?s.resolvedAt:s.createdAt)??NaN)===date);
+  const [onlyLive,setLive]=useState(false);
+  const scoped=onlyLive?rows.filter(s=>s.mode==='live'):rows;
+  const daily=onlyLive?combinedDaily(scoped,asOf):live;
+  const selectedRows=scoped.filter(s=>(frame==='all'||s.timeframe===frame)&&goldenWibDay((basis==='outcomes'?s.resolvedAt:s.createdAt)??NaN)===date);
   const pips=chartTotals(selectedRows,market);
   const groups=(r?:GoldenDailyReport,tf=frame):GoldenDayGroup|undefined=>tf==="all"?r?.days[date]:r?.days[date]?.frames[tf];
-  const wr=(g?:GoldenDayGroup)=>g?.[basis].winRate == null?"—":number(g[basis].winRate,2)+"%";
+  const wr=(tf:string)=>{
+    const stats=chartTotals(scoped.filter(s=>s.timeframe===tf&&goldenWibDay((basis==='outcomes'?s.resolvedAt:s.createdAt)??NaN)===date),market);
+    return stats.wr==null?"—":stats.wr+"%";
+  };
   const counts=(g?:GoldenDayGroup)=>g?outcomeCounts(g[basis]):"Tidak ada hasil tercatat";
   return <div className="golden-daily">
     <strong>Performa harian · WIB</strong>
+    <label><input type="checkbox" checked={onlyLive} onChange={e=>setLive(e.target.checked)}/> Hanya LIVE</label>
+    {selectedRows.some(s=>reviewVersion(s))&&<small>Simulasi exit dari entry LIVE · {selectedRows.filter(s=>s.liveReview).length}/{selectedRows.filter(s=>reviewVersion(s)).length} dihitung ulang. Data yang belum lengkap memakai hasil asli.</small>}
     <div className="golden-daily-controls"><label>Tanggal<select value={date} onChange={e=>setChosen(e.target.value===today?null:e.target.value)}>{dates.map(d=><option key={d} value={d}>{d===today?"Hari ini · ":d===yesterday?"Kemarin · ":""}{d}</option>)}</select></label><label>Timeframe<select value={frame} onChange={e=>setFrame(e.target.value)}><option value="all">Semua TF</option>{GOLDEN_FRAMES.map(tf=><option key={tf} value={tf}>{tfNames[tf]||tf}</option>)}</select></label><label>Hitung berdasarkan<select value={basis} onChange={e=>setBasis(e.target.value as "outcomes"|"issued")}><option value="outcomes">Tanggal selesai</option><option value="issued">Tanggal terbit</option></select></label></div>
-    <div className="golden-metrics">{(()=>{const g=groups(live),m=g?.[basis];return <div><small>WR {gold&&date===reviewDay?"simulasi filter":"gabungan"} · {date}</small><strong className={pips.wr==null?"":pips.wr>=(gold?65:60)?"golden-day-good":"golden-day-bad"}>{pips.wr==null?'—':pips.wr+'%'}</strong><small>Profit +{pips.profit} pip · Rugi {pips.loss} pip · Neto {pips.net} pip</small>{selectedRows.some(s=>Object.hasOwn(s,'adjusted21'))&&<small>SIM v4.6.64 · dihitung ulang</small>}<small>{counts(g)} · {m?.closed??0} selesai</small><small>Net {number(m?.netR??null,2)}R · terbit {g?.issued.totalSignals??0} · fill {g?.fills??0}</small><small>CANCEL {m?.cancelled??0} · EXP {m?.expired??0} · ? {m?.unresolved??0}</small></div>})()}</div>
+    <div className="golden-metrics">{(()=>{const g=groups(daily),m=g?.[basis];return <div><small>WR {onlyLive?"LIVE":gold&&date===reviewDay?"simulasi filter":"gabungan"} · {date}</small><strong className={pips.wr==null?"":pips.wr>=(gold?65:60)?"golden-day-good":"golden-day-bad"}>{pips.wr==null?'—':pips.wr+'%'}</strong><small>Profit +{pips.profit} pip · Rugi {pips.loss} pip · Neto {pips.net} pip</small>{selectedRows.some(s=>Object.hasOwn(s,'adjusted21'))&&<small>SIM v{gold?'4.6.64':'4.6.57'} · dihitung ulang</small>}<small>{counts(g)} · {m?.closed??0} selesai</small><small>Net {number(m?.netR??null,2)}R · terbit {g?.issued.totalSignals??0} · fill {g?.fills??0}</small><small>CANCEL {m?.cancelled??0} · EXP {m?.expired??0} · ? {m?.unresolved??0}</small></div>})()}</div>
     <p className="golden-validation">{basis==="outcomes"?"Hasil dikelompokkan sesuai tanggal posisi selesai. CUT LOSS masuk loss dan CUT PROFIT masuk win.":"Hasil dari sinyal yang terbit pada tanggal tersebut, diketahui sampai waktu laporan."} Target {gold?"65–70%":"60%"} belum terverifikasi. Setup ganda dihitung sekali. Cancel dan data belum lengkap tidak masuk winrate.</p>
-    <div className="golden-daily-table"><table><thead><tr><th>TF</th><th>Rilis</th><th>TP</th><th>SL</th><th title="Cut profit">CP</th><th title="Cut loss">CL</th><th>WR</th></tr></thead><tbody>{GOLDEN_FRAMES.map(tf=>{const g=groups(live,tf),m=g?.[basis];return <tr key={tf}><td>{tfNames[tf]}</td><td>{g?.issued.totalSignals??0}</td><td>{m?.takeProfits??0}</td><td>{m?.stopLosses??0}</td><td>{m?.cutProfits??0}</td><td>{m?.cutLosses??0}</td><td>{wr(g)}</td></tr>})}</tbody></table></div>
-    <p className="golden-validation">Gabungan observasi virtual dan simulasi teknikal · {time(asOf,"Asia/Jakarta")} WIB. {live.excluded>0&&"Sebagian waktu hasil tidak valid."}</p>
+    <div className="golden-daily-table"><table><thead><tr><th>TF</th><th>Rilis</th><th>TP</th><th>SL</th><th title="Cut profit">CP</th><th title="Cut loss">CL</th><th>WR</th></tr></thead><tbody>{GOLDEN_FRAMES.map(tf=>{const g=groups(daily,tf),m=g?.[basis];return <tr key={tf}><td>{tfNames[tf]}</td><td>{g?.issued.totalSignals??0}</td><td>{m?.takeProfits??0}</td><td>{m?.stopLosses??0}</td><td>{m?.cutProfits??0}</td><td>{m?.cutLosses??0}</td><td>{wr(tf)}</td></tr>})}</tbody></table></div>
+    <p className="golden-validation">{onlyLive?"Entry LIVE":"Gabungan observasi virtual dan simulasi teknikal"} · {time(asOf,"Asia/Jakarta")} WIB. {daily.excluded>0&&"Sebagian waktu hasil tidak valid."}</p>
   </div>;
 }
 
@@ -162,6 +172,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     {market.id==="XAUUSD" && state.archivedDays>0 && <p className="golden-validation">Arsip SIM Gold otomatis · {state.archivedDays} hari tersimpan</p>}
     {market.id==="XAUUSD" && state.archiveError && <p className="golden-notice">{state.archiveError}</p>}
     {state.replaySession?.partial && <p className="golden-notice">Data candle terbaru terbatas. Hasil SIM yang sudah diarsipkan tetap ditampilkan.</p>}
+    <EntryReview key={market.id} pair={market.id} actual={state.signals} onFocus={s=>window.dispatchEvent(new CustomEvent("sc-entry-review",{detail:s}))}/>
     <GoldReview state={state}/>
  <SignalHistory key={state.key} state={state}/>
     <div className="golden-list-toolbar"><div className="golden-filters">{[["open","Aktif"],["closed","Selesai"],["cancel","Cancel"]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title} ({groups[id].length})</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
@@ -230,9 +241,10 @@ export function SignalCard({ signal, market, selected, timezone, onClick }: { si
     fvg != null ? `Titik tengah FVG ${number(fvg, market.precision)}` : null,
   ].filter(Boolean).join(" · ");
   return <button className={"golden-card " + (selected ? "selected " : "") + signal.side} onClick={onClick} aria-pressed={selected}>
-    <div className="golden-card-top"><strong>{buy ? <ArrowUpRight size={16}/> : <ArrowDownRight size={16}/>} {buy ? "BUY" : "SELL"} {stopOrder ? "STOP" : signal.activationSource ? "MARKET" : "LIMIT"}<span>{signal.mode === "technical-replay" ? (signal.historyOrigin ? "SIM Arsip · " : "SIM · ") : "LIVE · "}{tfNames[signal.timeframe]}</span></strong><small className={"golden-trade-status status-" + statusClass}>{early ? goldenCutLabel(signal) : signal.status === "active" && signal.activationSource ? "Market virtual aktif" : stopOrder && signal.status==="pending" ? "Menunggu stop" : statuses[signal.status] || signal.status}</small></div>
+    <div className="golden-card-top"><strong>{buy ? <ArrowUpRight size={16}/> : <ArrowDownRight size={16}/>} {buy ? "BUY" : "SELL"} {stopOrder ? "STOP" : signal.activationSource ? "MARKET" : "LIMIT"}<span>{signal.liveReview ? "LIVE · Hitung ulang · " : signal.mode === "technical-replay" ? (signal.historyOrigin ? "SIM Arsip · " : "SIM · ") : "LIVE · "}{tfNames[signal.timeframe]}</span></strong><small className={"golden-trade-status status-" + statusClass}>{early ? goldenCutLabel(signal) : signal.status === "active" && signal.activationSource ? "Market virtual aktif" : stopOrder && signal.status==="pending" ? "Menunggu stop" : statuses[signal.status] || signal.status}</small></div>
     <div className="golden-card-title">{methodNames[signal.method] || signal.method}<span title="Skor konfluensi aturan; bukan probabilitas menang">Konfluensi {number(signal.score, 0)}/100</span></div>
-    <p className="golden-card-activation">Terbit dengan {signal.version ? `v${signal.version}` : "versi tidak tercatat"} · {time(signal.createdAt, timezone)}</p>
+    <p className="golden-card-activation">{signal.liveReview?"Simulasi exit":"Terbit dengan"} {signal.version ? `v${signal.version}` : "versi tidak tercatat"} · {time(signal.createdAt, timezone)}</p>
+    {signal.liveReview&&<p className="golden-card-activation">LIVE asli v{signal.liveReview.version} · {signal.liveReview.status.toUpperCase()} · {signal.liveReview.pips} pip</p>}
     {signal.mode === "technical-replay" && signal.executionTimeframe && <p className="golden-card-activation">Simulasi OHLC {executionName(signal.executionTimeframe)} (sumber/pemicu)</p>}
     {isGoldenOutcome(signal) && signal.resolvedAt != null && <p className="golden-card-activation">Selesai {time(signal.resolvedAt, timezone)}{signal.outcomeTimeframe && ` · hasil dari OHLC ${tfNames[signal.outcomeTimeframe] || signal.outcomeTimeframe}`}</p>}
     {signal.status === "pending" && signal.validFrom != null && <p className="golden-card-activation">{stopOrder?"Stop":"Limit"} mulai {time(signal.validFrom, timezone)}{signal.executionTimeframe && ` · verifikasi ${executionName(signal.executionTimeframe)}`}</p>}

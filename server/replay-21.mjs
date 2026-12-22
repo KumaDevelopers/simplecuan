@@ -1,4 +1,4 @@
-import {eligible21} from '../lib/day21.mjs';
+import {eligible21,version21} from '../lib/day21.mjs';
 import {afterExit4664} from '../lib/risk-4664.mjs';
 import {history,sharedOptions} from './golden-shared.mjs';
 import {replayGoldWindows} from './gold-replay.mjs';
@@ -48,10 +48,10 @@ export function replayDay(symbol,frames){
  const input={market,frames,mode:'technical-replay',asOf:end,
   costs:initialGoldenCosts(market,frames['5m'].at(-1).close),
   options:{...sharedOptions,forexTargetProfile:defaultForexTargetProfile(market),
-    replayFrom:start-1,riskFrom4664:start,...(gold?{goldIntraday28:true}:{btcHistory:true,qualityFrom:0,compactFrom:0})}};
+    replayFrom:start-1,...(gold?{riskFrom4664:start,goldIntraday28:true}:{btcHistory:true,qualityFrom:0,compactFrom:0})}};
  const report=gold?replayGoldWindows(input).report:evaluateGoldenSignals(input);
  const cohort=report.signals.filter(s=>s.createdAt>=start&&s.createdAt<end);
- if(cohort.some(s=>s.version!=='4.6.64'))throw Error('Version');
+ if(cohort.some(s=>s.version!==version21(symbol)))throw Error('Version');
  const bars=new Map(frames['5m'].map(b=>[b.time,b]));
  const rows=cohort.filter(s=>eligible21(s)&&!s.reverseAtActivation).map(s=>{
   const pips=done(s)?goldenRealizedAmount(s,market)?.value:null;

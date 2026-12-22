@@ -1,11 +1,11 @@
 import {randomUUID} from 'node:crypto';
 import {replay21} from './replay-21.mjs';
-import {symbols21,end21,eligible21} from '../lib/day21.mjs';
+import {version21,symbols21,end21,eligible21} from '../lib/day21.mjs';
 const memo=new Map(), cooldown=new Map();
 let table;
-const key=id=>'2026-12-21-wib-sim-4664-auto2-'+id;
+const key=id=>id==='BTCUSDT'?'2026-12-21-wib-sim-4657-btc':'2026-12-21-wib-sim-4664-auto2-'+id;
 const legacy='2026-12-21-wib-sim-4664-auto1';
-const valid=(rows,id)=>Array.isArray(rows)&&rows.every(s=>eligible21(s)&&s.market===id&&s.version==='4.6.64');
+const valid=(rows,id)=>Array.isArray(rows)&&rows.every(s=>eligible21(s)&&s.market===id&&s.version===version21(id));
 function safeError(e){
  const m=String(e?.message??'');
  return /^(Warmup|Gap|Feed|Invalid feed|Version|Exit|Pair|Data)[\w :.-]{0,150}$/.test(m)?m:'Calculation or storage failed';
@@ -29,7 +29,7 @@ async function lookup(sql,id){
  const [row]=await sql`SELECT payload,retry_at>now() AS busy,owner FROM sc_day_recalculation WHERE code=${key(id)}`;
  if(valid(row?.payload,id)){memo.set(id,row.payload);return {rows:row.payload,state:'ready'}}
  const [old]=await sql`SELECT payload FROM sc_day_recalculation WHERE code=${legacy}`;
- if(valid(old?.payload?.[id],id)){memo.set(id,old.payload[id]);return {rows:old.payload[id],state:'ready'}}
+ if(id==='XAUUSD'&&valid(old?.payload?.[id],id)){memo.set(id,old.payload[id]);return {rows:old.payload[id],state:'ready'}}
  return {state:row?.owner&&row.busy?'running':row?.payload?.error?'retry':'pending',error:row?.payload?.error};
 }
 // Runs on a dedicated scheduled request, with a database lease for each independent pair.

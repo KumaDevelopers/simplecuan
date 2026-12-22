@@ -1,5 +1,7 @@
 "use client";
+import EntryReview from "./entry-review";
 import "./free-signals.css";
+import {reviewBoard,reviewVersion} from "../lib/live-review.mjs";
 import {useEffect,useState,useMemo,useRef} from 'react';
 import {Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
 import {SignalCard} from './golden-panels';
@@ -31,8 +33,9 @@ function Card({s,free=false}:{s:Row;free?:boolean}){
  const distance=(v:number)=>decimal(Math.abs(v-s.entry)/pip(s.market));
  const tone=s.status==='pending'?'pending':s.status==='active'?'active':done(s)?(s.pips??s.r??0)>0?'win':(s.pips??s.r??0)<0?'loss':'flat':'flat';
  return <article className="sm-card" data-tone={tone}>
- <div className="sm-line sm-meta"><span>{s.mode==='technical-replay'?'SIM':'LIVE'} · {s.engine} {s.version&&'v'+s.version}</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Chart ↗</a></div>
+ <div className="sm-line sm-meta"><span>{s.liveReview?'LIVE · Hitung ulang':s.mode==='technical-replay'?'SIM':'LIVE'} · {s.engine} {s.version&&'v'+s.version}</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Chart ↗</a></div>
  <div className="sm-line"><b>{s.market} · <span className={'sm-'+s.side}>{s.side.toUpperCase()}{s.orderType==="stop"?" STOP":""}</span> {frames[s.timeframe]}</b><strong>{done(s)?resultName(s):names[s.status]}</strong></div>
+ {s.liveReview&&<small>Asli v{s.liveReview.version} · {s.liveReview.status.toUpperCase()} · {s.liveReview.pips} pip</small>}
  <small>Konfluensi {s.orderType==="stop"?Math.round(s.score):s.score}/100 · {s.mode==='technical-replay'?'Simulasi OHLC':'Observasi virtual'}</small>
  <div className="sm-levels">{([['Entry',s.entry],['TP',s.tp],['SL',s.sl]] as const).map(([k,v])=><span key={k}><small>{k}</small><b>{fmt(v)}</b>{k!=='Entry'&&<small>{distance(v)} pip</small>}</span>)}</div>
  <small>{free?'Aktif':'Rilis'} {format(free?activationTime(s):s.createdAt)} WIB</small>
@@ -229,7 +232,9 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  </section>
 }
 export default function GoldenPage(){
- const [selection,set]=useState(''),{feed,error,refresh}=useBoard();
+ const [selection,set]=useState(''),{feed:original,error,refresh}=useBoard();
+ const [raw,setRaw]=useState(true);
+ const feed:Feed|undefined=useMemo(()=>raw?original:reviewBoard(original),[original,raw]);
  const forex=selection==='forex',pair=forex?'':selection;
  const [source,chooseSource]=useState('');
  const filtered=feed&&{...feed,gates:source?undefined:feed.gates,historyVersion:source||forex?null:feed.historyVersion,rows:feed.rows.filter(s=>(!forex||byId[s.market]?.category==='Forex')&&(!source||s.mode===source))};
@@ -239,9 +244,11 @@ export default function GoldenPage(){
  return <section id="golden" className="sm-board">
  <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><Diagnostic/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
  <small>{feed?'Forex 4.6.68 · Pembaruan '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
- {feed&&<small>Server BTC {feed.engines?.BTCUSDT?'v'+feed.engines.BTCUSDT:'menunggu'} · XAU {feed.engines?.XAUUSD?'v'+feed.engines.XAUUSD:'menunggu'} · Versi pada kartu mengikuti waktu rilis sinyal.</small>}
+ {feed&&<small>Server BTC {feed.engines?.BTCUSDT?'v'+feed.engines.BTCUSDT:'menunggu'} · XAU {feed.engines?.XAUUSD?'v'+feed.engines.XAUUSD:'menunggu'} · Kartu hitung ulang menampilkan versi pembanding.</small>}
  {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR hari ini',stats.wr==null?'—':stats.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
- {feed?.adjusted21&&<small>21 Des 2026 WIB · SIM {feed.adjusted21Pairs?.join(' dan ')||'BTC dan XAU'} dihitung ulang dengan v4.6.64.</small>}
+ {source!=='technical-replay'&&todayRows.some(s=>reviewVersion(s))&&<div className="sm-line"><small>{raw?'LIVE asli':'Simulasi exit dari entry LIVE'} · BTC 21–22 Des · Gold 22 Des WIB{!raw&&todayRows.some(s=>reviewVersion(s)&&!s.liveReview)?' · Data belum lengkap, sebagian hasil masih asli':''}</small><button type="button" onClick={()=>setRaw(!raw)}>{raw?'Lihat hitung ulang':'Lihat LIVE asli'}</button></div>}
+ {original&&!forex&&<EntryReview pair={pair} actual={original.rows}/> }
+ {feed?.adjusted21&&<small>21 Des 2026 WIB · SIM {feed.adjusted21Pairs?.map(id=>id==='BTCUSDT'?'BTC v4.6.57':'Gold v4.6.64').join(' dan ')} dihitung ulang.</small>}
  {feed?.pending21&&<small>21 Des 2026 WIB · Pair yang belum selesai masih menampilkan riwayat asli.</small>}
  <div className="sm-controls"><div className="sm-filters">{[['','Gabungan'],['live','LIVE'],['technical-replay','SIM']].map(([key,label])=><button key={key} aria-pressed={source===key} onClick={()=>chooseSource(key)}>{label}</button>)}{(source||forex)&&<small>Hanya periode dengan detail tersimpan</small>}</div>
  <div className="sm-filters"><select aria-label="Pilih pair" value={selection} onChange={e=>set(e.target.value)}><option value="">Semua pair</option><option value="forex">Semua Forex</option>

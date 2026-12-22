@@ -1,0 +1,12 @@
+.entry-review{max-width:100%;min-width:0;padding:12px;margin:10px 0;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;font-size:12px;line-height:1.55}
+.entry-review summary{cursor:pointer;font-weight:650;font-size:13px}
+.entry-review .er-tools,.entry-review .er-trade{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:8px 0}
+.entry-review .er-trade{border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.entry-review small{flex-basis:100%}
+.entry-review .er-scroll{overflow:auto;max-width:100%}
+.entry-review table{width:100%;font-size:12px;font-variant-numeric:tabular-nums;border-collapse:collapse}
+.entry-review :is(td,th){text-align:right;white-space:nowrap;padding:6px 5px}
+.entry-review th:first-child{text-align:left}
+.entry-review tbody tr:last-child{background:#16b88819}
+.entry-review :is(select,button){font:inherit;padding:6px 9px;border:1px solid #82928d70;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
+.entry-review select option{color:#142c25;background:white}

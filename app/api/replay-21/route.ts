@@ -12,5 +12,5 @@ export async function GET(req:NextRequest){
  const result:{state:string;error?:string;rows?:{replayCoverage?:string}[]}=sql?(req.nextUrl.searchParams.get('scheduled')==='1'?await runDayPair(sql,symbol):await dayStatus(sql,symbol)):
  {state:'retry',error:'Database unavailable',rows:undefined};
  const {state,error,rows}=result;
- return Response.json({symbol,state,ready:state==='ready',error,count:rows?.length,coverage:rows?.find(r=>r.replayCoverage)?.replayCoverage,version:'4.6.64',build:'4664-auto21-fix',day:'2026-12-21'},{headers});
+ return Response.json({symbol,state,ready:state==='ready',error,count:rows?.length,coverage:rows?.find(r=>r.replayCoverage)?.replayCoverage,version:symbol==='BTCUSDT'?'4.6.57':'4.6.64',build:'rollback-4657-4646-dec22',day:'2026-12-21'},{headers});
 }

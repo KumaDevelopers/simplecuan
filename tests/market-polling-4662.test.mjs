@@ -87,5 +87,5 @@ test('both routes bypass cached responses and use the overdue-worker fallback, s
   assert.match(route,/force-dynamic/);assert.match(route,/no-store/);assert.match(route,/false,true,afterMarketCommit/);
  }
  assert.match(member,/memberDenied\(req\)/);assert.match(pub,/fxOutcomes,\.\.\.visible/);
- assert.match(pub,/4\.6\.64/);assert.match(wf,/4\.6\.64/);
+ for(const source of [pub,wf])assert.ok(source.includes("BTC-4.6.57_XAU-4.6.46"));
 });

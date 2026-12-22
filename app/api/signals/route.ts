@@ -1,3 +1,4 @@
+import {dayBook} from '../../../server/day21-store.mjs';
 import {after} from 'next/server';
 import {telegram} from '../../../server/orlena.mjs';
 import {afterMarketCommit} from '../../../server/market-fx-notify.mjs';
@@ -11,7 +12,8 @@ export async function GET(){
   const sql=database();
   if(!sql)throw Error();
   const feed=await board(sql,'public_feed',false,true,afterMarketCommit(sql,after,telegram));
-  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"4.6.64",build:"4664-sync2"},{headers});}
+  if(feed)await dayBook(sql,after);
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"4.6.64",build:"4664-auto21"},{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{headers,status:503});
 }

@@ -1,5 +1,6 @@
 "use client";
 import GoldReview from "./gold-review";
+import {chartTotals} from "../lib/day21.mjs";
 import SignalHistory from "./sc-signal-history";
 import { displayFeed, isBiquote } from "../lib/feed-presentation";
 
@@ -95,7 +96,7 @@ function outcomeCounts(metrics: Record<string, unknown>) {
   return parts.join(" · ");
 }
 
-function GoldenDailyPanel({live,asOf,gold}:{gold:boolean;live:GoldenDailyReport;asOf:number}) {
+function GoldenDailyPanel({live,asOf,gold,rows,market}:{rows:GoldenSignal[];market:Market;gold:boolean;live:GoldenDailyReport;asOf:number}) {
   const today=goldenWibDay(asOf) ?? "";
   const yesterday=goldenWibDay(asOf-86400) ?? "";
   const [chosen,setChosen]=useState<string|null>(null);
@@ -103,13 +104,15 @@ function GoldenDailyPanel({live,asOf,gold}:{gold:boolean;live:GoldenDailyReport;
   const [basis,setBasis]=useState<"outcomes"|"issued">("outcomes");
   const dates=Array.from(new Set([today,yesterday,...Array.from({length:90},(_,i)=>goldenWibDay(asOf-i*86400)??""),...Object.keys(live?.days??{})])).filter(Boolean).sort().reverse();
   const date=chosen&&dates.includes(chosen)?chosen:today;
+  const selectedRows=rows.filter(s=>(frame==='all'||s.timeframe===frame)&&goldenWibDay((basis==='outcomes'?s.resolvedAt:s.createdAt)??NaN)===date);
+  const pips=chartTotals(selectedRows,market);
   const groups=(r?:GoldenDailyReport,tf=frame):GoldenDayGroup|undefined=>tf==="all"?r?.days[date]:r?.days[date]?.frames[tf];
   const wr=(g?:GoldenDayGroup)=>g?.[basis].winRate == null?"—":number(g[basis].winRate,2)+"%";
   const counts=(g?:GoldenDayGroup)=>g?outcomeCounts(g[basis]):"Tidak ada hasil tercatat";
   return <div className="golden-daily">
     <strong>Performa harian · WIB</strong>
     <div className="golden-daily-controls"><label>Tanggal<select value={date} onChange={e=>setChosen(e.target.value===today?null:e.target.value)}>{dates.map(d=><option key={d} value={d}>{d===today?"Hari ini · ":d===yesterday?"Kemarin · ":""}{d}</option>)}</select></label><label>Timeframe<select value={frame} onChange={e=>setFrame(e.target.value)}><option value="all">Semua TF</option>{GOLDEN_FRAMES.map(tf=><option key={tf} value={tf}>{tfNames[tf]||tf}</option>)}</select></label><label>Hitung berdasarkan<select value={basis} onChange={e=>setBasis(e.target.value as "outcomes"|"issued")}><option value="outcomes">Tanggal selesai</option><option value="issued">Tanggal terbit</option></select></label></div>
-    <div className="golden-metrics">{(()=>{const g=groups(live),m=g?.[basis];return <div><small>WR {gold&&date===reviewDay?"simulasi filter":"gabungan"} · {date}</small><strong className={m?.winRate==null?"":m.winRate>=(gold?65:60)?"golden-day-good":"golden-day-bad"}>{wr(g)}</strong><small>{counts(g)} · {m?.closed??0} selesai</small><small>Net {number(m?.netR??null,2)}R · terbit {g?.issued.totalSignals??0} · fill {g?.fills??0}</small><small>CANCEL {m?.cancelled??0} · EXP {m?.expired??0} · ? {m?.unresolved??0}</small></div>})()}</div>
+    <div className="golden-metrics">{(()=>{const g=groups(live),m=g?.[basis];return <div><small>WR {gold&&date===reviewDay?"simulasi filter":"gabungan"} · {date}</small><strong className={pips.wr==null?"":pips.wr>=(gold?65:60)?"golden-day-good":"golden-day-bad"}>{pips.wr==null?'—':pips.wr+'%'}</strong><small>Profit +{pips.profit} pip · Rugi {pips.loss} pip · Neto {pips.net} pip</small>{selectedRows.some(s=>Object.hasOwn(s,'adjusted21'))&&<small>SIM v4.6.64 · dihitung ulang</small>}<small>{counts(g)} · {m?.closed??0} selesai</small><small>Net {number(m?.netR??null,2)}R · terbit {g?.issued.totalSignals??0} · fill {g?.fills??0}</small><small>CANCEL {m?.cancelled??0} · EXP {m?.expired??0} · ? {m?.unresolved??0}</small></div>})()}</div>
     <p className="golden-validation">{basis==="outcomes"?"Hasil dikelompokkan sesuai tanggal posisi selesai. CUT LOSS masuk loss dan CUT PROFIT masuk win.":"Hasil dari sinyal yang terbit pada tanggal tersebut, diketahui sampai waktu laporan."} Target {gold?"65–70%":"60%"} belum terverifikasi. Setup ganda dihitung sekali. Cancel dan data belum lengkap tidak masuk winrate.</p>
     <div className="golden-daily-table"><table><thead><tr><th>TF</th><th>Rilis</th><th>TP</th><th>SL</th><th title="Cut profit">CP</th><th title="Cut loss">CL</th><th>WR</th></tr></thead><tbody>{GOLDEN_FRAMES.map(tf=>{const g=groups(live,tf),m=g?.[basis];return <tr key={tf}><td>{tfNames[tf]}</td><td>{g?.issued.totalSignals??0}</td><td>{m?.takeProfits??0}</td><td>{m?.stopLosses??0}</td><td>{m?.cutProfits??0}</td><td>{m?.cutLosses??0}</td><td>{wr(g)}</td></tr>})}</tbody></table></div>
     <p className="golden-validation">Gabungan observasi virtual dan simulasi teknikal · {time(asOf,"Asia/Jakarta")} WIB. {live.excluded>0&&"Sebagian waktu hasil tidak valid."}</p>
@@ -169,7 +172,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     </div>
     <details className="golden-details"><summary>Performa dan statistik</summary>
 
-    <GoldenDailyPanel gold={market.id==="XAUUSD"} live={daily} asOf={asOf}/>
+    <GoldenDailyPanel rows={rows} market={market} gold={market.id==="XAUUSD"} live={daily} asOf={asOf}/>
     {state.replayStorageError && <p className="golden-notice">{state.replayStorageError}</p>}
     <details className="golden-validation"><summary>Statistik gabungan seluruh periode{market.id==="XAUUSD"?" · termasuk evaluasi ulang":""}</summary><p>{outcomeCounts(totals)} · WR {value(totals.winRate)==null?"—":number(value(totals.winRate),1)+"%"}</p></details>
     <div className="golden-coverage" aria-label="Kesiapan timeframe">{Object.keys(tfNames).map(frame => {

@@ -29,7 +29,8 @@ export function useGoldenSignals(market:Market,enabled:boolean){
  const refresh=useCallback(()=>bump(n=>n+1),[]);
  useEffect(()=>{
    const controller=new AbortController();
-   let timer:number,revision=0,busy=false;
+   let lastAdjusted:unknown;
+   let timer:number,revision=0,busy=false,adjusted=false;
    setCurrent(blank(market));
    if(!enabled||!supportsGoldenMarket(market.id))return;
    async function read(){
@@ -38,7 +39,7 @@ export function useGoldenSignals(market:Market,enabled:boolean){
      window.clearTimeout(timer);
      let delay=50000;
      try{
-       const response=await fetch('/api/golden-shared?symbol='+market.id+'&revision='+revision,
+       const response=await fetch('/api/golden-shared?symbol='+market.id+'&revision='+revision+'&adjusted21='+(adjusted?'1':'0'),
          {cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(55000)])});
        if(response.status===202){delay=5000;setCurrent(old=>({...old,loading:false,error:"Menunggu hasil pemindaian server."}));return;}
        if(!response.ok)throw Error('Golden unavailable');
@@ -46,6 +47,11 @@ export function useGoldenSignals(market:Market,enabled:boolean){
        if(controller.signal.aborted||packet.revision<revision)return;
        if(packet.data){
          if(packet.data.market.id!==market.id||!packet.data.report||!packet.data.replayReport)throw Error('Invalid report');
+         if(adjusted&&!packet.data.replayReport.adjusted21){
+           packet.data.replayReport.adjusted21=lastAdjusted;
+         }
+         lastAdjusted=packet.data.replayReport.adjusted21;
+         adjusted=Array.isArray(lastAdjusted);
          revision=packet.revision;
          setCurrent({...blank(market),...packet.data,revision,signals:packet.data.report.signals,loading:false,error:''});
        }

@@ -1,3 +1,5 @@
+import {dayBook} from '../../../server/day21-store.mjs';
+import {board21} from '../../../lib/day21.mjs';
 import {after} from 'next/server';
 import {telegram} from '../../../server/orlena.mjs';
 import {afterMarketCommit} from '../../../server/market-fx-notify.mjs';
@@ -20,6 +22,8 @@ export async function GET(req:NextRequest){
    return Response.json({version:archive,rows:await readResults(sql,archive)},{headers});
   }
   const data=await board(sql,req.nextUrl.searchParams.has('diagnostic')?'diagnostic':'members',false,true,afterMarketCommit(sql,after,telegram));
-  return Response.json(job?{at:data?.at}:withForexArchive(data)??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
+  const book=await dayBook(sql,after);
+  const view=book?board21(data,book):data?{...data,pending21:true}:data;
+  return Response.json(job?{at:data?.at}:withForexArchive(view)??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
  }catch{return Response.json({error:'Signal Market belum tersedia.'},{headers,status:503})}
 }

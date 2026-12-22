@@ -1,3 +1,5 @@
+import {dayBook} from './day21-store.mjs';
+import {board21} from '../lib/day21.mjs';
 import {detailStart,midnight,keepDetail,archiveBatch} from '../lib/market-history.mjs';
 import {randomUUID} from 'node:crypto';
 import {sharedScan,readGolden} from './golden-store.mjs';
@@ -36,7 +38,10 @@ export async function refresh(sql,old={},worker=false){
  const [fx]=await Promise.all([scanPremium(old.fx,now,history).then(f=>f===old.fx?resumePremiumHistory(f,now,history):f),scan('XAUUSD'),scan('BTCUSDT')]);
  const collect=(forex,books)=>[...(forex?.rows??[]),...Object.values(books??{}).flatMap(x=>x?.rows??[])];
  const cutoff=detailStart(now),cut=midnight(cutoff);
- const batch=old.cutoff===cutoff?[]:archiveBatch(collect(old.fx,old.golden),collect(fx,golden),old.cutoff,cutoff);
+ const migrating=old.cutoff&&old.cutoff<='2026-12-21'&&cutoff>'2026-12-21';
+ const saved=migrating?await dayBook(sql,null):null;
+ const archiveRows=rows=>saved?board21({rows,at:now},saved).rows:rows;
+ const batch=old.cutoff===cutoff?[]:archiveBatch(archiveRows(collect(old.fx,old.golden)),archiveRows(collect(fx,golden)),old.cutoff,cutoff);
  const historyVersion=batch.length?cutoff:old.historyVersion??null;
  const trim=book=>({...book,rows:book.rows.filter(s=>keepDetail(s,cut))});
  for(const id of Object.keys(golden))if(golden[id])golden[id]=trim(golden[id]);

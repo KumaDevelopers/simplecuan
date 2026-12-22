@@ -25,6 +25,9 @@ export async function loadDay(symbol,load=history){
     map.set(b.time,b);before=Math.min(before,b.time);
    }
    if(prior===before)break;
+   // Some Gold feeds stop at the retention boundary. Stop only once
+   // pre-session context is sufficient. Core-session gaps are checked below.
+   if(gold&&tf!=='1m'&&[...map.values()].filter(b=>b.end<=start).length>=55)break;
   }
   const bars=[...map.values()].sort((a,b)=>a.time-b.time).slice(-target);
   if(!bars.length||(['5m','15m','30m','1h','4h'].includes(tf)&&bars.filter(b=>b.end<=start).length<55))throw Error('Warmup '+tf);

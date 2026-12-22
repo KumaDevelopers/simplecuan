@@ -1,4 +1,4 @@
-name: SimpleCuan 21 Dec SIM correction
+name: SimpleCuan BTC 21 Dec SIM correction
 on:
   workflow_dispatch:
   push:
@@ -15,19 +15,16 @@ concurrency:
 jobs:
   recalculate21:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
-    strategy:
-      fail-fast: false
-      matrix:
-        symbol: [BTCUSDT, XAUUSD]
+    timeout-minutes: 9
     steps:
       - name: Calculate historical SIM if needed
         run: |
+          set -uo pipefail
           for attempt in 1 2 3 4; do
-            if curl --fail --silent --show-error --max-time 65 "https://simplecuanid.com/api/replay-21?symbol=${{ matrix.symbol }}&scheduled=1" | tee /tmp/repair21.json | jq -e 'select(.build=="rollback-4657-4646-dec22" and .ready==true)'; then
+            if curl --fail --silent --show-error --max-time 65 "https://simplecuanid.com/api/replay-21?symbol=BTCUSDT&scheduled=1" | tee /tmp/repair21.json | jq -e 'select(.symbol=="BTCUSDT" and .day=="2026-12-21" and .version=="4.6.57" and .state=="ready" and .ready==true)'; then
               exit 0
             fi
             cat /tmp/repair21.json || true
-            if [ "$attempt" != 4 ]; then sleep 25; fi
+            if [ "$attempt" != 4 ]; then sleep 65; fi
           done
           exit 1

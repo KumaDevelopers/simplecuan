@@ -23,7 +23,7 @@ export async function GET(req:NextRequest){
   }
   const data=await board(sql,req.nextUrl.searchParams.has('diagnostic')?'diagnostic':'members',false,true,afterMarketCommit(sql,after,telegram));
   const book=await dayBook(sql,after);
-  const view=data?{...board21(data,book),pending21:!book?.BTCUSDT||!book?.XAUUSD}:data;
+  const view=data?{...board21(data,book),pending21:!book?.BTCUSDT}:data;
   return Response.json(job?{at:data?.at}:withForexArchive(view)??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
  }catch{return Response.json({error:'Signal Market belum tersedia.'},{headers,status:503})}
 }

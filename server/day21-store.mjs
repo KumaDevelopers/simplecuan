@@ -64,11 +64,20 @@ export async function runDayPair(sql,id,run=replay21){
 export async function dayStatus(sql,id){
  try{return await lookup(sql,id)}catch{return {state:'retry',error:'Database unavailable'}}
 }
+// Gold's rollback starts on Dec 22. Dec 21 is read-only for XAU.
+export async function scheduled21(sql,id,scheduled){
+ if(id==='XAUUSD'){
+  const state=await dayStatus(sql,id);
+  if(state.state==='ready'||state.error==='Database unavailable')return state;
+  return {state:'skipped'};
+ }
+ return scheduled?runDayPair(sql,id):dayStatus(sql,id);
+}
 export async function dayBook(sql,schedule){
  const entries=await Promise.all(symbols21.map(async id=>{
   const status=await dayStatus(sql,id);
   if(status.state==='ready')return [id,status.rows];
-  if(schedule&&status.state!=='running'&&Date.now()>=(cooldown.get(id)??0)){
+  if(id==='BTCUSDT'&&schedule&&status.state!=='running'&&Date.now()>=(cooldown.get(id)??0)){
    cooldown.set(id,Date.now()+90000);
    schedule(()=>runDayPair(sql,id));
   }

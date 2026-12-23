@@ -19,8 +19,8 @@ export function compact(data,previous=[]){
  const groups=statusGroups(state,all);
  groups.incomplete=all.filter(s=>s.status==='unresolved');
  const rows=Object.values(groups).flat().map(s=>{
-  const {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version}=s;
-  return {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
+  const {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,cancelledAt,exit,r,mode,expiresAt,validFrom,trailingStop,version}=s;
+  return {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,cancelledAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
     engine:'Golden',afterTP:prior.get(id)?.resolvedAt===resolvedAt&&prior.get(id)?.tp===tp?prior.get(id)?.afterTP:afterExit4664(s,bars,data.updatedAt),pips:goldenRealizedAmount(s,data.market)?.value??null};
  });
  return {rows,liveReviews:data.liveReviews,engineVersion:data.report.version,at:data.updatedAt,gate:performance(rows,data.updatedAt)};

@@ -11,8 +11,8 @@ import {startBoardPolling} from '../lib/market-polling.mjs';
 import {markets,byId} from '../lib/instruments.mjs';
 import {day,open,done,pip,decimal,publicActive,activationTime,publicResult,resultName} from '../lib/market-policy.mjs';
 import type {GoldenSignal} from '../lib/golden-types';
-type Row=GoldenSignal & {market:string;engine:string;pips:number|null;afterTP?:boolean|null};
-import {counters,combineStats,eventDay,inRange,periodRange,movePeriod} from '../lib/market-history.mjs';
+type Row=GoldenSignal & {market:string;engine:string;pips:number|null;cancelledAt?:number|null;afterTP?:boolean|null};
+import {counters,combineStats,eventDay,inRange,periodRange,movePeriod,marketPeriodRows,marketPeriodGroups,isCancel} from '../lib/market-history.mjs';
 type Feed={adjusted21?:boolean;adjusted21Pairs?:string[];pending21?:boolean;engines?:Record<string,string|null>;forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;day?:string;blocked?:string[];
  backfill?:{start:number;end:number;done:boolean;checked:number;total:number;pairs:Record<string,{ok?:boolean;partial?:boolean;archived?:boolean;error?:string}>};
  gates?:Record<string,{n:number;wr:number|null;days:{date:string;wr:number}[]}>;diagnostics?:Record<string,{reason?:string;error?:string}>};
@@ -44,7 +44,8 @@ function Card({s,free=false}:{s:Row;free?:boolean}){
  {s.status==='pending'&&<small>{s.orderType==="stop"?"Stop":"Limit"} {s.validFrom?format(s.validFrom)+' – ':''}{format(s.expiresAt)} WIB</small>}
  {s.trailingStop&&<small>SL berjalan {fmt(s.trailingStop.price)}</small>}
  {s.status==='unresolved'&&s.resolvedAt&&<small>Data belum lengkap pada {format(s.resolvedAt)} WIB. Hasil belum dihitung.</small>}
- {s.status!=='unresolved'&&s.resolvedAt&&<small>Selesai {format(s.resolvedAt)} WIB {s.pips!=null&&<b>{s.pips>0?'+':''}{s.pips} pip</b>}</small>}
+ {isCancel(s)&&!s.resolvedAt&&(s.cancelledAt!=null?<small>Batal {format(s.cancelledAt)} WIB</small>:<small>Waktu batal tidak tercatat · dikelompokkan berdasarkan tanggal rilis.</small>)}
+ {s.status!=='unresolved'&&s.resolvedAt&&<small>{isCancel(s)?'Batal':'Selesai'} {format(s.resolvedAt)} WIB {s.pips!=null&&<b>{s.pips>0?'+':''}{s.pips} pip</b>}</small>}
  </article>;
 }
 const clock=(t:number)=>new Date(t*1000).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).replace('.',':');
@@ -123,15 +124,17 @@ function Results({feed,pair,side=false,base,source='',snapshot}:{feed:Feed;pair:
  const [period,choose]=useState<Period>('all'),[chosen,select]=useState<number|null>(null),[limit,more]=useState(12);
  const {history,ready,failed,retry}=useHistory(feed.historyVersion);
  const today=day(feed.at),anchor=date||today,range=periodRange(period,anchor);
+ // Semua periode has no date constraint, including unfilled cancellations.
+ const dateBasis=period==='all'?'resolvedAt':basis;
  const matches=(s:{market:string;timeframe:string})=>(!pair||s.market===pair)&&(!tf||tf===s.timeframe);
- const detail:Row[]=base&&snapshot?marketRows(base,snapshot,source,basis):feed.rows;
+ const detail:Row[]=base&&snapshot?marketRows(base,snapshot,source,dateBasis):feed.rows;
  const recent=detail.filter(matches);
- const old=history.filter(s=>s.basis===basis&&matches(s));
- const rows=recent.filter(s=>inRange(eventDay(s,basis),range))
+ const old=history.filter(s=>s.basis===dateBasis&&matches(s));
+ const rows=marketPeriodRows(recent,dateBasis,range,feed.at)
  .sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt));
  const archived=combineStats(old.filter(s=>inRange(s.date,range)));
- const t=combineStats([archived,counters(rows)]),groups=[rows.filter(open),rows.filter(done),rows.filter(s=>!open(s)&&!done(s))];
- const tab=chosen??(groups[0].length?0:groups[1].length?1:2);
+ const t=combineStats([archived,counters(rows)]),groups=marketPeriodGroups(rows);
+ const tab=chosen??Math.max(0,groups.findIndex(g=>g.length>0));
  const gate=feed.gates?.[pair],info=feed.diagnostics?.[pair];
  const audited=rows.filter(s=>typeof s.afterTP==='boolean');
  const later=(status:string)=>{const list=audited.filter(s=>s.status===status);return list.length?list.filter(s=>s.afterTP).length+'/'+list.length:'—'};
@@ -144,7 +147,7 @@ function Results({feed,pair,side=false,base,source='',snapshot}:{feed:Feed;pair:
    return byMonth.get(m)!;
   }
   for(const s of recent){
-   const d=eventDay(s,basis);
+   const d=eventDay(s,dateBasis,feed.at);
    if(d)bucket(d.slice(0,7)).items.push(s);
   }
   for(const s of old)bucket(s.date.slice(0,7)).parts.push(s);
@@ -152,14 +155,14 @@ function Results({feed,pair,side=false,base,source='',snapshot}:{feed:Feed;pair:
    const {items,parts}=byMonth.get(m)!;
    return {m,...combineStats([counters(items),...parts])};
   });
- },[detail,history,basis,pair,tf]);
+ },[detail,history,dateBasis,pair,tf,feed.at]);
  function change(mode:Period,value=''){
-  choose(mode);setDate(value);more(12);select(mode==='all'?null:1);
+  choose(mode);setDate(value);more(12);
  }
  const title=period==='all'?'Semua periode':period==='month'?monthName(anchor.slice(0,7)):period==='week'?dateName(range[0])+' – '+dateName(range[1]):dateName(anchor);
  return <>
- <div className="sm-filters"><select aria-label="Timeframe" value={tf} onChange={e=>frame(e.target.value)}><option value="">Semua TF</option>{Object.entries(frames).filter(([k])=>k!=='5m'||!side).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
- <select aria-label="Dasar tanggal" value={basis} onChange={e=>setBasis(e.target.value as Basis)}><option value="resolvedAt">Tanggal selesai</option><option value="createdAt">Tanggal rilis</option><option value="filledAt">Tanggal aktivasi</option></select></div>
+ <div className="sm-filters"><select aria-label="Timeframe" value={tf} onChange={e=>{frame(e.target.value);more(12)}}><option value="">Semua TF</option>{Object.entries(frames).filter(([k])=>k!=='5m'||!side).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
+ <select aria-label="Dasar tanggal" value={dateBasis} disabled={period==='all'} onChange={e=>{setBasis(e.target.value as Basis);more(12)}}><option value="resolvedAt">Tanggal selesai / aktif sekarang</option><option value="createdAt">Tanggal rilis</option><option value="filledAt">Tanggal aktivasi</option></select></div>
  <div className="sm-filters" role="group" aria-label="Periode">{(Object.keys(periods) as Period[]).map(key=><button key={key} aria-pressed={period===key} onClick={()=>change(key)}>{periods[key]}</button>)}<button aria-pressed={period==='day'&&basis==='resolvedAt'&&date===day(feed.at-86400)} onClick={()=>{setBasis('resolvedAt');change('day',day(feed.at-86400))}}>Kemarin</button></div>
  {period!=='all'&&<div className="sm-filters">
  <button aria-label="Periode sebelumnya" onClick={()=>change(period,movePeriod(period,anchor,-1))}>‹</button>
@@ -169,8 +172,9 @@ function Results({feed,pair,side=false,base,source='',snapshot}:{feed:Feed;pair:
  <button onClick={()=>change(period)}>{period==='day'?'Hari ini':period==='week'?'Minggu ini':'Bulan ini'}</button>
  </div>}
  <b aria-live="polite">{title} · WIB</b>
+ <small>{dateBasis==='resolvedAt'?'Selesai dan Cancel mengikuti waktu hasil. Aktif dan Pending yang masih berjalan dikelompokkan pada hari pembaruan terakhir, termasuk order dari hari sebelumnya. Cancel tanpa waktu batal memakai tanggal rilis.':dateBasis==='createdAt'?'Semua status mengikuti tanggal rilis, dengan status terbaru.':'Hanya sinyal dengan waktu aktivasi tercatat. Pending dan Cancel tanpa fill dapat dilihat melalui tanggal rilis atau selesai.'}</small>
  {!ready?failed?<div role="alert">Arsip belum termuat. <button onClick={retry}>Coba lagi</button></div>:<small>Memuat statistik arsip…</small>:<>
- <div className="sm-stats">{Object.entries({'Winrate':t.wr==null?'—':t.wr+'%', 'Profit':t.profit+' pip','Rugi total':t.loss+' pip','SL':t.slPips+' pip','Neto':t.net+' pip','Jumlah TP':t.tp,'Jumlah SL':t.sl,'Cut profit':t.cp,'Cut loss':t.cl,'Selesai':t.n,'Menang':t.wins,'Cancel':t.cancel,'Data terputus':t.missing}).map(([k,v])=><span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
+ <div className="sm-stats">{Object.entries({'Aktif':t.active,'Pending':t.pending,'Winrate':t.wr==null?'—':t.wr+'%', 'Profit':t.profit+' pip','Rugi total':t.loss+' pip','SL':t.slPips+' pip','Neto':t.net+' pip','Jumlah TP':t.tp,'Jumlah SL':t.sl,'Cut profit':t.cp,'Cut loss':t.cl,'Selesai':t.n,'Menang':t.wins,'Cancel':t.cancel,'Data terputus':t.missing}).map(([k,v])=><span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
  {rows.some(s=>s.engine==='Golden')&&<details className="sm-months"><summary>Evaluasi exit · 60 menit</summary>
  <p>Missed TP setelah cut profit {later('cut')} · SL Recovery {later('sl')}</p>
  <small>Jumlah posisi yang menyentuh TP awal dalam 12 candle M5 lengkap setelah keluar, dari total posisi yang bisa diperiksa. Hasil yang tercatat tetap sama. Tanda — berarti data belum cukup.</small>
@@ -206,15 +210,15 @@ function Results({feed,pair,side=false,base,source='',snapshot}:{feed:Feed;pair:
  </div>})}</section>}
  {feed.cutoff&&<small>Detail tersedia untuk posisi aktif dan sinyal yang selesai sejak {dateName(feed.cutoff)} WIB. {hasOld?'Termasuk '+archived.n+' hasil selesai dari arsip.':'Hasil yang lebih lama disimpan sebagai rekap.'}</small>}
  {months.length>0&&<details className="sm-months"><summary>Rekap tiap bulan · {months.length} bulan</summary>
- <div><table><thead><tr>{['Bulan','WR','Selesai','TP','SL','Cut profit','Cut loss','Neto (pip)'].map(k=><th key={k}>{k}</th>)}</tr></thead>
- <tbody>{months.map(x=><tr key={x.m}><td><button onClick={()=>change('month',x.m+'-01')}>{monthName(x.m)}</button></td><td data-name="WR">{x.wr==null?'—':x.wr+'%'}</td><td data-name="Selesai">{x.n}</td><td data-name="TP">{x.tp}</td><td data-name="SL">{x.sl}</td><td data-name="Cut profit">{x.cp}</td><td data-name="Cut loss">{x.cl}</td><td data-name="Neto (pip)">{x.net}</td></tr>)}</tbody></table></div></details>}
+ <div><table><thead><tr>{['Bulan','WR','Selesai','TP','SL','Cut profit','Cut loss','Neto (pip)','Aktif','Pending','Cancel','Data terputus'].map(k=><th key={k}>{k}</th>)}</tr></thead>
+ <tbody>{months.map(x=><tr key={x.m}><td><button onClick={()=>change('month',x.m+'-01')}>{monthName(x.m)}</button></td><td data-name="WR">{x.wr==null?'—':x.wr+'%'}</td><td data-name="Selesai">{x.n}</td><td data-name="TP">{x.tp}</td><td data-name="SL">{x.sl}</td><td data-name="Cut profit">{x.cp}</td><td data-name="Cut loss">{x.cl}</td><td data-name="Neto (pip)">{x.net}</td><td data-name="Aktif">{x.active}</td><td data-name="Pending">{x.pending}</td><td data-name="Cancel">{x.cancel}</td><td data-name="Data terputus">{x.missing}</td></tr>)}</tbody></table></div></details>}
  </>}
  {period==='all'&&gate&&<p>WR terbaru · {gate.wr==null?'Belum ada hasil':gate.wr.toFixed(1)+'% dari '+gate.n+' hasil'} · maks. 20 hasil dalam 7 hari
  {gate.days.filter(d=>d.wr!=null).map(d=><small key={d.date}>{d.date} · WR {d.wr.toFixed(1)}%</small>)}</p>}
  {period==='all'&&info&&<small>{info.error||info.reason}</small>}
  {oldOnly?<p>Periode arsip · Hanya statistik yang tersedia.</p>:<>
- {hasOld&&<small>Detail yang masih tersedia</small>}
- <div className="sm-filters">{['Aktif','Selesai','Cancel'].map((label,i)=><button aria-pressed={tab===i} key={label} onClick={()=>{select(i);more(12)}}>{label} ({groups[i].length})</button>)}</div>
+ {hasOld&&<small>Jumlah tab menunjukkan detail yang masih tersedia. Rekap di atas juga mencakup arsip.</small>}
+ <div className="sm-filters">{['Aktif / Pending','Selesai','Cancel','Data terputus'].map((label,i)=><button aria-pressed={tab===i} key={label} onClick={()=>{select(i);more(12)}}>{label} ({groups[i].length})</button>)}</div>
  <div className="sm-grid">{groups[tab].slice(0,limit).map(s=><Card key={s.id} s={s}/>)}</div>
  {!groups[tab].length&&ready&&<p>{!rows.length?'Tidak ada data tersimpan untuk periode ini.':'Belum ada sinyal untuk filter ini.'}</p>}
  {groups[tab].length>limit&&<button onClick={()=>more(limit+12)}>Lihat lainnya</button>}
@@ -228,8 +232,8 @@ function Diagnostic(){
 export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,timezone}:{pair:string;data:ReturnType<typeof useBoard>;visible:boolean;onToggle:()=>void;selectedId:string;onSelect:(id:string)=>void;timezone:string}){
  const [tab,setTab]=useState<number|null>(null),[shown,more]=useState(30);
  const rows=(data.feed?.rows??[]).filter(s=>s.market===pair&&s.engine==='Premium').sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt));
- const groups=[rows.filter(open),rows.filter(done),rows.filter(s=>!open(s)&&!done(s))];
- const filter=tab??(groups[0].length?0:1);
+ const groups=marketPeriodGroups(rows);
+ const filter=tab??Math.max(0,groups.findIndex(g=>g.length>0));
  const info=data.feed?.diagnostics?.[pair],back=data.feed?.backfill,coverage=back?.pairs[pair];
  return <section className="golden-panel">
  <div className="golden-panel-heading"><div><span className="golden-eyebrow">MOMENTUM H1 · v4.6.55</span><h3><Sparkles size={18}/>Azusa Premium</h3></div><button className="icon-btn" title="Periksa data terbaru" onClick={data.refresh}><RefreshCw size={15}/></button></div>
@@ -238,7 +242,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  <div className={'golden-context '+(data.error||info?.error?'waiting':'ready')}><ShieldCheck size={17}/><div><strong>{data.error?'Sinkronisasi tertunda':info?.error?'Feed tertunda':'Scanner Premium'}</strong><p>{info?.error||info?.reason||'Menunggu data scanner.'}</p></div></div>
  {data.feed?.forexArchive?<p className="golden-validation">Arsip SIM 4.6.55 · 11–18 Des 2026 · {rows.filter(s=>s.mode==="technical-replay"&&day(s.createdAt)>="2026-12-11"&&day(s.createdAt)<="2026-12-18").length} order {pair}. Rilis LIVE ditandai terpisah.</p>:back&&<p className="golden-validation">Replay sejak {format(back.start)} WIB · {back.checked}/{back.total} pair. {back.done?(coverage?.archived?'Arsip SIM 4.6.55 · 11–18 Des digunakan karena feed terbatas.':coverage?.ok?(coverage.partial?'Cakupan pair terbatas.':'Riwayat SIM diperiksa.'):'Histori pair belum tersedia.'):'Sedang memulihkan histori OHLC.'} Riwayat lama dapat memakai H1 tanpa M15. SIM bukan rilis LIVE.</p>}
  {data.feed&&<details className="golden-details"><summary>Riwayat per tanggal · WIB</summary><div className="sm-board sm-side"><Results pair={pair} feed={data.feed} side/></div></details>}
- <div className="golden-list-toolbar"><div className="golden-filters">{['Aktif','Selesai','Cancel'].map((label,i)=><button key={label} className={filter===i?'selected':''} onClick={()=>{setTab(i);more(30)}}>{label} ({groups[i].length})</button>)}</div><a className="icon-btn tiny" title="Unduh diagnostik Premium" href="/api/market?diagnostic" download="Azusa-Premium-diagnostic.json"><Download size={15}/></a></div>
+ <div className="golden-list-toolbar"><div className="golden-filters">{['Aktif / Pending','Selesai','Cancel','Data terputus'].map((label,i)=><button key={label} className={filter===i?'selected':''} onClick={()=>{setTab(i);more(30)}}>{label} ({groups[i].length})</button>)}</div><a className="icon-btn tiny" title="Unduh diagnostik Premium" href="/api/market?diagnostic" download="Azusa-Premium-diagnostic.json"><Download size={15}/></a></div>
  <div className="golden-signal-list">{groups[filter].slice(0,shown).map(s=><SignalCard key={s.id} signal={s} market={byId[pair]} timezone={timezone} selected={selectedId===s.id} onClick={()=>onSelect(s.id)}/>)}
  {!groups[filter].length&&<div className="golden-empty"><Clock3 size={22}/><strong>{!data.feed?'Memeriksa candle H1':filter===0?'Belum ada setup Premium aktif':'Belum ada hasil pada filter ini'}</strong><p>{data.error?'Periksa sambungan server.':info?.reason||'Menunggu candle dan riwayat.'}</p></div>}
  {groups[filter].length>shown&&<button className="subtle-button golden-more" onClick={()=>more(shown+30)}>Tampilkan lainnya</button>}</div>

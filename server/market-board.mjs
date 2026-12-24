@@ -3,6 +3,7 @@ import {board21} from '../lib/day21.mjs';
 import {detailStart,midnight,keepDetail,archiveBatch} from '../lib/market-history.mjs';
 import {randomUUID} from 'node:crypto';
 import {sharedScan,readGolden} from './golden-store.mjs';
+import {member23,step23} from './replay23.mjs';
 import {history,scanMarket} from './golden-shared.mjs';
 import {resumePremiumHistory,historyProgress} from './premium-history.mjs';
 import {scanPremium} from './premium.mjs';
@@ -61,7 +62,8 @@ export async function refresh(sql,old={},worker=false){
  }
  const free=distribute(old.free??[],rows,at,blocked);
  const engines=Object.fromEntries(['BTCUSDT','XAUUSD'].map(id=>[id,golden[id]?.engineVersion??null]));
- return {batch,checkpoint:{fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{liveReviews:{...golden.BTCUSDT?.liveReviews,...golden.XAUUSD?.liveReviews},at,engines,rows,gates,blocked,cutoff,historyVersion,
+ const replay23=cutoff<='2026-12-23'?await step23(old.replay23,now,now*1000+43000):null;
+ return {batch,checkpoint:{replay23,fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{replay23:member23(replay23),liveReviews:{...golden.BTCUSDT?.liveReviews,...golden.XAUUSD?.liveReviews},at,engines,rows,gates,blocked,cutoff,historyVersion,
   backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,engines,...free,fxOutcomes:free.rows.filter(publicResult)})};
 }
 /** @param {((feed:any)=>void)|undefined} [onCommitted] */
@@ -126,7 +128,7 @@ export function filterDiagnostic(data,scope){
  if(!data)return data;
  if(scope==='premium'){
   const isFx=id=>byId[id]?.category==='Forex';
-  return {at:data.at,cutoff:data.cutoff,historyVersion:data.historyVersion,
+  return {replay23:data.replay23,at:data.at,cutoff:data.cutoff,historyVersion:data.historyVersion,
    rows:(data.rows??[]).filter(s=>s.engine==='Premium'||isFx(s.market)),
    gates:Object.fromEntries(Object.entries(data.gates??{}).filter(([k])=>isFx(k))),
    blocked:(data.blocked??[]).filter(isFx),
@@ -134,7 +136,7 @@ export function filterDiagnostic(data,scope){
  }
  if(scope==='golden'){
   const isGolden=id=>id==='XAUUSD'||id==='BTCUSDT';
-  return {at:data.at,cutoff:data.cutoff,historyVersion:data.historyVersion,engines:data.engines,liveReviews:data.liveReviews,
+  return {replay23:data.replay23,at:data.at,cutoff:data.cutoff,historyVersion:data.historyVersion,engines:data.engines,liveReviews:data.liveReviews,
    rows:(data.rows??[]).filter(s=>s.engine==='Golden'||isGolden(s.market)),
    gates:Object.fromEntries(Object.entries(data.gates??{}).filter(([k])=>isGolden(k))),
    blocked:(data.blocked??[]).filter(isGolden)};

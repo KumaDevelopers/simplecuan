@@ -13,7 +13,7 @@ import {day,open,done,pip,decimal,publicActive,activationTime,publicResult,resul
 import type {GoldenSignal} from '../lib/golden-types';
 type Row=GoldenSignal & {market:string;engine:string;pips:number|null;cancelledAt?:number|null;afterTP?:boolean|null};
 import {counters,combineStats,eventDay,inRange,periodRange,movePeriod,marketPeriodRows,marketPeriodGroups,isCancel} from '../lib/market-history.mjs';
-type Feed={adjusted21?:boolean;adjusted21Pairs?:string[];pending21?:boolean;engines?:Record<string,string|null>;forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;day?:string;blocked?:string[];
+type Feed={live23?:Row[];adjusted21?:boolean;adjusted21Pairs?:string[];pending21?:boolean;engines?:Record<string,string|null>;forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;day?:string;blocked?:string[];
  backfill?:{start:number;end:number;done:boolean;checked:number;total:number;pairs:Record<string,{ok?:boolean;partial?:boolean;archived?:boolean;error?:string}>};
  gates?:Record<string,{n:number;wr:number|null;days:{date:string;wr:number}[]}>;diagnostics?:Record<string,{reason?:string;error?:string}>};
 const format=(stamp:number)=>new Date(stamp*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'});
@@ -119,7 +119,7 @@ function useHistory(version?:string|null){
  },[version,attempt]);
  return {history:version&&archive?.version===version?archive.rows:[],ready:!version||archive?.version===version,failed,retry:()=>retry(n=>n+1)};
 }
-function Results({feed,pair,side=false,base,source='',snapshot}:{feed:Feed;pair:string;side?:boolean;base?:Row[];source?:string;snapshot?:ReturnType<typeof useFxMarket>['snapshot']}){
+function Results({feed,pair,side=false,base,source='',snapshot,forexOnly=false}:{forexOnly?:boolean;feed:Feed;pair:string;side?:boolean;base?:Row[];source?:string;snapshot?:ReturnType<typeof useFxMarket>['snapshot']}){
  const [date,setDate]=useState(''),[tf,frame]=useState(''),[basis,setBasis]=useState<Basis>('resolvedAt');
  const [period,choose]=useState<Period>('all'),[chosen,select]=useState<number|null>(null),[limit,more]=useState(12);
  const {history,ready,failed,retry}=useHistory(feed.historyVersion);
@@ -127,8 +127,8 @@ function Results({feed,pair,side=false,base,source='',snapshot}:{feed:Feed;pair:
  // Semua periode has no date constraint, including unfilled cancellations.
  const dateBasis=period==='all'?'resolvedAt':basis;
  const matches=(s:{market:string;timeframe:string})=>(!pair||s.market===pair)&&(!tf||tf===s.timeframe);
- const detail:Row[]=base&&snapshot?marketRows(base,snapshot,source,dateBasis):feed.rows;
- const recent=detail.filter(matches);
+ const detail:Row[]=base?marketRows(base,snapshot,source,dateBasis):feed.rows;
+ const recent=detail.filter(s=>matches(s)&&(!forexOnly||byId[s.market]?.category==='Forex'));
  const old=history.filter(s=>s.basis===dateBasis&&matches(s));
  const rows=marketPeriodRows(recent,dateBasis,range,feed.at)
  .sort((a,b)=>(b.resolvedAt??b.createdAt)-(a.resolvedAt??a.createdAt));
@@ -265,14 +265,15 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
 export default function GoldenPage(){
  const [selection,set]=useState(''),{feed:original,error,refresh}=useBoard();
  const [raw,setRaw]=useState(true);
+ const [source,chooseSource]=useState('');
  const {snapshot,failed:fxFailed,enabled:fxEnabled}=useFxMarket(original?.at,original?.cutoff);
- const feed:Feed|undefined=useMemo(()=>raw?original:reviewBoard(original),[original,raw]);
+ const feed:Feed|undefined=useMemo(()=>raw||source==='live'?original:reviewBoard(original),[original,raw,source]);
  const forex=selection==='forex',pair=forex?'':selection;
 
- const [source,chooseSource]=useState('');
  const fxVisible=(!pair||byId[pair]?.category==='Forex')&&source!=='live';
- const base=feed?.rows.filter(s=>!forex||byId[s.market]?.category==='Forex');
- const filtered:Feed|undefined=feed&&base?{...feed,gates:source?undefined:feed.gates,historyVersion:source||forex?null:feed.historyVersion,rows:marketRows(base,snapshot,source)}:undefined;
+ const base=source==='live'&&feed?.live23?.length?[...feed.rows,...feed.live23]:feed?.rows;
+ const scoped=(rows:Row[])=>forex?rows.filter(s=>byId[s.market]?.category==='Forex'):rows;
+ const filtered:Feed|undefined=feed&&base?{...feed,gates:source?undefined:feed.gates,historyVersion:source||forex?null:feed.historyVersion,rows:scoped(marketRows(base,snapshot,source,"resolvedAt"))}:undefined;
  const simRows:Row[]=snapshot?.rows.filter((s:Row)=>!pair||pair===s.market)??[];
  const todayRows=(filtered?.rows??[]).filter(s=>!pair||s.market===pair);
  const settled=todayRows.filter(s=>s.resolvedAt&&day(s.resolvedAt)===day(feed!.at));
@@ -283,8 +284,8 @@ export default function GoldenPage(){
  {feed&&<small>Sinyal baru · BTC {feed.engines?.BTCUSDT?'v'+feed.engines.BTCUSDT:'menunggu'} · Gold {feed.engines?.XAUUSD?'v'+feed.engines.XAUUSD:'menunggu'} · Forex v4.6.69. Riwayat mengikuti versi saat rilis.</small>}
  {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR hari ini',stats.wr==null?'—':stats.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
  {fxVisible&&fxEnabled&&(snapshot?<small>Forex 22 Des · SIM 4.6.55 sampai {format(snapshot.end)} WIB · {simRows.length} sinyal, {simRows.filter(done).length} selesai, {simRows.filter(open).length} belum selesai saat simulasi berakhir. Hasil simulasi menggantikan hasil Forex tanggal itu di rekap. Pilih LIVE untuk catatan asli.{snapshot.partial||fxFailed?' Data lanjutan belum lengkap.':''}</small>:<small>{fxFailed?'SIM belum tersedia. Rekap memakai catatan tersimpan.':'Memuat hasil simulasi Forex 22 Des…'}</small>)}
- {source!=='technical-replay'&&todayRows.some(s=>reviewVersion(s))&&<div className="sm-line"><small>{raw?'LIVE asli':'Simulasi exit dari entry LIVE'} · BTC 21–22 Des · Gold 22 Des WIB{!raw&&todayRows.some(s=>reviewVersion(s)&&!s.liveReview)?' · Data belum lengkap, sebagian hasil masih asli':''}</small><button type="button" onClick={()=>setRaw(!raw)}>{raw?'Lihat hitung ulang':'Lihat LIVE asli'}</button></div>}
- {original&&!forex&&<EntryReview pair={pair} actual={original.rows}/> }
+ {source===''&&todayRows.some(s=>reviewVersion(s))&&<div className="sm-line"><small>{raw?'LIVE asli':'Simulasi exit dari entry LIVE'} · BTC 21–22 Des · Gold 22 Des WIB{!raw&&todayRows.some(s=>reviewVersion(s)&&!s.liveReview)?' · Data belum lengkap, sebagian hasil masih asli':''}</small><button type="button" onClick={()=>setRaw(!raw)}>{raw?'Lihat hitung ulang':'Lihat LIVE asli'}</button></div>}
+ {original&&!forex&&<EntryReview pair={pair} actual={original.live23?.length?[...original.rows,...original.live23]:original.rows}/> }
  {feed?.adjusted21&&<small>21 Des 2026 WIB · SIM {feed.adjusted21Pairs?.map(id=>id==='BTCUSDT'?'BTC v4.6.57':'Gold v4.6.64').join(' dan ')} dihitung ulang.</small>}
  {feed?.pending21&&<small>21 Des 2026 WIB · Pair yang belum selesai masih menampilkan riwayat asli.</small>}
  <div className="sm-controls"><div className="sm-filters">{[['','Gabungan'],['live','LIVE'],['technical-replay','SIM']].map(([key,label])=><button key={key} aria-pressed={source===key} onClick={()=>chooseSource(key)}>{label}</button>)}{(source||forex)&&<small>Hanya periode dengan detail tersimpan</small>}</div>
@@ -294,6 +295,6 @@ export default function GoldenPage(){
  </div>
  {error&&<p role="alert">Sinkronisasi tertunda. Sistem mencoba kembali secara otomatis.</p>}
  {!!feed?.blocked?.length&&<p>Feed tertunda · {feed.blocked.join(', ')}</p>}
- {feed&&filtered?<>{source!=='live'&&feed.forexArchive&&(!pair||byId[pair]?.category==='Forex')?<small>Forex · SIM 4.6.55 · 11–18 Des 2026 · {feed.rows.filter(s=>s.engine==='Premium'&&s.mode==='technical-replay'&&(!pair||s.market===pair)&&day(s.createdAt)>='2026-12-11'&&day(s.createdAt)<='2026-12-18').length} order SIM · {pair||feed.forexArchive.pairs+' pair'} · Termasuk kedaluwarsa</small>:source!=='live'&&feed.backfill&&(!pair||byId[pair]?.category==='Forex')&&<small>{'Forex · SIM sejak '+format(feed.backfill.start)+' WIB · '+feed.backfill.checked+'/'+feed.backfill.total+' pair diperiksa'}</small>}<Results key={selection+source} pair={pair} feed={filtered} base={base} snapshot={snapshot} source={source}/></>:!error&&<p>Memuat Signal Market…</p>}
+ {feed&&filtered?<>{source!=='live'&&feed.forexArchive&&(!pair||byId[pair]?.category==='Forex')?<small>Forex · SIM 4.6.55 · 11–18 Des 2026 · {feed.rows.filter(s=>s.engine==='Premium'&&s.mode==='technical-replay'&&(!pair||s.market===pair)&&day(s.createdAt)>='2026-12-11'&&day(s.createdAt)<='2026-12-18').length} order SIM · {pair||feed.forexArchive.pairs+' pair'} · Termasuk kedaluwarsa</small>:source!=='live'&&feed.backfill&&(!pair||byId[pair]?.category==='Forex')&&<small>{'Forex · SIM sejak '+format(feed.backfill.start)+' WIB · '+feed.backfill.checked+'/'+feed.backfill.total+' pair diperiksa'}</small>}<Results key={selection+source} pair={pair} feed={filtered} base={base} forexOnly={forex} snapshot={snapshot} source={source}/></>:!error&&<p>Memuat Signal Market…</p>}
  </section>
 }

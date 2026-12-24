@@ -186,7 +186,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    resolveBookDirections(report,replayReport,frames,at);
  }
  // Preserve settled BTC observations when a rolling OHLC window loses its warmup.
- if(!gold&&prior?.replayReport){
+ if(!gold&&prior?.replayReport&&prior?.btcGuardRevision===btcGuardRevision){
    // Rebuild the covered window after an engine upgrade. Never replace LIVE entries.
    const first=sim.frames['5m'].find(b=>b.closed)?.time;
    const ready=Number.isFinite(first)&&['5m','15m','30m','1h'].every(tf=>replayReport.coverage[tf]?.status==='ready');

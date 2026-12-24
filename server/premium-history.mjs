@@ -39,7 +39,7 @@ export function selectReplay(candidates,live=[]){
  for(const s of candidates.sort((a,b)=>a.createdAt-b.createdAt||b.score-a.score||a.market.localeCompare(b.market))){
   if(!forexWeekday(s.createdAt))continue;
   const d=s.market+day(s.createdAt),prior=last.get(s.market),k=usdKey(s);
-  if(live.some(x=>x.market===s.market&&Math.abs(x.createdAt-s.createdAt)<14400))continue;
+  if(live.some(x=>day(x.createdAt)!=='2026-12-23'&&x.market===s.market&&Math.abs(x.createdAt-s.createdAt)<14400))continue;
   if(usdSlots.get(s.createdAt)?.has(k))continue;
   if((slots.get(s.createdAt)??0)>=3||seen.has(s.id)||(counts.get(d)??0)>=3||prior&&(s.createdAt-prior.createdAt<14400||!prior.resolvedAt||prior.resolvedAt>s.createdAt))continue;
   slots.set(s.createdAt,(slots.get(s.createdAt)??0)+1);
@@ -59,9 +59,9 @@ export async function resumePremiumHistory(fx,now,history,newsWindows=[]){
  const plan=prev??{version:'4.6.69',start:Math.max(premiumHistoryStart,midnight(detailStart(now))),end:now,pairs:{}};
  // No historical backfill before the product inception date.
  if(plan.end<=plan.start)return fx;
- const id=symbols.find(id=>!plan.pairs[id]?.ok&&(plan.pairs[id]?.attempts??0)<3&&now-(plan.pairs[id]?.at??0)>=120);
+ const targets=symbols.filter(id=>!plan.pairs[id]?.ok&&(plan.pairs[id]?.attempts??0)<3&&now-(plan.pairs[id]?.at??0)>=120).slice(0,3);
  const pairs={...plan.pairs};
- if(id){
+ for(const id of targets){
   const attempts=(pairs[id]?.attempts??0)+1;
   try{
    const from=pairs[id]?.cursor??plan.start;

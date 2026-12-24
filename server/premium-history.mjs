@@ -59,30 +59,32 @@ export async function resumePremiumHistory(fx,now,history,newsWindows=[]){
  const plan=prev??{version:'4.6.69',start:Math.max(premiumHistoryStart,midnight(detailStart(now))),end:now,pairs:{}};
  // No historical backfill before the product inception date.
  if(plan.end<=plan.start)return fx;
- const targets=symbols.filter(id=>!plan.pairs[id]?.ok&&(plan.pairs[id]?.attempts??0)<3&&now-(plan.pairs[id]?.at??0)>=120).slice(0,3);
+ const targets=symbols.filter(id=>!plan.pairs[id]?.ok&&(plan.pairs[id]?.attempts??0)<3&&now-(plan.pairs[id]?.at??0)>=120);
  const pairs={...plan.pairs};
- for(const id of targets){
-  const attempts=(pairs[id]?.attempts??0)+1;
-  try{
-   const from=pairs[id]?.cursor??plan.start;
-   const until=Math.min(plan.end,from+9*86400);
-   const [m,h,d]=await Promise.all([history(id,'15m',1000,until),history(id,'4h',120,until),history(id,'1d',180,until)]);
-   const hours=m[0]?.time>from-16*3600?await Promise.resolve().then(()=>history(id,'1h',300,until)).catch(()=>[]):[];
-   const result=replayCandidates(id,{'1h':hours,'15m':m,'4h':h,'1d':d},from,until,newsWindows);
-   if(!result.hourly)throw Error('Candle pemanasan kurang');
-   const prior=pairs[id];
-   const complete=until===plan.end;
-   // Carry open limits and positions across page boundaries, using only closed bars.
-   const nextBars=m.filter(b=>b.closed&&b.end<=until).sort((a,b)=>a.time-b.time);
-   const previous=(prior?.candidates??[]).map(s=>s.resolvedAt?s:advance(s,s.timeframe==='1h'?(hours.length?hours.filter(b=>b.closed&&b.end<=until):completeHours(nextBars,until)):nextBars,newsWindows));
-   pairs[id]={ok:complete,attempts:complete?attempts:0,at:complete?now:0,cursor:until,...result,
-     candidates:[...previous,...result.candidates],
-     first:prior?.first??result.first,partial:!!prior?.partial||result.first>from-16*3600||result.last<until-3*86400};
-  }catch(e){pairs[id]={...pairs[id],ok:false,attempts,at:now,error:'Histori/pemanasan belum tersedia'};}
+ for(let i=0;i<targets.length;i+=3){
+  await Promise.all(targets.slice(i,i+3).map(async id=>{
+   const attempts=(pairs[id]?.attempts??0)+1;
+   try{
+    const from=pairs[id]?.cursor??plan.start;
+    const until=Math.min(plan.end,from+9*86400);
+    const [m,h,d]=await Promise.all([history(id,'15m',1000,until),history(id,'4h',120,until),history(id,'1d',180,until)]);
+    const hours=m[0]?.time>from-16*3600?await Promise.resolve().then(()=>history(id,'1h',300,until)).catch(()=>[]):[];
+    const result=replayCandidates(id,{'1h':hours,'15m':m,'4h':h,'1d':d},from,until,newsWindows);
+    if(!result.hourly)throw Error('Candle pemanasan kurang');
+    const prior=pairs[id];
+    const complete=until===plan.end;
+    // Carry open limits and positions across page boundaries, using only closed bars.
+    const nextBars=m.filter(b=>b.closed&&b.end<=until).sort((a,b)=>a.time-b.time);
+    const previous=(prior?.candidates??[]).map(s=>s.resolvedAt?s:advance(s,s.timeframe==='1h'?(hours.length?hours.filter(b=>b.closed&&b.end<=until):completeHours(nextBars,until)):nextBars,newsWindows));
+    pairs[id]={ok:complete,attempts:complete?attempts:0,at:complete?now:0,cursor:until,...result,
+      candidates:[...previous,...result.candidates],
+      first:prior?.first??result.first,partial:!!prior?.partial||result.first>from-16*3600||result.last<until-3*86400};
+   }catch(e){pairs[id]={...pairs[id],ok:false,attempts,at:now,error:'Histori/pemanasan belum tersedia'};}
+  }));
  }
  const done=symbols.every(id=>pairs[id]?.ok||(pairs[id]?.attempts??0)>=3);
  const backfill={...plan,pairs,done};
- if(!done)return {...fx,backfill};
+ if(!Object.values(pairs).some(p=>p.ok))return {...fx,backfill};
  // Include the complete frozen SIM period only when the rolling feed lost its warmup.
  const archiveEnd=midnight('2026-12-19');
  if(plan.end>=archiveEnd&&plan.start<=premiumHistoryStart){

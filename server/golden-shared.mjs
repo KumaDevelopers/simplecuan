@@ -37,8 +37,8 @@ export async function history(symbol,frame,limit,before){
 export function compatibleCheckpoint(symbol,version){
  return version===goldenStrategyVersion(symbol)||version===goldenStrategyVersion(symbol,-Infinity);
 }
-const btcGuardRevision=3;
-const goldGuardRevision=2;
+const btcGuardRevision=4;
+const goldGuardRevision=3;
 function canResumeBtc(prior,at){
  const old=prior?.replayReport;
  return prior?.btcGuardRevision===btcGuardRevision&&compatibleCheckpoint('BTCUSDT',old?.version)&&old.evaluatedAt<=at&&at-old.evaluatedAt<7200&&

@@ -227,7 +227,20 @@ function Results({feed,pair,side=false,base,source='',snapshot}:{feed:Feed;pair:
  </>;
 }
 function Diagnostic(){
- return <a aria-label="Unduh diagnostik Premium" className="sm-download" href="/api/market?diagnostic" download="Signal-Market-Azusa-Premium.json"><Download size={16}/> Diagnostik</a>
+ const trigger=async()=>{
+  for(const [url,name] of [['/api/market?diagnostic=premium','Azusa-Premium-diagnostic.json'],['/api/market?diagnostic=golden','Azusa-Golden-diagnostic.json']]){
+   try{
+    const res=await fetch(url,{cache:'no-store'});
+    if(!res.ok)continue;
+    const blob=await res.blob();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+   }catch{}
+  }
+ };
+ return <button type="button" aria-label="Unduh diagnostik Premium dan Golden" className="sm-download" onClick={trigger}><Download size={16}/> Diagnostik</button>;
 }
 export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,timezone}:{pair:string;data:ReturnType<typeof useBoard>;visible:boolean;onToggle:()=>void;selectedId:string;onSelect:(id:string)=>void;timezone:string}){
  const [tab,setTab]=useState<number|null>(null),[shown,more]=useState(30);
@@ -242,7 +255,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  <div className={'golden-context '+(data.error||info?.error?'waiting':'ready')}><ShieldCheck size={17}/><div><strong>{data.error?'Sinkronisasi tertunda':info?.error?'Feed tertunda':'Scanner Premium'}</strong><p>{info?.error||info?.reason||'Menunggu data scanner.'}</p></div></div>
  {data.feed?.forexArchive?<p className="golden-validation">Arsip SIM 4.6.55 · 11–18 Des 2026 · {rows.filter(s=>s.mode==="technical-replay"&&day(s.createdAt)>="2026-12-11"&&day(s.createdAt)<="2026-12-18").length} order {pair}. Rilis LIVE ditandai terpisah.</p>:back&&<p className="golden-validation">Replay sejak {format(back.start)} WIB · {back.checked}/{back.total} pair. {back.done?(coverage?.archived?'Arsip SIM 4.6.55 · 11–18 Des digunakan karena feed terbatas.':coverage?.ok?(coverage.partial?'Cakupan pair terbatas.':'Riwayat SIM diperiksa.'):'Histori pair belum tersedia.'):'Sedang memulihkan histori OHLC.'} Riwayat lama dapat memakai H1 tanpa M15. SIM bukan rilis LIVE.</p>}
  {data.feed&&<details className="golden-details"><summary>Riwayat per tanggal · WIB</summary><div className="sm-board sm-side"><Results pair={pair} feed={data.feed} side/></div></details>}
- <div className="golden-list-toolbar"><div className="golden-filters">{['Aktif / Pending','Selesai','Cancel','Data terputus'].map((label,i)=><button key={label} className={filter===i?'selected':''} onClick={()=>{setTab(i);more(30)}}>{label} ({groups[i].length})</button>)}</div><a className="icon-btn tiny" title="Unduh diagnostik Premium" href="/api/market?diagnostic" download="Azusa-Premium-diagnostic.json"><Download size={15}/></a></div>
+ <div className="golden-list-toolbar"><div className="golden-filters">{['Aktif / Pending','Selesai','Cancel','Data terputus'].map((label,i)=><button key={label} className={filter===i?'selected':''} onClick={()=>{setTab(i);more(30)}}>{label} ({groups[i].length})</button>)}</div><a className="icon-btn tiny" title="Unduh diagnostik Premium" href="/api/market?diagnostic=premium" download="Azusa-Premium-diagnostic.json"><Download size={15}/></a></div>
  <div className="golden-signal-list">{groups[filter].slice(0,shown).map(s=><SignalCard key={s.id} signal={s} market={byId[pair]} timezone={timezone} selected={selectedId===s.id} onClick={()=>onSelect(s.id)}/>)}
  {!groups[filter].length&&<div className="golden-empty"><Clock3 size={22}/><strong>{!data.feed?'Memeriksa candle H1':filter===0?'Belum ada setup Premium aktif':'Belum ada hasil pada filter ini'}</strong><p>{data.error?'Periksa sambungan server.':info?.reason||'Menunggu candle dan riwayat.'}</p></div>}
  {groups[filter].length>shown&&<button className="subtle-button golden-more" onClick={()=>more(shown+30)}>Tampilkan lainnya</button>}</div>

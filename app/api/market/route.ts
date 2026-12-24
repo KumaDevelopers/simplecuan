@@ -6,7 +6,7 @@ import {afterMarketCommit} from '../../../server/market-fx-notify.mjs';
 import {withForexArchive} from '../../../server/forex-archive.mjs';
 import type { NextRequest } from 'next/server';
 import {database,memberDenied} from '../../../server/member-auth';
-import {board,readResults} from '../../../server/market-board.mjs';
+import {board,filterDiagnostic,readResults} from '../../../server/market-board.mjs';
 import {readFx22} from '../../../server/fx22-view.mjs';
 import {history} from '../../../server/golden-shared.mjs';
 export const maxDuration=60;
@@ -24,9 +24,12 @@ export async function GET(req:NextRequest){
    if(!/^\d{4}-\d{2}-\d{2}$/.test(archive))return Response.json({error:'Tanggal tidak valid.'},{headers,status:400});
    return Response.json({version:archive,rows:await readResults(sql,archive)},{headers});
   }
-  const data=await board(sql,req.nextUrl.searchParams.has('diagnostic')?'diagnostic':'members',false,true,afterMarketCommit(sql,after,telegram));
+  const diagParam=req.nextUrl.searchParams.get('diagnostic');
+  const isDiag=req.nextUrl.searchParams.has('diagnostic');
+  const data=await board(sql,isDiag?'diagnostic':'members',false,true,afterMarketCommit(sql,after,telegram));
   const book=await dayBook(sql,after);
   const view=data?{...board21(data,book),pending21:!book?.BTCUSDT}:data;
-  return Response.json(job?{at:data?.at}:withForexArchive(view)??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
+  const scoped=isDiag?filterDiagnostic(view,diagParam):view;
+  return Response.json(job?{at:data?.at}:withForexArchive(scoped)??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
  }catch{return Response.json({error:'Signal Market belum tersedia.'},{headers,status:503})}
 }

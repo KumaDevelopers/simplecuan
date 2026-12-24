@@ -148,19 +148,19 @@ test("pre-release projections do not become a live directional bias", () => {
   assert.equal(buildMacroContext(data, NOW).allowNewSignals, true);
   assert.equal(predictionScenarios(data)[0].projectedUsdBias, 1);
   assert.match(predictionScenarios(data)[0].projectionLabel, /bukan angka actual/);
-  assert.deepEqual(buildMacroContext(data, NOW).entryBlackouts.map(({ from, until, knownAt }) => ({ from, until, knownAt })), [{ from: NOW + 1800, until: NOW + 4800, knownAt: NOW }]);
+  assert.deepEqual(buildMacroContext(data, NOW).entryBlackouts.map(({ from, until, knownAt }) => ({ from, until, knownAt })), [{ from: NOW + 1800, until: NOW + 5400, knownAt: NOW }]);
 });
 
 test("high-impact news blackout includes pre-release and post-release settling window", () => {
   assert.equal(NEWS_POLICY.beforeSeconds, 1800);
-  assert.equal(NEWS_POLICY.afterSeconds, 1200);
-  for (const offset of [1799, 0, -1199]) {
+  assert.equal(NEWS_POLICY.afterSeconds, 1800);
+  for (const offset of [1799, 0, -1799]) {
     const data = snapshot([raw({ Date: iso(NOW + offset) })]);
     const context = buildMacroContext(data, NOW);
     assert.equal(context.status, "news_blackout");
     assert.equal(context.allowNewSignals, false);
   }
-  const after = snapshot([raw({ Date: iso(NOW - 1200) })]);
+  const after = snapshot([raw({ Date: iso(NOW - 1800) })]);
   assert.equal(buildMacroContext(after, NOW).allowNewSignals, true);
 });
 

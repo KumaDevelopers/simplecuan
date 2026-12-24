@@ -25,7 +25,7 @@ test("official FOMC window is continuous, works without a feed, and honors Easte
 });
 
 test("calendar refresh retains first observation, and late schedule never backfills", () => {
-  const row = { eventId: "cpi", title: "CPI", from: 120000, until: 123000, knownAt: 122000 };
+  const row = { eventId: "cpi", title: "CPI", from: 120000, until: 123600, knownAt: 122000 };
   assert.equal(rememberGoldenNews([row], [{ ...row, knownAt: 124000 }], 124001)[0].knownAt, 122000);
   const windows = goldNewsWindows([row], 124001);
   assert.equal(goldNewsWatch(windows, 121999), null);
@@ -70,7 +70,9 @@ test("pending cancels at the boundary while verified exposure retains normal exi
   assert.equal(cancelled.resolvedAt, start);
   assert.match(cancelled.resolution, /NEWS WATCH/);
   const active = { ...seed, status: "active", filledAt: start - 600, fillObservedAt: start - 300 };
-  assert.equal(observe(bars, active).status, "sl");
+  const cut = observe(bars, active);
+  assert.equal(cut.status, "cut");
+  assert.equal(cut.resolvedAt, start);
   assert.equal(observe(bars.slice(1)).status, "unresolved");
 });
 

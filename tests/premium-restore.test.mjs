@@ -21,7 +21,7 @@ test('live 55 follows momentum at both session boundaries and matches replay',as
   const fx=await scanPremium(null,t,read);
   assert.equal(fx.rows.length,h>=13&&h<=19?3:0);
   for(const s of fx.rows){
-   assert.equal(s.version,'4.6.55');assert.equal(s.orderType,'stop');
+   assert.equal(s.version,'4.6.69');assert.equal(s.orderType,'stop');
    assert.equal(s.side,d===1?'buy':'sell');assert.equal(s.validFrom,t+3600);
    const [sim]=replayCandidates(s.market,{'15m':read(s.market,'15m',200),'1d':[],'4h':[]},t,t+1).candidates;
    assert.deepEqual(sim,{...s,mode:'technical-replay'});

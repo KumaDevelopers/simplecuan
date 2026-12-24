@@ -2,6 +2,7 @@ import {continueWeekend,recoverQuarterHours,resumable} from './fx-continuity.mjs
 import {detailStart,midnight,keepDetail} from '../lib/market-history.mjs';
 import {markets,byId,aggregateBars,bucketTime} from '../lib/instruments.mjs';
 import {forexWeekday,day,open,decimal,pip,performance} from '../lib/market-policy.mjs';
+import {goldNewsWatch} from '../lib/golden-news-protection.mjs';
 
 export const symbols=markets.filter(m=>m.category==='Forex').map(m=>m.id);
 export const periods=['15m','30m','1h','4h','1d','1w'];
@@ -96,19 +97,44 @@ function advanceLimit(s,bars){
  }
  return s;
 }
+export function premium69(raw,frames){
+ if(!raw)return null;
+ const hours=frames['1h']??[],h4=frames['4h']??[];
+ if(hours.length<14)return null;
+ const bars=hours.slice(-14),b=bars.at(-1),d=direction(raw),atr=raw.atr;
+ if(!(atr>0)||d*(b.close-b.open)<.15*atr||d*(b.close-bars[0].open)<=0)return null;
+ const impulse=Math.abs(b.close-bars.at(-4).close)/atr;
+ if(impulse<.85||impulse>1.75)return null;
+ if(h4.length>=14){
+  const h4Tail=h4.slice(-14),h4Last=h4Tail.at(-1),h4Prev=h4Tail.at(-2);
+  const h4Atr=h4Tail.reduce((s,x)=>s+x.high-x.low,0)/14;
+  if(h4Atr>0&&(d*(h4Last.close-h4Prev.close)<-.5*h4Atr||d*(h4Last.close-h4Tail[0].open)<-.8*h4Atr))return null;
+ }
+ return {...raw,version:'4.6.69',method:'H1 momentum+',
+  reasons:[...raw.reasons,'Filter 4.6.69: konfirmasi close H1, tren 14 jam & H4 searah, tanpa kejar impuls ekstrem.']};
+}
 export function propose(id,frames,now){
  if(!forexWeekday(now))return null;
- return setup(id,frames['1h']??[],now);
+ return premium69(setup(id,frames['1h']??[],now),frames);
 }
-function advanceStop(s,bars){
+function newsOverlap(newsWindows,id,time,end){
+ if(!newsWindows?.length||!/USD/i.test(id))return null;
+ return newsWindows.find(w=>w.knownAt<=end&&w.from<end&&w.until>time)||null;
+}
+function advanceStop(s,bars,newsWindows=[]){
  const d=direction(s),p=pip(s.market),risk=Math.abs(s.entry-s.sl),target=Math.abs(s.entry-s.tp);
- const finish=(status,exit,b)=>({...s,status,exit,resolvedAt:b.end,r:d*(exit-s.entry)/risk,pips:decimal(d*(exit-s.entry)/p)});
+ const finish=(status,exit,b,at=b.end)=>({...s,status,exit,resolvedAt:at,r:d*(exit-s.entry)/risk,pips:decimal(d*(exit-s.entry)/p)});
  for(const b of bars){
   if(!open(s)||!b.closed||b.time<(s.checked??s.validFrom))continue;
   if(s.status==='pending'&&(b.time>=s.expiresAt||!forexWeekday(b.time)))return {...s,status:'expired',resolvedAt:Math.min(b.time,s.expiresAt)};
   if(b.time!==(s.checked??s.validFrom))continueWeekend(s,b);
   if(b.time!==(s.checked??s.validFrom)||b.end-b.time!==3600)return {...s,status:'unresolved',resolvedAt:b.time};
   s.checked=b.end;
+  const nw=newsOverlap(newsWindows,s.market,b.time,b.end);
+  if(nw){
+   if(s.status==='pending')return {...s,status:'cancelled',resolvedAt:Math.max(b.time,nw.from)};
+   if(s.status==='active'&&(s.filledAt??s.createdAt)<=nw.from)return finish('cut',nw.from<=b.time?b.open:b.close,b,Math.max(b.time,nw.from));
+  }
   const worst=d>0?b.low:b.high,best=d>0?b.high:b.low,pending=s.status==='pending';
   if(pending){
    if(d*(best-s.entry)<0){
@@ -126,13 +152,17 @@ function advanceStop(s,bars){
   if(d*(worst-s.sl)<=0)return finish('sl',d*(b.open-s.sl)<0?b.open:s.sl,b);
   if(d*(best-s.tp)>=0)return finish('tp',s.tp,b);
   const move=d*(b.close-s.entry);
-  if(!pending&&d*(b.close-b.open)<0&&((move>=(s.version==="4.6.67"?risk+6*p:.35*risk))||move<=-.35*risk))return finish('cut',b.close,b);
+  if(!pending&&d*(b.close-b.open)<0){
+   if(s.version==='4.6.69'){
+    if(move>=.45*risk||(move<=-.60*risk&&d*(b.close-b.open)<=-.25*risk))return finish('cut',b.close,b);
+   }else if((move>=(s.version==="4.6.67"?risk+6*p:.35*risk))||move<=-.35*risk)return finish('cut',b.close,b);
+  }
   if(!forexWeekday(b.end+3600))return finish('cut',b.close,b);
  }
  return s;
 }
-export function advance(signal,bars){
- if(signal.orderType==='stop')return advanceStop({...signal},bars);
+export function advance(signal,bars,newsWindows=[]){
+ if(signal.orderType==='stop')return advanceStop({...signal},bars,newsWindows);
  if(signal.version==='4.6.68')return advanceLimit({...signal},bars);
  const s={...signal},p=pip(s.market),d=direction(s),risk=Math.abs(s.entry-s.sl);
  const finish=(status,exit,b)=>({...s,status,exit,resolvedAt:b.end,r:d*(exit-s.entry)/risk,pips:decimal(d*(exit-s.entry)/p)});
@@ -167,7 +197,7 @@ export function eveningSelection(candidates,issued=[]){
   used.add(key(s));return true;
  });
 }
-export async function scanPremium(old,now,history){
+export async function scanPremium(old,now,history,newsWindows=[]){
  const slot=bucketTime(now,'15m');
  const retry=old?.slot===slot&&old.retry&&now-(old.at??slot)>=180&&now-slot<900;
  if(old?.slot===slot&&!retry)return old;
@@ -187,9 +217,9 @@ export async function scanPremium(old,now,history){
    const hourly=completeHours(bars,now);
    const rows=prior.map(s=>{
     const series=s.orderType==='stop'||s.timeframe==='1h'?hourly:bars;
-    if(!resumable(s,now))return advance(s,series);
+    if(!resumable(s,now))return advance(s,series,newsWindows);
     const {resolvedAt,gapAttempts=0,...rest}=s;
-    const next=advance({...rest,status:'active'},series);
+    const next=advance({...rest,status:'active'},series,newsWindows);
     if(next.status==='unresolved'||next.checked===s.checked||next.status==='active'&&next.checked<=resolvedAt)
       return {...s,gapAttempts:gapAttempts+1};
     return {...next,recoveredAt:now};
@@ -217,7 +247,9 @@ export async function scanPremium(old,now,history){
    for(const tf of periods)frames[tf]=frames[tf].filter(b=>b.closed&&b.end<=now);
    info.inputs=Object.fromEntries(periods.map(tf=>[tf,frames[tf].slice(-16)]));
    let candidate=propose(id,frames,now);
-   info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu momentum H1 4.6.55 · 13–19 WIB';
+   const usdBlocked=candidate&&/USD/i.test(id)&&(goldNewsWatch(newsWindows,now)||goldNewsWatch(newsWindows,candidate.validFrom));
+   if(usdBlocked){candidate=null;info.reason='Blok news USD (30 menit sebelum & sesudah)';}
+   else info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu konfirmasi H1 4.6.69 · 13–19 WIB';
    if(candidate)candidates.push(candidate);
   }catch{
    state.retry=true;
@@ -227,7 +259,16 @@ export async function scanPremium(old,now,history){
  }
  for(let i=0;i<symbols.length;i+=3)await Promise.all(symbols.slice(i,i+3).map(scan));
  const count=state.rows.filter(s=>s.mode==='live'&&bucketTime(s.createdAt,'15m')===slot).length;
- for(const s of candidates.sort((a,b)=>b.score-a.score||a.market.localeCompare(b.market)).slice(0,Math.max(0,3-count))){
+ const usdKey=s=>/USD/i.test(s.market)?'USD:'+(s.market.startsWith('USD')?(s.side==='buy'?1:-1):(s.side==='buy'?-1:1)):s.market+':'+s.side;
+ const seenUsd=new Set(state.rows.filter(s=>s.mode==='live'&&open(s)).map(usdKey));
+ const picked=[];
+ for(const s of candidates.sort((a,b)=>b.score-a.score||a.market.localeCompare(b.market))){
+  const k=usdKey(s);
+  if(seenUsd.has(k))continue;
+  seenUsd.add(k);picked.push(s);
+  if(picked.length>=Math.max(0,3-count))break;
+ }
+ for(const s of picked){
   state.rows.push(s);state.diagnostics[s.market].reason='Dirilis';
  }
  return state;

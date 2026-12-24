@@ -9,6 +9,10 @@ import {scanPremium} from './premium.mjs';
 import {combinedRows,statusGroups} from '../lib/golden-combined.mjs';
 import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
 import {activeFeed,publicResult,distribute,performance} from '../lib/market-policy.mjs';
+import {getFundamentalSnapshot} from './fundamentals.mjs';
+import {buildMacroContext} from '../lib/fundamentals.mjs';
+import {goldNewsWindows} from '../lib/golden-news-protection.mjs';
+import {byId} from '../lib/instruments.mjs';
 
 import {afterExit4664} from '../lib/risk-4664.mjs';
 export function compact(data,previous=[]){
@@ -35,7 +39,9 @@ export async function refresh(sql,old={},worker=false){
    if(result.failed||!golden[id]||now-golden[id].at>120)blocked.push(id);
   }catch{golden[id]=prior;blocked.push(id)}
  }
- const [fx]=await Promise.all([scanPremium(old.fx,now,history).then(f=>f===old.fx?resumePremiumHistory(f,now,history):f),scan('XAUUSD'),scan('BTCUSDT')]);
+ const snapshot=await getFundamentalSnapshot({env:process.env}).catch(()=>null);
+ const fxNewsWindows=snapshot?goldNewsWindows(buildMacroContext(snapshot,now,'EURUSD').entryBlackouts??[],now):[];
+ const [fx]=await Promise.all([scanPremium(old.fx,now,history,fxNewsWindows).then(f=>f===old.fx?resumePremiumHistory(f,now,history,fxNewsWindows):f),scan('XAUUSD'),scan('BTCUSDT')]);
  const collect=(forex,books)=>[...(forex?.rows??[]),...Object.values(books??{}).flatMap(x=>x?.rows??[])];
  const cutoff=detailStart(now),cut=midnight(cutoff);
  const migrating=old.cutoff&&old.cutoff<='2026-12-21'&&cutoff>'2026-12-21';
@@ -116,7 +122,25 @@ export async function board(sql,kind,worker=false,scheduled=false,onCommitted=un
  return kind==='public_feed'?activeFeed(row?.[kind]):row?.[kind];
 }
 
-// Read once per archive version, independent of the normal minute polling.
+export function filterDiagnostic(data,scope){
+ if(!data)return data;
+ if(scope==='premium'){
+  const isFx=id=>byId[id]?.category==='Forex';
+  return {at:data.at,cutoff:data.cutoff,historyVersion:data.historyVersion,
+   rows:(data.rows??[]).filter(s=>s.engine==='Premium'||isFx(s.market)),
+   gates:Object.fromEntries(Object.entries(data.gates??{}).filter(([k])=>isFx(k))),
+   blocked:(data.blocked??[]).filter(isFx),
+   backfill:data.backfill,diagnostics:data.diagnostics,inputs:data.inputs};
+ }
+ if(scope==='golden'){
+  const isGolden=id=>id==='XAUUSD'||id==='BTCUSDT';
+  return {at:data.at,cutoff:data.cutoff,historyVersion:data.historyVersion,engines:data.engines,liveReviews:data.liveReviews,
+   rows:(data.rows??[]).filter(s=>s.engine==='Golden'||isGolden(s.market)),
+   gates:Object.fromEntries(Object.entries(data.gates??{}).filter(([k])=>isGolden(k))),
+   blocked:(data.blocked??[]).filter(isGolden)};
+ }
+ return data;
+}
 export async function readResults(sql,version){
  const batches=await sql`SELECT cutoff::text AS stamp,summary FROM sc_market_results WHERE cutoff<=${version}::date ORDER BY cutoff`;
  if(batches.at(-1)?.stamp!==version)throw Error('Incomplete summary');

@@ -240,7 +240,7 @@ function Diagnostic(){
    }catch{}
   }
  };
- return <button type="button" aria-label="Unduh diagnostik Premium dan Golden" className="sm-download" onClick={trigger}><Download size={16}/> Diagnostik</button>;
+ return <button type="button" aria-label="Unduh diagnostik Premium dan Golden" className="sm-download" onClick={trigger}><Download size={16}/><span className="sm-download-text">Diagnostik</span></button>;
 }
 export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,timezone}:{pair:string;data:ReturnType<typeof useBoard>;visible:boolean;onToggle:()=>void;selectedId:string;onSelect:(id:string)=>void;timezone:string}){
  const [tab,setTab]=useState<number|null>(null),[shown,more]=useState(30);

@@ -776,7 +776,8 @@ html[data-sc-theme=dark] #golden :is(.sm-sell,.sm-levels span:nth-child(3) b){co
  #golden .sm-pulse>div{padding:11px}
  #golden .sm-header>.sm-line{align-items:flex-start;gap:6px}
  #golden.sm-board .sm-header h2{font-size:20px;gap:5px;min-height:42px}
- #golden.sm-board .sm-download{font-size:0;gap:0;width:42px}
+ #golden.sm-board .sm-download{gap:0;width:42px;min-width:42px;padding:0}
+ #golden.sm-board .sm-download-text{display:none}
  #golden .sm-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
  #golden .sm-filters{gap:5px}
  #golden .sm-filters :is(select,button){flex:1 1 auto;padding:7px 6px;font-size:13px}

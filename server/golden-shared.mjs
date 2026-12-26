@@ -165,7 +165,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf,{useDecembe
    previousSignals:(checkpoint?.signals??[]).filter(keep)};
  const pairHistory=Object.hasOwn(pairRules,symbol);
  const book=useDecember&&asOf>=decemberBooks[symbol]?.at?decemberBooks[symbol]:null;
- const revision=book?2:1;
+ const revision=book?(symbol==='XRPUSDT'?3:2):1;
  const refreshPair=pairHistory&&prior?.pairHistoryRevision!==revision;
  const historical=book?.signals.filter(s=>!['pending','active'].includes(s.status)&&keep(s))??[];
  const pendingIds=new Set(book?.signals.filter(s=>['pending','active'].includes(s.status)).map(s=>s.id));

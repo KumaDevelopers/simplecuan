@@ -46,6 +46,7 @@ test('pair rules are forward-only and removed pairs stay hidden',()=>{
  for(const rule of Object.values(pairRules))assert.equal(rule.issue(s),undefined);
  assert.match(pairRules.ETHUSDT.issue({...s,htf:[{trend:0}]}),/ETH/);
  assert.match(pairRules.SOLUSDT.issue({...s,cryptoRegime:{volRatio:1,efficiency:.3}}),/volume/);
+ assert.match(pairRules.XRPUSDT.issue({...s,timeframe:'5m'}),/M15/);
  assert.match(pairRules.XRPUSDT.issue({...s,htf:[{trend:-1}]}),/XRP/);
  assert.equal(scaleTarget(s,1.5,2).tp,115);
  for(const rule of Object.values(pairRules))assert.equal(rule.protect,false);

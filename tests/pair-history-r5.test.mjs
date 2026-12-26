@@ -45,7 +45,7 @@ for(const id of ['ETHUSDT','SOLUSDT','XRPUSDT'])test(id+' refreshes old SIM once
 
 import {decemberBooks} from '../server/pair-december.mjs';
 import {byId} from '../lib/instruments.mjs';
-for(const [id,expected] of Object.entries({ETHUSDT:[4,6,66.7],SOLUSDT:[4,5,80],XRPUSDT:[6,11,54.5]})){
+for(const [id,expected] of Object.entries({ETHUSDT:[4,6,66.7],SOLUSDT:[4,5,80],XRPUSDT:[6,9,66.7]})){
  test(id+' December diagnostic reconciles with the visible ledger',()=>{
   const {signals,at}=decemberBooks[id];
   assert.ok(signals.every(s=>s.market===id&&s.mode==='technical-replay'&&s.createdAt<=at));

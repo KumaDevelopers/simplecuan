@@ -7,3 +7,4 @@ export const reviewDay:string;
 export function inReview(s:GoldenSignal):boolean;
 export function reviewDecision(s:GoldenSignal):{reason:string|null;missing:boolean};
 export function reviewedRows(state:Source):GoldenSignal[];
+export function currentRows(state:Source):GoldenSignal[];

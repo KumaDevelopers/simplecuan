@@ -784,3 +784,8 @@ html[data-sc-theme=dark] #golden :is(.sm-sell,.sm-levels span:nth-child(3) b){co
  #golden .sm-filters small{flex-basis:100%}
  #golden .sm-stats b{font-size:16px}
 }
+.golden-panel .golden-filters{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.golden-panel .golden-filters button{white-space:normal;min-height:38px;font-size:12px;padding:5px 7px}
+.golden-panel .golden-list-toolbar{align-items:center;flex-wrap:wrap;gap:6px}
+.golden-panel .golden-card{overflow-wrap:anywhere;max-width:100%}
+.golden-panel .golden-card-top,.golden-panel .golden-card-title{flex-wrap:wrap;gap:6px}

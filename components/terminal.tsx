@@ -21,7 +21,7 @@ import { useIndicators } from "./use-indicators";
 import {GoldenTabWorkers,useGoldenTabs} from "./golden-tabs";
 import { GoldenPanel, GoldenStatus, NewsPredictionPanel, goldenEmptyReason, goldenFrameSummary, recentGoldenSignals, goldenRecentAsOf, useGoldenVisibilityClock } from "./golden-panels";
 import { goldBookConflictFrames, goldBookVisible } from "../lib/golden-book-direction.mjs";
-import {reviewedRows,combinedDaily,inReview,combinedRows} from "../lib/golden-combined.mjs";
+import {currentRows,combinedDaily,inReview,combinedRows} from "../lib/golden-combined.mjs";
 import {goldDisplayReplay} from "../lib/gold-shared-history.mjs";
 import { signalVisuals, goldenWatchVisuals, validateCosts, visibleGoldenSignals, displayedGoldenCounterparts, isGoldenOutcome, isOpenGoldenSignal, goldenLabelTime } from "../lib/golden-display.mjs";
 import { GOLDEN_UI_VERSION, goldenStrategyVersion, defaultForexTargetProfile } from "../lib/golden-engine.mjs";
@@ -149,7 +149,7 @@ export default function Terminal() {
   const {store:goldenStore,state:golden}=useGoldenTabs(market,marketState.source,goldenRunning&&goldenMarket,forexProfile);
   const selectedCosts:GoldenCosts|null=golden.costKey?JSON.parse(golden.costKey):null;
   const goldenAsOf = premiumMarket?(premium.feed?.at??0):goldenRecentAsOf(golden);
-  const merged=useMemo(()=>reviewedRows(golden),[golden]);
+  const merged=useMemo(()=>currentRows(golden),[golden]);
   const mergedDaily=useMemo(()=>combinedDaily(merged,goldenAsOf),[merged,goldenAsOf]);
   const { replayForDisplay, liveByReplayId } = useMemo(() => {
     const replay = goldDisplayReplay(golden);
@@ -613,7 +613,7 @@ export default function Terminal() {
                   const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
                   const replayReport = golden.replayReport;
                   download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
-                    schemaVersion: 3, btcReview:golden.btcReview, combined:{review:market.id==="BTCUSDT"?"Entry LIVE dengan simulasi exit 21–22 Des WIB + simulasi teknikal":"Simulasi filter Gold 16 Des dan simulasi exit LIVE 22 Des 2026 WIB",daily:mergedDaily,signals:merged}, combinedOriginal:combinedRows(golden), serverRevision:golden.revision, engineVersion: goldenStrategyVersion(market.id), reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
+                    schemaVersion: 3, btcReview:golden.btcReview, combined:{review:"LIVE + SIM",daily:mergedDaily,signals:merged}, combinedOriginal:merged, serverRevision:golden.revision, engineVersion: goldenStrategyVersion(market.id), reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
                     market: market.id, source: golden.source, asOf: report.evaluatedAt,
                     frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental, newsSchedule: golden.newsSchedule, newsWatch: report.newsWatch,
                     diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,

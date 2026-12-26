@@ -1,3 +1,4 @@
+import {notices} from '../../../lib/market-events.mjs';
 import type {NextRequest} from 'next/server';
 import {database,identity} from '../../../server/member-auth';
 import {privateJson,fail} from '../../../server/editorial';
@@ -18,16 +19,19 @@ export async function GET(req:NextRequest){
   const prediksi=predictions.filter(p=>p.ready).map(p=>({id:p.id,title:p.title}));
   const next=Math.min(30,...predictions.filter(p=>!p.ready).map(p=>Number(p.delay)));
   if(!user)return privateJson({prediksi,next});
-  const [berita,golden]=await Promise.all([
+  const [berita,board]=await Promise.all([
    sql`SELECT article_key AS id,title FROM sc_market_news_archive WHERE article_key LIKE 'pub:%'
     AND length(btrim(summary))>=35 AND url NOT LIKE 'https://news.google.com/%'
     AND published_at>now()-interval '168 hours' AND published_at<=now() ORDER BY published_at DESC,article_key LIMIT 250`.catch(()=>null),
-   sql`SELECT item->>'id' AS id,concat(item->>'market',' · ',upper(item->>'side'),' ',item->>'timeframe') AS title
-    FROM sc_market_board b CROSS JOIN LATERAL jsonb_array_elements(b.members->'rows') AS item
-    WHERE b.id=1 AND item->>'id' IS NOT NULL AND (item->>'status' IN ('pending','active') OR
-    (item->>'createdAt')::numeric>extract(epoch from now()-interval '7 days'))
-    ORDER BY (item->>'createdAt')::numeric DESC LIMIT 250`.catch(()=>null)
+   sql`SELECT members->'targets' AS targets,members->'blocked' AS blocked,
+     members->>'at' AS stamp,
+     (SELECT jsonb_agg(item) FROM jsonb_array_elements(members->'rows') item
+      WHERE item->>'mode'='live' AND item->>'status' IN ('active','tp','sl','cut')
+      AND (CASE WHEN item->>'status'='active' THEN coalesce(item->>'fillObservedAt',item->>'filledAt') ELSE item->>'resolvedAt' END)::numeric >= extract(epoch from now())-300) AS signals
+      FROM sc_market_board WHERE id=1`.catch(()=>null)
   ]);
-  return privateJson({username:user.username,role:user.role,prediksi,next,berita,golden});
+  const b=board?.[0],now=Date.now()/1000;
+  const events=b&&now-Number(b.stamp)<180?{...notices(b.signals??[],b.blocked??[],now),market:b.targets??[]}:{};
+  return privateJson({username:user.username,role:user.role,prediksi,next,berita,...events});
  }catch{return fail("Notifikasi belum dapat dimuat.")}
 }

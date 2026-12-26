@@ -9,7 +9,9 @@ import "./sc-alerts.css";
 
 const types={
  prediksi:{label:"Prediksi News sudah tayang",Icon:Radio},
- golden:{label:"Signal Market",Icon:BellRing},
+ market:{label:"Prediksi Market",Icon:Radio},
+ hasil:{label:"Hasil Signal Market",Icon:BellRing},
+ golden:{label:"Sinyal aktif" ,Icon:BellRing},
  berita:{label:"Berita pasar",Icon:Newspaper},
  update:{label:"Info Update",Icon:Megaphone}
 };
@@ -18,7 +20,7 @@ type Item={id:string;title:string};
 type Notice={topic:Topic;href:string;title:string;key:number};
 const Counts=createContext<Record<string,number>>({});
 export function Unread({category}:{category:string}){
- const count=useContext(Counts)[category];
+ const all=useContext(Counts);const count=(all[category]||0)+(category==="golden"?all.hasil||0:0);
  return count?<span className="sc-unread" aria-label={count+" belum dibaca"}>{count}</span>:null;
 }
 function Toast({item,close}:{item:Notice;close:()=>void}){
@@ -65,8 +67,8 @@ function AlertFeed({children}:{children:ReactNode}){
     }
     for(const topic of Object.keys(types) as Topic[]){
      const items:Item[]=data[topic];if(!Array.isArray(items))continue;
-     const key="sc:notify:1:"+account+":"+topic;
-     const href=data.username?"/portal/"+topic:"/prediksi-news";
+     const key="sc:notify:1:"+account+(topic==="golden"?":v2":"")+":"+topic;
+     const href=data.username?"/portal/"+(topic==="hasil"?"golden":topic):"/prediksi-news";
      const opened=path===href;
      const previous=read(key);
      const {state,fresh}=reconcile(previous,items,opened,topic==="update");

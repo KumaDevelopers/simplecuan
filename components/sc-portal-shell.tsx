@@ -9,10 +9,12 @@ import { Brand, ThemeToggle, type User } from './sc-shared';
 export const portalSections = [
  {id:'update',label:'Info Update',Icon:Megaphone},
  {id:'beranda',label:'Beranda',Icon:LayoutDashboard},
- {id:'kalender',label:'Kalender ekonomi',Icon:CalendarDays},
- {id:'prediksi',label:'Prediksi News',Icon:ChartNoAxesCombined},
  {id:'golden',label:'Signal Market',Icon:Sparkles},
+ {id:'prediksi',label:'Prediksi News',Icon:Radio},
+ {id:'market',label:'Prediksi Market',Icon:ChartNoAxesCombined},
+ {id:'kalender',label:'Kalender ekonomi',Icon:CalendarDays},
  {id:'berita',label:'Berita pasar',Icon:Newspaper},
+ {id:'chart',label:'Buka chart',Icon:CandlestickChart},
  {id:'indikator',label:'Indikator',Icon:Activity},
  {id:'kalkulator',label:'Kalkulator Forex',Icon:Calculator},
  {id:'komunitas',label:'Join Komunitas',Icon:Users},
@@ -32,7 +34,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
  useEffect(()=>{if(!open)return;const escape=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape)},[open]);
  const quickLinks=admin?adminSections.filter(l=>['prediksi','members','orlena'].includes(l.id)):portalSections.filter(l=>['beranda','golden','berita'].includes(l.id));
  const label=links.find(l=>l.id===section)?.label||'Beranda';
- const href=(id:string)=>admin?'/admin?tab='+id:'/portal/'+id;
+ const href=(id:string)=>id==='chart'?'/chart':admin?'/admin?tab='+id:'/portal/'+id;
  async function logout(){try{await logoutAnimated();}catch(e){setError((e as Error).message);}}
  return <div className="sc sc-portal">
   {open&&<button className="sc-portal-overlay" aria-label="Tutup menu" onClick={()=>setOpen(false)}/>}
@@ -42,7 +44,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
    <nav aria-label={admin?'Menu admin':'Menu member'} className="sc-portal-nav">
     {links.map(({id,label,Icon})=><Link prefetch={false} href={href(id)} key={id} aria-current={section===id?'page':undefined} onClick={()=>setOpen(false)}><Icon size={18}/><span>{label}</span>{!admin&&<Unread category={id}/>}{section===id&&<ChevronRight size={15} className="sc-portal-chevron"/>}</Link>)}
     {!admin&&<a href="/paket"><CreditCard size={18}/><span>Sisa durasi</span></a>}
-    <a href="/chart"><CandlestickChart size={18}/><span>Buka chart</span></a>
+    {admin&&<a href="/chart"><CandlestickChart size={18}/><span>Buka chart</span></a>}
    </nav>
    <div className="sc-portal-bottom">
     {user.role==='admin'&&<a className="sc-switch-portal" href={admin?'/portal/beranda':'/admin'}><ArrowLeftRight size={18}/>{admin?'Buka portal member':'Panel admin'}</a>}

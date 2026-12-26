@@ -16,6 +16,7 @@ import PortalShell, {portalSections} from "./sc-portal-shell";
 import { wibDay, wibWeekStart } from "../lib/wib-calendar.mjs"
 
 const MarketNews=dynamic(()=>import("./sc-market-news"));
+const MarketOutlook=dynamic(()=>import('./sc-golden-page').then(m=>m.MarketOutlook));
 const GoldenPage=dynamic(()=>import("./sc-golden-page"));
 const IndicatorPage=dynamic(()=>import("./sc-indicator-page"));
 const SupportPage=dynamic(()=>import("./sc-support"));
@@ -230,6 +231,7 @@ export function MemberPortal({user,section}:{user:User;section:string}) {
   </>}
   {section==='kalender'&&<Calendar/>}
   {section==='prediksi'&&<Predictions user={user}/>}
+  {section==='market'&&<MarketOutlook/>}
   {section==='golden'&&<GoldenPage/>}
   {section==='indikator'&&<IndicatorPage/>}
   {section==='berita'&&<MarketNews/>}

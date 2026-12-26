@@ -1,3 +1,4 @@
+import {firstDay,inSeason,seasonRows} from '../lib/market-december.mjs';
 import {liveBook} from './live-review.mjs';
 import {reviewVersion} from '../lib/live-review.mjs';
 import {goldRollback} from '../lib/golden-engine.mjs';
@@ -22,7 +23,7 @@ import {retainGoldSimArchives} from '../lib/gold-shared-history.mjs';
 import {recoveredGoldBooks} from './gold-history-recovered.mjs';
 
 export async function history(symbol,frame,limit,before){
- const provider=symbol==='BTCUSDT'?'binance':'auto';
+ const provider=byId[symbol]?.category==='Crypto'?'binance':'auto';
  const query=new URLSearchParams({symbol,frame,provider,limit:String(limit)});
  if(before)query.set("before",String(before));
  const response=await apiFetch(new Request('https://internal.invalid/api/history?'+query),process.env);
@@ -145,7 +146,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const options={...(gold?{}:{compactFrom,qualityFrom}),...sharedOptions,forexTargetProfile,newsSchedule,...(gold?{goldIntraday28:true}:{})};
  const input={market,frames:bars,asOf,costs,frameAvailability,options};
  const cutoff=midnight(detailStart(asOf));
- const keep=s=>keepDetail(s,cutoff);
+ const keep=s=>inSeason(s)&&keepDetail(s,cutoff);
  const report=evaluateGoldenSignals({...input,mode:'live',macroAt,previousSignals:(prior?.report.signals??[]).filter(keep)});
  const upgrade=gold && prior?.replayReport && !compatibleCheckpoint(symbol,prior.replayReport.version);
  // Resume Gold from midnight WIB on rollback, retaining earlier orders.
@@ -156,7 +157,7 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const sim={...input,mode:'technical-replay',asOf:Math.floor(asOf),options:{...options,replayFrom:checkpoint?.evaluatedAt},
    previousSignals:(checkpoint?.signals??[]).filter(keep)};
  const rebuild=gold&&(rollback||!checkpoint||asOf-checkpoint.evaluatedAt>=7200);
- if(symbol==='BTCUSDT'){
+ if(!gold){
    sim.frames={...bars};
    for(const [tf,n] of Object.entries(btcDepth))sim.frames[tf]=historyBars[tf].slice(-n);
    sim.options.btcHistory=true;
@@ -175,13 +176,20 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    }
  }
  replayReport??=evaluateGoldenSignals(sim);
+ for(const book of [report,replayReport]){
+   if(book.signals.some(s=>!keep(s))){
+    book.signals=book.signals.filter(keep);
+    book.metrics=summarizeGoldenSignals(book.signals,book.mode);
+    book.daily=goldenDailyReport(book.signals,book.evaluatedAt,summarizeGoldenSignals,book.mode,GOLDEN_FRAMES,book.coverage);
+   }
+ }
  let btcReview=prior?.btcReview;
  if(symbol==='BTCUSDT'&&(prior?.btcGuardRevision!==btcGuardRevision||btcReview?.version!==goldenStrategyVersion(symbol)||Math.floor(asOf/900)>Math.floor(btcReview.asOf/900))){
    const comparison=replayReport;
    btcReview={version:comparison.version,asOf:comparison.evaluatedAt,daily:comparison.daily,metrics:comparison.metrics,coverage:comparison.coverage};
  }
  const raw=key?{signals:replayReport.signals,metrics:replayReport.metrics,daily:replayReport.daily}:null;
- if(gold || symbol==='BTCUSDT'){
+ if(gold || market.category==='Crypto'){
    const at=replayReport.evaluatedAt;
    resolveBookDirections(report,replayReport,frames,at);
  }
@@ -222,9 +230,9 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  // Preserve historical books separately from active strategy and its metrics.
  const replaySession=gold&&rebuilt?{asOf:replayReport.evaluatedAt,steps:rebuilt.steps,partial:(!checkpoint||prior?.replaySession?.partial===true)&&
    (historyBars['5m'][0]?.time>asOf-7*86400||historyBars['1m'][0]?.time>asOf-7*86400)}:prior?.replaySession;
- const history=gold?{...(replaySession?{replaySession}:{}),goldSimArchives:retainGoldSimArchives(prior,replayReport,asOf,cutoff),
+ const history=gold?{...(replaySession?{replaySession}:{}),goldSimArchives:retainGoldSimArchives(prior,replayReport,asOf,cutoff).map(b=>({...b,signals:b.signals.filter(keep)})),
    goldRecoveryBooks:recoveredGoldBooks.filter(b=>b.asOf<=asOf&&b.asOf>=cutoff).map(b=>({...b,signals:b.signals.filter(keep)}))}:{};
  const memo=raw?{btcMemo:{key,...(raw.signals.length!==replayReport.signals.length||raw.signals.some((s,i)=>s!==replayReport.signals[i])?raw:{})}}:{};
- return {...(symbol==="BTCUSDT"?{btcGuardRevision}:{goldGuardRevision}),liveReviews:liveBook(report.signals,prior?.liveReviews,historyBars,asOf,sharedOptions),compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+ return {...(!gold?{btcGuardRevision}:{goldGuardRevision}),liveReviews:liveBook(report.signals,prior?.liveReviews,historyBars,asOf,sharedOptions),compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>!Number.isFinite(s.createdAt)||inSeason(s)).filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
    newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
 }

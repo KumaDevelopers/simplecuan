@@ -1,7 +1,7 @@
 import { redirect, notFound } from 'next/navigation';
 import { pageSession } from '../../../server/member-auth';
 import { MemberPortal } from '../../../components/sc-home';
-const sections=['update','beranda','kalender','prediksi','golden','berita','indikator','kalkulator','komunitas','support','suara'];
+const sections=['update','beranda','kalender','prediksi','market','golden','berita','indikator','kalkulator','komunitas','support','suara'];
 export default async function MemberPage({params}:{params:Promise<{section:string}>}){
  const state=await pageSession();
  if(state.reason==='expired') redirect('/paket?reason=expired');

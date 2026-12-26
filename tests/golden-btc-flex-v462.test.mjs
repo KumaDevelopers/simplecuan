@@ -45,11 +45,11 @@ test('new route HTF vetoes missing/extreme/forceful opposition and breakout requ
  assert.ok(btcFlexContext({checked:[{...row,trend:1}],side:1,own,method:BTC_RETEST}).eligible);
  for(const x of [{...row,status:'unavailable'},{...row,state:'extreme'},{...row,trend:-1,efficiency:.8}])assert.equal(btcFlexContext({checked:[x],side:1,own,method:BTC_RANGE}).eligible,false);
 });
-test('production dispatch only BTC when fixed offset policy is enabled; prior ledger version supported',()=>{
+test('production dispatch crypto when fixed offset policy is enabled; prior ledger version supported',()=>{
  assert.ok(supportsGoldenSignalVersion('4.6.1'));
  for(const market of ['BTCUSDT','ETHUSDT','XAUUSD','EURUSD']){
   const r=evaluateGoldenSignals({market,asOf:t,options:{limitEntryOffsetPolicy:true,btcFlexibleRoutes:true,goldFlexibleRoutes:true}});
-  assert.equal(r.config.btcFlexibleRoutes,market==='BTCUSDT');assert.equal(r.methods.some(m=>BTC_METHODS.includes(m)),market==='BTCUSDT');
+  assert.equal(r.config.btcFlexibleRoutes,market.endsWith('USDT'));assert.equal(r.methods.some(m=>BTC_METHODS.includes(m)),market.endsWith('USDT'));
  }
  assert.equal(evaluateGoldenSignals({market:'BTCUSDT',asOf:t,options:{limitEntryOffsetPolicy:true,btcFlexibleRoutes:false}}).config.btcFlexibleRoutes,false);
  const source=fs.readFileSync(new URL('../server/golden-shared.mjs',import.meta.url),'utf8');assert.equal((source.match(/btcFlexibleRoutes: true/g)||[]).length,1);assert.match(source,/\.\.\.input,mode:'live'/);assert.match(source,/\.\.\.input,mode:'technical-replay'/);

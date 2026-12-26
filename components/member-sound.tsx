@@ -4,7 +4,9 @@ import {Volume2,VolumeX,Play,BellRing,Newspaper,Radio,Megaphone,Check,AudioLines
 import './member-sound.css';
 
 const channels={
- golden:{name:'Signal Market',notes:[784,1175],icon:BellRing},
+ market:{name:'Prediksi Market',notes:[440,659,988,1318],icon:Radio},
+ hasil:{name:'Hasil sinyal',notes:[1047,784,523],icon:BellRing},
+ golden:{name:'Sinyal aktif',notes:[784,1175],icon:BellRing},
  prediksi:{name:'Prediksi News',notes:[660,880,1320],icon:Radio},
  berita:{name:'Berita pasar',notes:[587,494],icon:Newspaper},
  update:{name:'Info Update',notes:[523,659,784],icon:Megaphone}
@@ -58,7 +60,7 @@ export function SoundProvider({children}:{children:ReactNode}){
   const queue=[...pending.current];pending.current.clear();
   if(!current.current.enabled||!current.current.volume)return;
   let delay=0;
-  for(const [topic,time] of queue)if(Date.now()-time<30000){tone(topic,delay);delay+=.55}
+  for(const [topic,time] of queue)if(Date.now()-time<5000){tone(topic,delay);delay+=.55}
  }
  function wake(){
   if(!current.current.enabled||!current.current.volume||document.hidden)return;

@@ -10,7 +10,7 @@ import type {GoldenState,ForexTargetProfile} from "../lib/golden-types";
 
 type Shared=GoldenState & {revision:number;context:ReturnType<typeof buildMacroContext>;forexTargetProfile:ForexTargetProfile};
 function blank(market:Market):Shared{
- const source=market.id==="BTCUSDT"?"Binance Spot":"biquote MT5";
+ const source=market.category==="Crypto"?"Binance Spot":"biquote MT5";
  return {key:market.id+":"+source,market,source,loading:true,refreshing:false,report:null,replayReport:null,
    snapshot:null,frames:{},newsSchedule:[],observations:[],dollarObservations:[],error:"",storageError:"",
    updatedAt:0,signals:[],ledgerStartedAt:0,costKey:"",revision:0,context:buildMacroContext(null,Date.now()/1000,market),

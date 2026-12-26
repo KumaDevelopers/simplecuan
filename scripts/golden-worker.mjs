@@ -1,3 +1,4 @@
+import {verifiedGoldenMarkets} from '../lib/golden-market-access.mjs';
 import {publishFx,fxRoom} from '../server/telegram-fx.mjs';
 import {telegram} from '../server/orlena.mjs';
 import {board} from "../server/market-board.mjs";
@@ -15,5 +16,5 @@ async function serve(symbol){
      console.log(new Date().toISOString(),symbol,result.revision,result.failed?'failed':'ok');
    }catch(error){console.warn(symbol,error.name)}
 }
-do{await Promise.all(["XAUUSD","BTCUSDT"].map(serve));try{const feed=await board(sql,"public_feed",true);if(fxRoom())await publishFx(sql,feed,telegram)}catch(e){console.warn("Signal Market / Telegram FX",e.name)}
+do{await Promise.all(verifiedGoldenMarkets.map(serve));try{const feed=await board(sql,"public_feed",true);if(fxRoom())await publishFx(sql,feed,telegram)}catch(e){console.warn("Signal Market / Telegram FX",e.name)}
  if(stopping||process.argv.includes("--once"))break;await new Promise(resolve=>setTimeout(resolve,60000));}while(!stopping);

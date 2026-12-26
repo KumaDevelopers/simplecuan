@@ -1,7 +1,11 @@
 "use client";
 import {BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
-export const updates=[{id:'market-audio-password-4655-dec22',title:'Signal Market dan suara notifikasi',date:'22 Desember 2026',changes:[
- {Icon:ChartNoAxesCombined,title:'Forex 4.6.55 di Signal Market',body:'Hasil simulasi Forex 22 Desember tampil langsung di rekap Gabungan. Pilih LIVE untuk memeriksa riwayat asli. Sinyal baru memakai momentum H1 4.6.55.'},
+export const updates=[{id:'azusa-dec26',title:'Azusa Golden dan Prediksi Market',date:'26 Desember 2026',changes:[
+ {Icon:ChartNoAxesCombined,title:'Tujuh pair crypto',body:'BTC, ETH, SOL, BNB, XRP, ADA dan DOGE memakai metode Golden. Entry, TP dan SL mengikuti harga dan volatilitas tiap pair.'},
+ {Icon:ChartNoAxesCombined,title:'Prediksi Market',body:'Lihat arah dan target D1 atau W1 saat sinyal Azusa sejalan dengan tren dan data fundamental.'},
+ {Icon:BellRing,title:'Suara berbeda untuk hasil',body:'Pending tetap senyap. Sinyal aktif, hasil posisi dan prediksi market punya nada masing-masing.'},
+ {Icon:Settings2,title:'Rekap sejak 1 Desember',body:'LIVE dan SIM digabung. Pilih pair dan periode untuk melihat winrate di samping profit.'}
+]},{id:'market-audio-password-4655-dec22',title:'Signal Market dan suara notifikasi',date:'22 Desember 2026',changes:[
  {Icon:Settings2,title:'Volume sesuai perangkat',body:'Buka Suara untuk mengatur volume, mengaktifkan suara, atau menguji nada setiap kategori.'},
  {Icon:Settings2,title:'Ubah password akun',body:'Ikon pengaturan di samping profil membuka formulir ubah password. Password lama diperlukan untuk konfirmasi.'}
 ]}, {id:'workspace-4655-restore',title:'Notifikasi Workspace dan Azusa Premium 4.6.55',date:'22 Desember 2026',changes:[

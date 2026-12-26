@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {newsSources,newsSearchUrl,safeNewsLink,classifyNews,relevantNews,mergeNews,articleDate,previewText,detailFetchUrl,isGoogleNewsLink,mapLimited} from '../lib/market-news.mjs';
 import {supportsGoldenMarket,verifiedGoldenMarkets} from '../lib/golden-market-access.mjs';
 import {markets} from '../lib/instruments.mjs';
-test('Only two verified markets are exposed; all other instruments remain unverified',()=>{
- assert.deepEqual([...verifiedGoldenMarkets],['XAUUSD','BTCUSDT']);
- assert.deepEqual(markets.filter(m=>supportsGoldenMarket(m.id)).map(m=>m.id).sort(),['BTCUSDT','XAUUSD']);
+test('Golden supports Gold and every catalog crypto',()=>{
+ assert.deepEqual([...verifiedGoldenMarkets],['XAUUSD',...markets.filter(m=>m.category==='Crypto').map(m=>m.id)]);
+ assert.deepEqual(markets.filter(m=>supportsGoldenMarket(m.id)).map(m=>m.id).sort(),[...verifiedGoldenMarkets].sort());
  assert.equal(supportsGoldenMarket('xauusd'),false);
 });
 test('36 unique news sources and domain-specific fallback',()=>{

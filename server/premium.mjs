@@ -226,7 +226,10 @@ export async function scanPremium(old,now,history,newsWindows=[]){
    });
    state.rows.push(...rows);
    const gate=performance(rows,now);
-   const info=state.diagnostics[id]={gate,last:bars.at(-1)?.end,reason:'Menunggu candle M15 terbaru'};
+   if(rows.some(s=>s.mode==='live'&&s.status==='active')&&cache['1d']?.key!==bucketTime(now,'1d')){
+     try{cache['1d']={key:bucketTime(now,'1d'),bars:(await history(id,'1d',160)).filter(b=>b.closed&&b.end<=now)}}catch{}
+   }
+   const info=state.diagnostics[id]={gate,quote:bars.at(-1)?.close,last:bars.at(-1)?.end,reason:'Menunggu candle M15 terbaru'};
    if(!forexWeekday(now)){info.reason='Sabtu–Minggu WIB · rilis Forex tutup';return}
    if(info.last!==slot){state.retry=true;return}
    if(now-slot>=900){info.reason='Menunggu penutupan M15 berikutnya';return}

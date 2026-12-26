@@ -40,7 +40,7 @@ test('TP adjusted only within original target if shifted TP is behind observed c
 });
 test('invalid target/risk does not publish unshifted fallback; non-target markets and old orders are untouched',()=>{
  const p=plan('XAUUSD','5m','buy');const args={close:p.signal.tp+1,costAt:()=>fees};const bad=deepenLimitProposal(p,args);assert.ok(bad.reasons.length);assert.equal(bad.technicalEligible,false);
- for(const market of ['ETHUSDT','SOLUSDT','EURUSD','XAGUSD']){const old={...p,signal:{...p.signal,market}};assert.deepEqual(deepenLimitProposal(old,args),old);}
+ for(const market of ['EURUSD','XAGUSD']){const old={...p,signal:{...p.signal,market}};assert.deepEqual(deepenLimitProposal(old,args),old);}
  for(const status of ['active','tp','sl','cancelled','cut']){const old={...p,signal:{...p.signal,status}};assert.deepEqual(deepenLimitProposal(old,args),old);}
 });
 test('expiry between source candle endpoints with possible fill remains unresolved, no guessed fill',()=>{
@@ -68,10 +68,10 @@ test('synthetic BTC LIVE on scaled bundled XRP OHLC: exact 200 quote offset, no 
  const args={market:'BTCUSDT',frames,mode:'live',asOf:now,costs:initialGoldenCosts(byId.BTCUSDT,46500),options:{limitEntryOffsetPolicy:true,nonGoldProtection:true}};
  const r=evaluateGoldenSignals({...args,fundamental});assert.ok(r.signals.length>0);for(const s of r.signals){verify(s,'BTCUSDT');assert.equal(s.status,'pending');}assert.equal(evaluateGoldenSignals(args).signals.length,0);
 });
-test('old LIVE/SIM ledger v4.53.1 remains immutable with offset on, and ETH strategy unchanged',()=>{
+test('old LIVE/SIM ledger v4.53.1 remains immutable with offset on, and ETH uses scaled offsets',()=>{
  assert.equal(supportsGoldenSignalVersion('4.53.1'),true);
  for(const mode of ['live','technical-replay'])for(const market of ['XAUUSD','BTCUSDT']){const {signal}=plan(market,'1h','sell');const old={...signal,mode,version:'4.53.1',status:'tp',filledAt:at-10,exit:signal.tp,r:1.5,resolvedAt:at};const r=evaluateGoldenSignals({market,frames:{},mode,asOf:at+1,previousSignals:[old],options:policy});assert.deepEqual(r.signals.find(s=>s.id===old.id),old);}
- const input=snapshot('ETHUSDT'),args={...input,mode:'technical-replay'};const a=evaluateGoldenSignals(args),b=evaluateGoldenSignals({...args,options:{limitEntryOffsetPolicy:true}});assert.deepEqual(a.signals,b.signals);assert.equal(b.config.limitEntryOffsetPolicy,false);
+ const input=snapshot('ETHUSDT'),args={...input,mode:'technical-replay'};const a=evaluateGoldenSignals(args),b=evaluateGoldenSignals({...args,options:{limitEntryOffsetPolicy:true}});assert.equal(a.config.limitEntryOffsetPolicy,false);assert.equal(b.config.limitEntryOffsetPolicy,true);assert.ok(b.signals.every(s=>s.market==="ETHUSDT"&&(!s.limitOffset||[0,6].includes(s.limitOffset.priceOffset))));
 });
 test('known entry at open before expiry remains active even when the bar ends after expiry',()=>{
  const p=plan('BTCUSDT','1h','buy'),s=deepenLimitProposal(p,{close:p.decisionClose,costAt:()=>fees}).signal;s.expiresAt=at+120;

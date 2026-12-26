@@ -1,3 +1,4 @@
+import {verifiedGoldenMarkets} from '../../../lib/golden-market-access.mjs';
 import {dayBook} from '../../../server/day21-store.mjs';
 import type {NextRequest} from 'next/server';
 import {database,memberDenied} from '../../../server/member-auth';
@@ -19,7 +20,7 @@ export async function GET(req:NextRequest){
    if(denied)return denied;
  }
  const symbol=req.nextUrl.searchParams.get('symbol');
- if(symbol!=='XAUUSD'&&symbol!=='BTCUSDT')return Response.json({error:'Pair tidak tersedia.'},{status:400,headers});
+ if(!symbol||!verifiedGoldenMarkets.includes(symbol))return Response.json({error:'Pair tidak tersedia.'},{status:400,headers});
  try{
    const sql=database();
    if(!sql)throw Error('Database unavailable');

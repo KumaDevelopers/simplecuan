@@ -788,3 +788,31 @@ html:has(.sc-news-dialog[open]){overscroll-behavior:none}
 @container (max-width:300px){
  .sc-news-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+.sc-portal .sc-portal-nav{min-height:0;overflow-y:auto;scrollbar-width:thin;padding-right:4px}
+.sc-portal .sc-portal-nav a{flex-shrink:0;min-height:40px;font-size:14px;gap:10px}
+.sc-portal .sc-portal-nav a:is([href="/portal/komunitas"],[href="/chart"]){border-top:1px solid var(--line);margin-top:5px}
+.sc-portal .sc-portal-nav a>span:first-of-type{flex:1;min-width:0}
+.sc-portal .sc-portal-nav .sc-unread{flex:0 0 auto;margin-left:auto}
+.outlook-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.outlook .panel{padding:22px;display:grid;gap:12px;align-content:start;overflow-wrap:anywhere}
+.outlook [data-trend]{color:var(--g);background:var(--portal-hover);padding:6px 12px;border-radius:20px}
+.outlook [data-trend="Turun"]{color:#ca485a;background:#e4566814}
+.outlook summary{cursor:pointer}
+.outlook .panel a{font-weight:600;color:var(--g);padding:10px 0}
+#golden .sm-stats{grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr))}
+#golden .sm-stats>span:nth-child(2) b{color:var(--g)}
+#golden .sm-filters{display:flex;gap:8px;flex-wrap:wrap}
+#golden .sm-filters :is(select,input,button){min-height:42px;max-width:100%;min-width:0}
+@media(max-width:600px){
+ #golden .sm-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px}
+ #golden .sm-filters select{flex:1 1 100%;width:100%}
+ #golden .sm-filters button{flex:1 1 auto;font-size:13px;padding-inline:10px}
+ #golden .sm-filters[aria-label="Periode"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #golden .sm-filters[aria-label="Periode"] button{padding-inline:3px}
+}
+@media(max-width:600px){
+ #golden .sm-filters[aria-label="Periode"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #golden .sm-filters[aria-label="Periode"] button{grid-column:span 2}
+ #golden .sm-filters[aria-label="Periode"] button:nth-child(n+4){grid-column:span 3}
+}

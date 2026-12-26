@@ -17,6 +17,6 @@ for(const side of ['buy','sell']){
    assert.equal(check({method:BTC_PULLBACK,entry:100-d*15}),null);
    assert.match(check({method:BTC_RETEST}),/retest/);
    assert.equal(check({method:BTC_RETEST},[...bars,{close:1000}]),check({method:BTC_RETEST}));
-   for(const market of ['XAUUSD','ETHUSDT'])assert.equal(check({market,method:BTC_RETEST}),null);
+   assert.equal(check({market:'XAUUSD',method:BTC_RETEST}),null);assert.match(check({market:'ETHUSDT',method:BTC_RETEST}),/retest/);
  });
 }

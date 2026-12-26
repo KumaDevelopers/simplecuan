@@ -1,3 +1,6 @@
+import {outlook} from '../lib/market-outlook.mjs';
+import {firstDay,inSeason,seasonRows} from '../lib/market-december.mjs';
+import {verifiedGoldenMarkets} from '../lib/golden-market-access.mjs';
 import {dayBook} from './day21-store.mjs';
 import {board21} from '../lib/day21.mjs';
 import {detailStart,midnight,keepDetail,archiveBatch} from '../lib/market-history.mjs';
@@ -20,7 +23,7 @@ export function compact(data,previous=[]){
  const prior=new Map(previous.filter(s=>typeof s.afterTP==='boolean').map(s=>[s.id,s]));
  const bars=new Map((data.frames?.['5m']?.bars??[]).map(b=>[b.time,b]));
  const state={...data,signals:data.report.signals};
- const all=combinedRows(state);
+ const all=seasonRows(combinedRows(state));
  const groups=statusGroups(state,all);
  groups.incomplete=all.filter(s=>s.status==='unresolved');
  const rows=Object.values(groups).flat().map(s=>{
@@ -28,7 +31,9 @@ export function compact(data,previous=[]){
   return {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,cancelledAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
     engine:'Golden',afterTP:prior.get(id)?.resolvedAt===resolvedAt&&prior.get(id)?.tp===tp?prior.get(id)?.afterTP:afterExit4664(s,bars,data.updatedAt),pips:goldenRealizedAmount(s,data.market)?.value??null};
  });
- return {rows,liveReviews:data.liveReviews,engineVersion:data.report.version,at:data.updatedAt,gate:performance(rows,data.updatedAt)};
+ const daily=data.frames?.['1d']?.bars?.slice(-21)??[],weekly=data.frames?.['1w']?.bars?.slice(-21)??[];
+ const quote=data.frames?.['5m']?.bars?.at(-1)?.close;
+ return {daily,weekly,quote,rows,liveReviews:data.liveReviews,engineVersion:data.report.version,at:data.updatedAt,gate:performance(rows,data.updatedAt)};
 }
 export async function refresh(sql,old={},worker=false){
  const now=Math.floor(Date.now()/1000),golden={},blocked=[];
@@ -42,15 +47,15 @@ export async function refresh(sql,old={},worker=false){
  }
  const snapshot=await getFundamentalSnapshot({env:process.env}).catch(()=>null);
  const fxNewsWindows=snapshot?goldNewsWindows(buildMacroContext(snapshot,now,'EURUSD').entryBlackouts??[],now):[];
- const [fx]=await Promise.all([scanPremium(old.fx,now,history,fxNewsWindows).then(f=>f===old.fx?resumePremiumHistory(f,now,history,fxNewsWindows):f),scan('XAUUSD'),scan('BTCUSDT')]);
+ const [fx]=await Promise.all([scanPremium(old.fx,now,history,fxNewsWindows).then(f=>f===old.fx?resumePremiumHistory(f,now,history,fxNewsWindows):f),...verifiedGoldenMarkets.map(scan)]);
  const collect=(forex,books)=>[...(forex?.rows??[]),...Object.values(books??{}).flatMap(x=>x?.rows??[])];
- const cutoff=detailStart(now),cut=midnight(cutoff);
+ const cutoff=detailStart(now)<firstDay?firstDay:detailStart(now),cut=midnight(cutoff);
  const migrating=old.cutoff&&old.cutoff<='2026-12-21'&&cutoff>'2026-12-21';
  const saved=migrating?await dayBook(sql,null):null;
- const archiveRows=rows=>saved?board21({rows,at:now},saved).rows:rows;
+ const archiveRows=rows=>seasonRows(saved?board21({rows,at:now},saved).rows:rows);
  const batch=old.cutoff===cutoff?[]:archiveBatch(archiveRows(collect(old.fx,old.golden)),archiveRows(collect(fx,golden)),old.cutoff,cutoff);
  const historyVersion=batch.length?cutoff:old.historyVersion??null;
- const trim=book=>({...book,rows:book.rows.filter(s=>keepDetail(s,cut))});
+ const trim=book=>({...book,rows:seasonRows(book.rows).filter(s=>keepDetail(s,cut))});
  for(const id of Object.keys(golden))if(golden[id])golden[id]=trim(golden[id]);
  const recentFx=trim(fx);
  const rows=collect(recentFx,golden);
@@ -60,10 +65,19 @@ export async function refresh(sql,old={},worker=false){
   gates[id]=v.gate;
   if(v.error)blocked.push(id);
  }
- const free=distribute(old.free??[],rows,at,blocked);
- const engines=Object.fromEntries(['BTCUSDT','XAUUSD'].map(id=>[id,golden[id]?.engineVersion??null]));
+ const forecasts=new Map();
+ for(const s of rows.slice().sort((a,b)=>b.createdAt-a.createdAt)){
+  if(s.status!=='active'||s.mode!=='live'||blocked.includes(s.market)||forecasts.has(s.market))continue;
+  const g=golden[s.market],fxDaily=fx.cache?.[s.market]?.['1d']?.bars;
+  const macro=buildMacroContext(snapshot,at,byId[s.market]);
+  const target=outlook(s,g?.daily??fxDaily??[],g?.weekly,g?.quote??fx.diagnostics[s.market]?.quote,macro,at);
+  if(target)forecasts.set(s.market,target);
+ }
+ const targets=[...forecasts.values()];
+ const free=distribute(seasonRows(old.free??[]),rows,at,blocked);
+ const engines=Object.fromEntries(verifiedGoldenMarkets.map(id=>[id,golden[id]?.engineVersion??null]));
  const replay23=cutoff<='2026-12-23'?await step23(old.replay23,now,now*1000+43000):null;
- return {batch,checkpoint:{replay23,fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{replay23:member23(replay23),liveReviews:{...golden.BTCUSDT?.liveReviews,...golden.XAUUSD?.liveReviews},at,engines,rows,gates,blocked,cutoff,historyVersion,
+ return {batch,checkpoint:{replay23,fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{targets,replay23:member23(replay23),liveReviews:{...golden.BTCUSDT?.liveReviews,...golden.XAUUSD?.liveReviews},at,engines,rows,gates,blocked,cutoff,historyVersion,
   backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,engines,...free,fxOutcomes:free.rows.filter(publicResult)})};
 }
 /** @param {((feed:any)=>void)|undefined} [onCommitted] */
@@ -135,7 +149,7 @@ export function filterDiagnostic(data,scope){
    backfill:data.backfill,diagnostics:data.diagnostics,inputs:data.inputs};
  }
  if(scope==='golden'){
-  const isGolden=id=>id==='XAUUSD'||id==='BTCUSDT';
+  const isGolden=id=>verifiedGoldenMarkets.includes(id);
   return {replay23:data.replay23,at:data.at,cutoff:data.cutoff,historyVersion:data.historyVersion,engines:data.engines,liveReviews:data.liveReviews,
    rows:(data.rows??[]).filter(s=>s.engine==='Golden'||isGolden(s.market)),
    gates:Object.fromEntries(Object.entries(data.gates??{}).filter(([k])=>isGolden(k))),
@@ -146,5 +160,5 @@ export function filterDiagnostic(data,scope){
 export async function readResults(sql,version){
  const batches=await sql`SELECT cutoff::text AS stamp,summary FROM sc_market_results WHERE cutoff<=${version}::date ORDER BY cutoff`;
  if(batches.at(-1)?.stamp!==version)throw Error('Incomplete summary');
- return batches.flatMap(b=>b.summary);
+ return batches.flatMap(b=>b.summary).filter(s=>s.date>=firstDay);
 }

@@ -1,3 +1,4 @@
+import {firstDay,inSeason,seasonRows} from '../../../lib/market-december.mjs';
 import {automatic23} from '../../../lib/replay23.mjs';
 import {dayBook} from '../../../server/day21-store.mjs';
 import {board21} from '../../../lib/day21.mjs';
@@ -31,6 +32,8 @@ export async function GET(req:NextRequest){
   const book=await dayBook(sql,after);
   const view=data?{...board21(data,book),pending21:!book?.BTCUSDT}:data;
   const scoped=isDiag?filterDiagnostic(view,diagParam):automatic23(view);
-  return Response.json(job?{at:data?.at}:withForexArchive(scoped)??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
+  const merged=withForexArchive(scoped);
+  if(merged?.rows)merged.rows=seasonRows([...merged.rows,...(merged.live23??[])]);
+  return Response.json(job?{at:data?.at}:merged??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
  }catch{return Response.json({error:'Signal Market belum tersedia.'},{headers,status:503})}
 }

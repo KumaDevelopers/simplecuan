@@ -1,10 +1,14 @@
 "use client";
 import {BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
-export const updates=[{id:'market-indep-dec26',title:'Prediksi harga dan diagnostik',date:'26 Desember 2026',changes:[
+export const updates=[{id:'quarter-r3-dec26',title:'Target kuartalan dan metode ETH, SOL, XRP',date:'26 Desember 2026',changes:[
+ {Icon:ChartNoAxesCombined,title:'Prediksi Market per kuartal',body:'Target swing Q1 sampai Q4 2027 beserta rentangnya, dihitung dari candle mingguan. Ini proyeksi statistik, bukan jaminan harga.'},
+ {Icon:Settings2,title:'Metode baru ETH, SOL dan XRP',body:'Tiap pair punya saringan entry sendiri sesuai tren, volume dan timeframe. Jumlah sinyal lebih sedikit. Hasil uji memakai data pendek dan tidak menjamin hasil berikutnya.'},
+ {Icon:BellRing,title:'BNB dan DOGE dihentikan',body:'Signal BNBUSDT dan DOGEUSDT tidak lagi ditampilkan. Crypto Golden kini BTC, ETH, SOL, XRP dan ADA.'}
+]},{id:'market-indep-dec26',title:'Prediksi harga dan diagnostik',date:'26 Desember 2026',changes:[
  {Icon:ChartNoAxesCombined,title:'Prediksi Market mandiri',body:'Target harian dan mingguan mengikuti harga, volatilitas, kalender ekonomi AS dan DXY. Angka pada menu menandai pembaruan yang belum dibuka.'},
  {Icon:Settings2,title:'Unduh data trading',body:'Signal Market menyediakan dua file JSON terpisah untuk Golden dan Premium. Di chart, gunakan tombol diagnostik untuk pair terpilih.'}
 ]},{id:'azusa-dec26',title:'Azusa Golden dan Prediksi Market',date:'26 Desember 2026',changes:[
- {Icon:ChartNoAxesCombined,title:'Tujuh pair crypto',body:'BTC, ETH, SOL, BNB, XRP, ADA dan DOGE memakai metode Golden. Entry, TP dan SL mengikuti harga dan volatilitas tiap pair.'},
+ {Icon:ChartNoAxesCombined,title:'Pair crypto',body:'BTC, ETH, SOL, XRP dan ADA memakai metode Golden. Entry, TP dan SL mengikuti harga dan volatilitas tiap pair.'},
  {Icon:ChartNoAxesCombined,title:'Prediksi Market',body:'Lihat arah dan target D1 atau W1 saat tren harga sejalan dengan data makro.'},
  {Icon:BellRing,title:'Suara berbeda untuk hasil',body:'Pending tetap senyap. Sinyal aktif, hasil posisi dan prediksi market punya nada masing-masing.'},
  {Icon:Settings2,title:'Rekap sejak 1 Desember',body:'LIVE dan SIM digabung. Pilih pair dan periode untuk melihat winrate di samping profit.'}

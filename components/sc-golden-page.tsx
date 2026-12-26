@@ -247,25 +247,25 @@ export default function GoldenPage(){
  </section>
 }
 
-type Target={id:string;market:string;source:string;day?:number;week?:number;direction:'Naik'|'Turun';frame:string;target:number;quote:number;reason:string};
+type Target={id:string;market:string;source:string;direction:'Naik'|'Turun'|'Datar';quote:number;reason:string;quarters?:{label:string;target:number;low:number;high:number}[]};
 export function MarketOutlook(){
  const {feed,error,refresh}=useBoard();
  const [now,tick]=useState(0);
  useEffect(()=>{const update=()=>tick(Date.now()/1000);update();const timer=setInterval(update,15000);return()=>clearInterval(timer)},[]);
  const stale=feed&&now-feed.at>180;
- const targets=stale?[]:feed?.targets??[];
+ const targets=stale?[]:(feed?.targets??[]).filter(t=>t.quarters?.length);
  return <section className="sm-board outlook">
  <header className="sm-header"><div className="sm-line"><h2>Prediksi Market</h2><div className="sm-line"><button disabled={!feed} aria-label="Unduh diagnostik Prediksi Market" onClick={()=>download('Prediksi-Market-diagnostic.json',JSON.stringify({at:feed?.at,targets,blocked:feed?.blocked,stale},null,2),'application/json')}><Download size={17}/></button><button onClick={refresh} aria-label="Perbarui prediksi"><RefreshCw size={17}/></button></div></div>
- <small>Target harian dan mingguan · {feed?format(feed.at)+' WIB':'Harga dan fundamental'}</small></header>
- {!targets.length?<div className="panel" role="status">{error||stale?'Data tertunda. Menunggu pembaruan market.':!feed?'Memeriksa market…':'Belum ada target yang terkonfirmasi oleh tren harian, mingguan dan data makro.'}</div>:
+ <small>Target swing per kuartal · {feed?format(feed.at)+' WIB':'Harga dan fundamental'}</small></header>
+ {!targets.length?<div className="panel" role="status">{error||stale?'Data tertunda. Menunggu pembaruan market.':!feed?'Memeriksa market…':'Riwayat candle mingguan belum cukup untuk membuat target.'}</div>:
  <div className="outlook-grid">{targets.map(t=>{
  const price=(n:number)=>n.toLocaleString('en-US',{minimumFractionDigits:byId[t.market].precision,maximumFractionDigits:byId[t.market].precision});
  return <article className="panel" key={t.id}>
- <div className="sm-line"><strong>{t.market}</strong><b data-trend={t.direction}>{t.direction==='Naik'?<TrendingUp size={19}/>:<TrendingDown size={19}/>} {t.direction}</b></div>
- <div className="az-levels">{([['Harian · D1',t.day],['Mingguan · W1',t.week]] as const).map(([label,value])=>value!=null&&<div key={label}><small>{label}</small><strong>{price(value)}</strong></div>)}</div>
- <p>Harga terakhir {price(t.quote)}</p><details><summary>Dasar prediksi</summary><p>Momentum D1 dan W1 searah. Proyeksi memakai harga penutupan dan rentang pergerakan rata-rata (0,8 ATR harian atau 1 ATR mingguan).</p><p>{t.reason}</p><small>{t.source}</small></details>
- <a href={'/chart?signals&symbol='+t.market+'&tf='+(t.frame==='D1'?'1d':'1w')}>Buka chart ↗</a></article>
+ <div className="sm-line"><strong>{t.market}</strong><b data-trend={t.direction}>{t.direction==='Turun'?<TrendingDown size={19}/>:<TrendingUp size={19}/>} {t.direction}</b></div>
+ <div className="outlook-quarters">{t.quarters!.map(q=><div key={q.label}><small>{q.label}</small><strong>{price(q.target)}</strong><small>{price(q.low)} – {price(q.high)}</small></div>)}</div>
+ <p>Harga terakhir {price(t.quote)}</p><details><summary>Dasar prediksi</summary><p>Momentum 13 dan 25 minggu diredam, pengaruhnya mengecil untuk kuartal yang jauh, lalu diproyeksikan ke akhir tiap kuartal. Rentang berasal dari volatilitas mingguan, dengan asumsi statistik sekitar 50% peluang harga berada di dalamnya.</p>{t.reason&&<p>{t.reason}</p>}<small>{t.source}</small></details>
+ <a href={'/chart?signals&symbol='+t.market+'&tf=1w'}>Buka chart ↗</a></article>
  })}</div>}
- <small>Prediksi harga dapat berubah dan tidak membuka posisi trading.</small>
+ <small>Proyeksi statistik, bukan jaminan harga akan sampai. Target diperbarui tiap candle mingguan dan tidak membuka posisi.</small>
  </section>
 }

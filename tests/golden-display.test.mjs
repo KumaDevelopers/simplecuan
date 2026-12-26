@@ -80,7 +80,7 @@ test('native replay to actual chart adapter: original snapshots create real mark
   const { initialGoldenCosts } = await import('../lib/golden-display.mjs');
   const { byId } = await import('../lib/instruments.mjs');
   let labels = 0, published = 0;
-  for (const symbol of ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT']) {
+  for (const symbol of ['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT']) {
     const inputs = ['5m','15m','1h','4h','1d'].map(tf => [tf,JSON.parse(readFileSync(new URL(`../server/snapshots/${symbol}-${tf}.json`,import.meta.url),'utf8'))]);
     const frames = Object.fromEntries(inputs.map(([tf,p])=>[tf,p.bars]));
     const asOf = Math.max(...inputs.map(([,p])=>p.updated/1000));

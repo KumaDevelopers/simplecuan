@@ -23,8 +23,8 @@ const SupportPage=dynamic(()=>import("./sc-support"));
 
 import PublicHeader from "./sc-public-header";
 import {Community} from "./sc-community";
-const coins=["BTC","ETH","SOL","BNB","XRP"]
-const names=["Bitcoin","Ethereum","Solana","BNB","XRP"]
+const coins=["BTC","ETH","SOL","XRP"]
+const names=["Bitcoin","Ethereum","Solana","XRP"]
 const colors=["#f7981a","#657bea","#15161a","#ebb51a","#202a35"]
 function Coin({i}:{i:number}){return <span className="coin" style={{background:colors[i]}}>{["₿","♦","≋","❖","✕"][i]}</span>}
 type Bar={open:number,high:number,low:number,close:number,volume:number,time:number}

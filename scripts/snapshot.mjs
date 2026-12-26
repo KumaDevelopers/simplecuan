@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { parseBinanceRows } from "../lib/instruments.mjs";
 const execute = promisify(execFile);
-const tasks = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"].flatMap(symbol =>
+const tasks = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"].flatMap(symbol =>
   ["5m", "15m", "1h", "4h", "1d"].map(frame => [symbol, frame]));
 for (let start = 0; start < tasks.length; start += 5) {
   await Promise.allSettled(tasks.slice(start, start + 5).map(async ([symbol, frame]) => {

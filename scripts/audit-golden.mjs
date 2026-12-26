@@ -13,7 +13,7 @@ import { byId, frames as frameSeconds } from "../lib/instruments.mjs";
 const root = resolve(import.meta.dirname, "..");
 const snapshotDirectory = resolve(root, "server/snapshots");
 const outputDirectory = resolve(root, "docs");
-const symbols = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"];
+const symbols = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT"];
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 const iso = seconds => Number.isFinite(seconds) ? new Date(seconds * 1000).toISOString() : null;
 const seconds = value => Number.isFinite(value) ? value > 1e11 ? value / 1000 : value : null;

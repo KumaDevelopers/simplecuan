@@ -1,6 +1,6 @@
 import {measureDollarTrend} from '../lib/dollar-context.mjs';
 import {forecast} from '../lib/market-outlook.mjs';
-import {firstDay,inSeason,seasonRows} from '../lib/market-december.mjs';
+import {firstDay,inSeason,seasonRows,listed} from '../lib/market-december.mjs';
 import {verifiedGoldenMarkets} from '../lib/golden-market-access.mjs';
 import {dayBook} from './day21-store.mjs';
 import {board21} from '../lib/day21.mjs';
@@ -32,7 +32,7 @@ export function compact(data,previous=[]){
   return {id,market,timeframe,side,orderType,status,entry,tp,sl,score,createdAt,filledAt,fillObservedAt,directionHeld,resolvedAt,cancelledAt,exit,r,mode,expiresAt,validFrom,trailingStop,version,
     engine:'Golden',afterTP:prior.get(id)?.resolvedAt===resolvedAt&&prior.get(id)?.tp===tp?prior.get(id)?.afterTP:afterExit4664(s,bars,data.updatedAt),pips:goldenRealizedAmount(s,data.market)?.value??null};
  });
- const daily=data.frames?.['1d']?.bars?.slice(-21)??[],weekly=data.frames?.['1w']?.bars?.slice(-21)??[];
+ const daily=data.frames?.['1d']?.bars?.slice(-21)??[],weekly=data.frames?.['1w']?.bars?.slice(-60)??[];
  const quote=data.frames?.['5m']?.bars?.at(-1)?.close;
  return {daily,weekly,quote,rows,liveReviews:data.liveReviews,engineVersion:data.report.version,at:data.updatedAt,gate:performance(rows,data.updatedAt)};
 }
@@ -75,7 +75,7 @@ export async function refresh(sql,old={},worker=false){
   if(!g&&(!info?.last||at-info.last>1800))continue;
   const daily=g?.daily??fx.cache?.[id]?.['1d']?.bars??[];
   const macro=buildMacroContext(snapshot,at,byId[id]);
-  const target=forecast(id,daily,g?.weekly,g?.quote??info?.quote,macro,dollar,at,snapshot?.events);
+  const target=forecast(id,daily,g?.weekly,g?.quote??info?.quote,macro,dollar,at);
   if(target)targets.push(target);
  }
  const free=distribute(seasonRows(old.free??[]),rows,at,blocked);
@@ -164,5 +164,5 @@ export function filterDiagnostic(data,scope){
 export async function readResults(sql,version){
  const batches=await sql`SELECT cutoff::text AS stamp,summary FROM sc_market_results WHERE cutoff<=${version}::date ORDER BY cutoff`;
  if(batches.at(-1)?.stamp!==version)throw Error('Incomplete summary');
- return batches.flatMap(b=>b.summary).filter(s=>s.date>=firstDay);
+ return batches.flatMap(b=>b.summary).filter(s=>s.date>=firstDay&&listed(s));
 }

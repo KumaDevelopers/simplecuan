@@ -15,7 +15,7 @@ const data=market=>{
 };
 const series=()=>Array.from({length:80},(_,i)=>{const c=100+i*.2+Math.sin(i)*.2;return bar(t+i*300,c-.15,c+.4,c-.4,c,100+i%5);});
 const features=bars=>bars.map(b=>({fast:b.close-.35,slow:b.close-1,atr:.9,trend:1,efficiency:.4,structureSide:1}));
-test('Crypto-only engine dispatch, including ADA and DOGE; no new methods for Gold or FX',()=>{
+test('Crypto-only engine dispatch, including ADA; no new methods for Gold or FX',()=>{
  for(const m of markets.filter(x=>['Crypto','Metals','Forex'].includes(x.category))){
   const r=evaluateGoldenSignals({market:m.id,asOf:t});
   if(m.category==='Crypto'){assert.deepEqual(r.methods,[...CRYPTO_METHODS]);assert.equal(r.config.cryptoStrategy,'crypto-v429');assert.equal(r.limits.perTimeframe,400);}
@@ -57,7 +57,7 @@ test('planner does not move structural SL to manufacture a pass after increasing
 });
 test('real bundled histories exercise the four new methods with valid causal price plans',()=>{
  const methods=new Set();let count=0;
- for(const market of ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT']){
+ for(const market of ['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT']){
   const input=data(market),r=evaluateGoldenSignals({...input,mode:'technical-replay'});
   assert.equal(r.version,GOLDEN_VERSION);assert.ok(r.signals.length>0,market);
   for(const s of r.signals){

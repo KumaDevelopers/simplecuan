@@ -28,17 +28,26 @@ test('WIB boundary, duplicate setup, weighted WR and December equality',()=>{
  assert.equal(stats.n,3);assert.equal(stats.wr,66.7);assert.equal(stats.net,17);
  assert.deepEqual(counters(rows),counters(marketPeriodRows(rows,'resolvedAt',periodRange('month','2026-12-26'),now)));
 });
-test('standalone forecasts use closed candles, directional macro and stable update IDs',()=>{
- const bars=Array.from({length:21},(_,i)=>({closed:true,high:101+i,low:99+i,close:100+i,end:now-(20-i)*86400}));
- const macro={status:'ready',fresh:true,assetBias:1,eventIds:['a']};
- const run=(q=120,m=macro)=>forecast('XAUUSD',bars,bars,q,m,null,now);
- assert.equal(run().day,121.6);assert.equal(run().week,122);
- assert.equal(run().id,run(119.9).id);
- assert.notEqual(run().id,run(120,{...macro,eventIds:['b']}).id);
- assert.equal(run(120,{...macro,blocked:true}),undefined);
- assert.equal(run(120,{...macro,assetBias:-1}),undefined);
- assert.equal(run(123),undefined);
- assert.equal(forecast('XAUUSD',bars,[],120,macro,null,now),undefined);
+test('quarterly forecasts use closed weekly candles and ordered targets',()=>{
+ const bars=Array.from({length:40},(_,i)=>({closed:true,close:100+i+(i%2),high:102+i,low:98+i,end:now-(39-i)*604800}));
+ const t=forecast('XAUUSD',[],bars,139,null,null,now);
+ assert.deepEqual(t.quarters.map(q=>q.label),['Q1 2027','Q2 2027','Q3 2027','Q4 2027']);
+ assert.equal(t.direction,'Naik');
+ for(const q of t.quarters)assert.ok(q.low<q.target&&q.target<q.high);
+ assert.ok(t.quarters[3].target>t.quarters[0].target);
+ assert.equal(forecast('XAUUSD',[],bars,200,null,null,now).id,t.id);
+ assert.equal(forecast('XAUUSD',[],bars.slice(0,20),120,null,null,now),undefined);
+ assert.equal(forecast('BNBUSDT',[],bars,120,null,null,now),undefined);
+});
+test('pair rules are forward-only and removed pairs stay hidden',()=>{
+ assert.equal(seasonRows([{...signal,market:'BNBUSDT'},{...signal,id:'d',market:'DOGEUSDT'}]).length,0);
+ assert.ok(pairRulesFrom>firstTime);
+ const s={side:'buy',timeframe:'15m',htf:[{trend:1}],cryptoRegime:{volRatio:1.4,efficiency:.3},entry:100,tp:110,costs:{spread:1,commission:1},riskWithCosts:5,limitOffset:{}};
+ for(const rule of Object.values(pairRules))assert.equal(rule.issue(s),undefined);
+ assert.match(pairRules.ETHUSDT.issue({...s,htf:[{trend:0}]}),/ETH/);
+ assert.match(pairRules.SOLUSDT.issue({...s,cryptoRegime:{volRatio:1,efficiency:.3}}),/volume/);
+ assert.match(pairRules.XRPUSDT.issue({...s,htf:[{trend:-1}]}),/XRP/);
+ assert.equal(scaleTarget(s,1.5,2).tp,115);
 });
 test('all crypto pairs use their own native pip unit',()=>{
  for(const [id,p] of Object.entries(cryptoPips)){
@@ -46,6 +55,7 @@ test('all crypto pairs use their own native pip unit',()=>{
  assert.equal(goldenRealizedAmount({...signal,entry:100*p,exit:110*p,status:'tp'},byId[id]).value,10);
  }
 });
+import {pairRules,pairRulesFrom,scaleTarget} from '../lib/pair-rules.mjs';
 import {belowTarget,selectionIssue,fxIssue} from '../lib/market-selection.mjs';
 test('monthly gate ignores later outcomes and duplicate IDs',()=>{
  const rows=Array.from({length:10},(_,i)=>({...signal,id:String(i),status:i<7?'tp':'sl',pips:i<7?1:-1,resolvedAt:now-1}));
@@ -57,7 +67,7 @@ test('monthly gate ignores later outcomes and duplicate IDs',()=>{
 test('pair-specific checks react to volume, fees and H4 context',()=>{
  const s={...signal,market:'ETHUSDT',atr:5,cryptoRegime:{volRatio:.85},costs:{spread:1,commission:1,slippage:0}};
  assert.equal(selectionIssue(s),undefined);
- assert.match(selectionIssue({...s,market:'DOGEUSDT'}),/Volume/);
+ assert.match(selectionIssue({...s,market:'ADAUSDT'}),/Volume/);
  assert.match(selectionIssue({...s,sl:98}),/target/);
  assert.match(fxIssue({...s,market:'USDJPY'},{'1h':[{open:0,close:2}]}),/H4/);
 });

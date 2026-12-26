@@ -1,7 +1,9 @@
 "use client";
+import {download} from './use-persisted';
+import {BoardDownloads} from "./market-downloads";
 import "./free-signals.css";
 import {useEffect,useState,useMemo,useRef} from 'react';
-import {Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
+import {TrendingUp,TrendingDown,Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
 import {SignalCard} from './golden-panels';
 import {startBoardPolling} from '../lib/market-polling.mjs';
 import {markets,byId} from '../lib/instruments.mjs';
@@ -83,12 +85,12 @@ export function PublicFeed(){
     {!active.length&&!error&&<MarketRadar/>}
     <div className="fs-copy">
      <div className="fs-status"><b><i/>{error?'Tertunda':!feed?'Memuat':active.length?'Sinyal aktif':'Menunggu sinyal'}</b>{!!feed?.at&&<span>Diperbarui {clock(feed.at)} WIB</span>}</div>
-     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Sistem akan mencoba kembali secara otomatis.</p></div>:active.length?active.map(s=><FreePosition key={s.id} s={s}/>):<div><h3>{feed?.remaining===0?'Target 50 pip tercapai':feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{feed?.remaining===0?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Sinyal akan muncul apabila sudah terkonfirmasi oleh sistem kami.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
+     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Sistem akan mencoba kembali secara otomatis.</p></div>:active.length?active.map(s=><FreePosition key={s.market+s.id} s={s}/>):<div><h3>{feed?.remaining===0?'Target 50 pip tercapai':feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{feed?.remaining===0?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Sinyal akan muncul apabila sudah terkonfirmasi oleh sistem kami.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
     </div>
    </div>
    <div className="fs-stats">{stats.map(([label,value],i)=><div key={label}><span>{label}</span><strong data-gain={i===0?Math.sign(net):0}>{value}{i===0&&feed&&<small> pip</small>}</strong></div>)}</div>
   </div>
-  {results.length>0&&<div className="fs-history"><h3>Hasil hari ini</h3>{results.map(s=><FreeOutcome key={s.id} s={s}/>)}</div>}
+  {results.length>0&&<div className="fs-history"><h3>Hasil hari ini</h3>{results.map(s=><FreeOutcome key={s.market+s.id} s={s}/>)}</div>}
  </section>;
 }
 type Basis='createdAt'|'resolvedAt'|'filledAt';
@@ -195,28 +197,12 @@ function Results({feed,pair,side=false,forexOnly=false}:{forexOnly?:boolean;feed
  {oldOnly?<p>Periode arsip · Hanya statistik yang tersedia.</p>:<>
  {hasOld&&<small>Jumlah tab menunjukkan detail yang masih tersedia. Rekap di atas juga mencakup arsip.</small>}
  <div className="sm-filters">{['Aktif / Pending','Selesai','Cancel','Data terputus'].map((label,i)=><button aria-pressed={tab===i} key={label} onClick={()=>{select(i);more(12)}}>{label} ({groups[i].length})</button>)}</div>
- <div className="sm-grid">{groups[tab].slice(0,limit).map(s=><Card key={s.id} s={s}/>)}</div>
+ <div className="sm-grid">{groups[tab].slice(0,limit).map(s=><Card key={s.market+s.id} s={s}/>)}</div>
  {!groups[tab].length&&ready&&<p>{!rows.length?'Tidak ada data tersimpan untuk periode ini.':'Belum ada sinyal untuk filter ini.'}</p>}
  {groups[tab].length>limit&&<button onClick={()=>more(limit+12)}>Lihat lainnya</button>}
  </>}
  <small>Terakhir diperbarui {format(feed.at)} WIB</small>
  </>;
-}
-function Diagnostic(){
- const trigger=async()=>{
-  for(const [url,name] of [['/api/market?diagnostic=premium','Azusa-Premium-diagnostic.json'],['/api/market?diagnostic=golden','Azusa-Golden-diagnostic.json']]){
-   try{
-    const res=await fetch(url,{cache:'no-store'});
-    if(!res.ok)continue;
-    const blob=await res.blob();
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download=name;
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1500);
-   }catch{}
-  }
- };
- return <button type="button" aria-label="Unduh diagnostik Premium dan Golden" className="sm-download" onClick={trigger}><Download size={16}/><span className="sm-download-text">Diagnostik</span></button>;
 }
 export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,timezone}:{pair:string;data:ReturnType<typeof useBoard>;visible:boolean;onToggle:()=>void;selectedId:string;onSelect:(id:string)=>void;timezone:string}){
  const [tab,setTab]=useState<number|null>(null),[shown,more]=useState(30);
@@ -245,10 +231,11 @@ export default function GoldenPage(){
  const todayRows=(filtered?.rows??[]).filter(s=>!pair||s.market===pair);
  const settled=todayRows.filter(s=>s.resolvedAt&&day(s.resolvedAt)===day(feed!.at));
  const stats=combineStats([counters(settled)]);
+ const month=combineStats([counters(todayRows.filter(s=>s.resolvedAt&&day(s.resolvedAt).slice(0,7)===day(feed!.at).slice(0,7)))]);
  return <section id="golden" className="sm-board">
- <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><Diagnostic/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
+ <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><BoardDownloads feed={feed}/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
  <small>{feed?'LIVE + SIM · Diperbarui '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
- {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR hari ini',stats.wr==null?'—':stats.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
+ {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR bulan ini',month.wr==null?'—':month.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}{feed&&<small className="az-goal">Target bulanan 65% · {month.wins} menang dari {month.n} selesai</small>}</header>
  <div className="sm-controls">
  <div className="sm-filters"><select aria-label="Pilih pair" value={selection} onChange={e=>set(e.target.value)}><option value="">Semua pair</option><option value="forex">Semua Forex</option>
  {markets.filter(m=>m.category==='Forex'||m.category==='Crypto'||m.id==='XAUUSD').map(m=><option key={m.id}>{m.id}</option>)}</select>
@@ -260,7 +247,7 @@ export default function GoldenPage(){
  </section>
 }
 
-type Target={id:string;market:string;engine:string;direction:'Naik'|'Turun';frame:string;target:number;quote:number;reason:string};
+type Target={id:string;market:string;source:string;day?:number;week?:number;direction:'Naik'|'Turun';frame:string;target:number;quote:number;reason:string};
 export function MarketOutlook(){
  const {feed,error,refresh}=useBoard();
  const [now,tick]=useState(0);
@@ -268,17 +255,17 @@ export function MarketOutlook(){
  const stale=feed&&now-feed.at>180;
  const targets=stale?[]:feed?.targets??[];
  return <section className="sm-board outlook">
- <header className="sm-header"><div className="sm-line"><h2>Prediksi Market</h2><button onClick={refresh} aria-label="Perbarui prediksi"><RefreshCw size={17}/></button></div>
- <small>Target harian dan mingguan · {feed?format(feed.at)+' WIB':'Azusa Golden & Premium'}</small></header>
- {!targets.length?<div className="panel" role="status">{error||stale?'Data tertunda. Menunggu pembaruan market.':!feed?'Memeriksa market…':'Belum ada sinyal aktif yang searah dengan tren D1, W1 dan fundamental.'}</div>:
+ <header className="sm-header"><div className="sm-line"><h2>Prediksi Market</h2><div className="sm-line"><button disabled={!feed} aria-label="Unduh diagnostik Prediksi Market" onClick={()=>download('Prediksi-Market-diagnostic.json',JSON.stringify({at:feed?.at,targets,blocked:feed?.blocked,stale},null,2),'application/json')}><Download size={17}/></button><button onClick={refresh} aria-label="Perbarui prediksi"><RefreshCw size={17}/></button></div></div>
+ <small>Target harian dan mingguan · {feed?format(feed.at)+' WIB':'Harga dan fundamental'}</small></header>
+ {!targets.length?<div className="panel" role="status">{error||stale?'Data tertunda. Menunggu pembaruan market.':!feed?'Memeriksa market…':'Belum ada target yang terkonfirmasi oleh tren harian, mingguan dan data makro.'}</div>:
  <div className="outlook-grid">{targets.map(t=>{
  const price=(n:number)=>n.toLocaleString('en-US',{minimumFractionDigits:byId[t.market].precision,maximumFractionDigits:byId[t.market].precision});
  return <article className="panel" key={t.id}>
- <div className="sm-line"><strong>{t.market}</strong><b data-trend={t.direction}>{t.direction==='Naik'?'↗':'↘'} {t.direction}</b></div>
- <small>Azusa {t.engine} · Target {t.frame}</small><h2>{price(t.target)}</h2>
- <p>Harga terakhir {price(t.quote)}</p><details><summary>Dasar prediksi</summary><p>Momentum D1 dan W1 searah. Target mengikuti level tertinggi atau terendah 20 candle terakhir yang tersedia.</p><p>{t.reason}</p></details>
+ <div className="sm-line"><strong>{t.market}</strong><b data-trend={t.direction}>{t.direction==='Naik'?<TrendingUp size={19}/>:<TrendingDown size={19}/>} {t.direction}</b></div>
+ <div className="az-levels">{([['Harian · D1',t.day],['Mingguan · W1',t.week]] as const).map(([label,value])=>value!=null&&<div key={label}><small>{label}</small><strong>{price(value)}</strong></div>)}</div>
+ <p>Harga terakhir {price(t.quote)}</p><details><summary>Dasar prediksi</summary><p>Momentum D1 dan W1 searah. Proyeksi memakai harga penutupan dan rentang pergerakan rata-rata (0,8 ATR harian atau 1 ATR mingguan).</p><p>{t.reason}</p><small>{t.source}</small></details>
  <a href={'/chart?signals&symbol='+t.market+'&tf='+(t.frame==='D1'?'1d':'1w')}>Buka chart ↗</a></article>
  })}</div>}
- <small>Target merupakan perkiraan dan dapat berubah.</small>
+ <small>Prediksi harga dapat berubah dan tidak membuka posisi trading.</small>
  </section>
 }

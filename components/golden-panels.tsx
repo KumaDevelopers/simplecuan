@@ -1,4 +1,5 @@
 "use client";
+import {GoldenDownload} from "./market-downloads";
 import {pip} from "../lib/market-policy.mjs";
 import {chartTotals} from "../lib/day21.mjs";
 import SignalHistory from "./sc-signal-history";
@@ -145,9 +146,6 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
   const recentCandidates = state.report?.candidates?.length ? state.report.candidates : state.replayReport?.candidates ?? [];
   const dollarLabel = dollar?.direction === 1 ? "Menguat · prioritas SELL XAUUSD" :
     dollar?.direction === -1 ? "Melemah · prioritas BUY XAUUSD" : "Netral";
-  const exportLedger = () => download("Azusa-Golden-" + market.id + "-ledger.json", JSON.stringify({ version: "golden-v3.0", engineVersion: goldenStrategyVersion(market.id), market: market.id, source: state.source, startedAt: state.ledgerStartedAt,
-    exportedAt: Date.now() / 1000, assumptions: costs, report: state.report, combined:{review:"LIVE + SIM",signals:rows,daily,metrics:totals},
-    note: "Gabungan observasi virtual dan simulasi. Target belum terverifikasi." }, null, 2), "application/json");
   return <section className="golden-panel">
     <div className="golden-panel-heading"><div><span className="golden-eyebrow">UI v{GOLDEN_UI_VERSION} · Mesin v{goldenStrategyVersion(market.id)} · Server {state.report?.version?'v'+state.report.version:'menunggu'}</span><h3><Sparkles size={18}/>Azusa Golden</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
     <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "M5–W1 · verifikasi limit M1/M5" : market.category === "Crypto" ? "Crypto · regime adaptif M5–W1" : market.category === "Forex" ? "Forex · pullback & range" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
@@ -165,7 +163,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     {state.reviewRequired && state.recoveryRaw && <button className="subtle-button golden-more" onClick={() => download("Golden-Ledger-Recovery-" + market.id + ".json", state.recoveryRaw!, "application/json")}><Download size={14}/>Unduh riwayat untuk dipulihkan</button>}
     {market.id==="XAUUSD" && state.archiveError && <p className="golden-notice">{state.archiveError}</p>}
  <SignalHistory key={state.key} state={state}/>
-    <div className="golden-list-toolbar"><div className="golden-filters">{[["open","Aktif / Pending"],["closed","Selesai"],["cancel","Cancel"]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title} ({groups[id].length})</button>)}</div><button className="icon-btn tiny" title="Unduh ledger lengkap" onClick={exportLedger} disabled={!state.report}><Download size={15}/></button></div>
+    <div className="golden-list-toolbar"><div className="golden-filters">{[["open","Aktif / Pending"],["closed","Selesai"],["cancel","Cancel"]].map(([id, title]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => { setFilter(id); setShown(30); }}>{title} ({groups[id].length})</button>)}</div><GoldenDownload symbol={market.id} state={state}/></div>
     <div className="golden-signal-list">
       {visible.slice(0, shown).map(signal => <SignalCard key={signal.id} signal={signal} selected={signal.id === selectedId} market={market} timezone={timezone} onClick={() => onSelect(signal.id)}/>)}
       {!visible.length && <div className="golden-empty"><Clock3 size={22}/><strong>{state.loading ? "Memeriksa tujuh timeframe" : filter === "open" ? "Belum ada setup Golden aktif" : "Belum ada hasil pada filter ini"}</strong><p>{!enabled ? "Aktifkan Azusa Golden untuk memindai candle." : state.error || "Tidak ada sinyal untuk pilihan ini."}</p></div>}

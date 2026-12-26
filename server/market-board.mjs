@@ -1,4 +1,5 @@
-import {outlook} from '../lib/market-outlook.mjs';
+import {measureDollarTrend} from '../lib/dollar-context.mjs';
+import {forecast} from '../lib/market-outlook.mjs';
 import {firstDay,inSeason,seasonRows} from '../lib/market-december.mjs';
 import {verifiedGoldenMarkets} from '../lib/golden-market-access.mjs';
 import {dayBook} from './day21-store.mjs';
@@ -45,7 +46,9 @@ export async function refresh(sql,old={},worker=false){
    if(result.failed||!golden[id]||now-golden[id].at>120)blocked.push(id);
   }catch{golden[id]=prior;blocked.push(id)}
  }
- const snapshot=await getFundamentalSnapshot({env:process.env}).catch(()=>null);
+ const [snapshot,dxy]=await Promise.all([getFundamentalSnapshot({env:process.env}).catch(()=>null),
+  history('DXY','1h',48).catch(()=>[])]);
+ const dollar=measureDollarTrend(dxy,now);
  const fxNewsWindows=snapshot?goldNewsWindows(buildMacroContext(snapshot,now,'EURUSD').entryBlackouts??[],now):[];
  const [fx]=await Promise.all([scanPremium(old.fx,now,history,fxNewsWindows).then(f=>f===old.fx?resumePremiumHistory(f,now,history,fxNewsWindows):f),...verifiedGoldenMarkets.map(scan)]);
  const collect=(forex,books)=>[...(forex?.rows??[]),...Object.values(books??{}).flatMap(x=>x?.rows??[])];
@@ -65,15 +68,16 @@ export async function refresh(sql,old={},worker=false){
   gates[id]=v.gate;
   if(v.error)blocked.push(id);
  }
- const forecasts=new Map();
- for(const s of rows.slice().sort((a,b)=>b.createdAt-a.createdAt)){
-  if(s.status!=='active'||s.mode!=='live'||blocked.includes(s.market)||forecasts.has(s.market))continue;
-  const g=golden[s.market],fxDaily=fx.cache?.[s.market]?.['1d']?.bars;
-  const macro=buildMacroContext(snapshot,at,byId[s.market]);
-  const target=outlook(s,g?.daily??fxDaily??[],g?.weekly,g?.quote??fx.diagnostics[s.market]?.quote,macro,at);
-  if(target)forecasts.set(s.market,target);
+ const targets=[];
+ for(const id of [...verifiedGoldenMarkets,...Object.keys(fx.diagnostics)]){
+  if(blocked.includes(id))continue;
+  const g=golden[id],info=fx.diagnostics[id];
+  if(!g&&(!info?.last||at-info.last>1800))continue;
+  const daily=g?.daily??fx.cache?.[id]?.['1d']?.bars??[];
+  const macro=buildMacroContext(snapshot,at,byId[id]);
+  const target=forecast(id,daily,g?.weekly,g?.quote??info?.quote,macro,dollar,at,snapshot?.events);
+  if(target)targets.push(target);
  }
- const targets=[...forecasts.values()];
  const free=distribute(seasonRows(old.free??[]),rows,at,blocked);
  const engines=Object.fromEntries(verifiedGoldenMarkets.map(id=>[id,golden[id]?.engineVersion??null]));
  const replay23=cutoff<='2026-12-23'?await step23(old.replay23,now,now*1000+43000):null;

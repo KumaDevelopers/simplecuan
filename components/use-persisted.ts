@@ -25,8 +25,10 @@ export function download(filename: string, content: string, type = "text/plain")
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
+  document.body.appendChild(anchor);
   anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 export function useScripts<T>(name: string, fallback: T) {

@@ -816,3 +816,23 @@ html:has(.sc-news-dialog[open]){overscroll-behavior:none}
  #golden .sm-filters[aria-label="Periode"] button{grid-column:span 2}
  #golden .sm-filters[aria-label="Periode"] button:nth-child(n+4){grid-column:span 3}
 }
+.sc.sc-portal .outlook .sm-header{background:#104c40;color:white;border-radius:18px;padding:22px;display:grid;gap:8px}
+.sc.sc-portal .outlook .sm-header :is(h2,small,button){color:#fff!important;opacity:1}
+.sc.sc-portal .outlook .sm-header small{color:#dcf6ec!important;font-size:14px;line-height:1.6}
+.sc.sc-portal .outlook .sm-header button{background:#ffffff18;border:1px solid #ffffff60}
+.az-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:12px}
+.az-levels>div{background:var(--portal-hover);border-radius:12px;padding:12px;display:grid;gap:6px}
+.az-levels strong{font-size:clamp(18px,2vw,24px);font-variant-numeric:tabular-nums}
+.az-download{position:relative}
+.sc .az-files{position:absolute;z-index:8;right:0;top:calc(100% + 6px);width:min(276px,78vw);padding:15px;display:grid;gap:10px;background:var(--portal-surface);border-radius:16px;box-shadow:0 8px 35px #001e1730;border:1px solid var(--line)}
+#golden .az-files :is(strong,small,button){color:var(--text,inherit);white-space:normal}
+#golden .az-files button{width:100%;min-height:42px}
+#golden .az-download>button{display:inline-flex;align-items:center;gap:6px;width:auto}
+.sc .outlook [data-trend]{display:inline-flex;gap:6px;align-items:center}
+.sc .outlook .az-levels small{opacity:1;color:inherit}
+#golden .az-goal{display:block;margin-top:12px}
+@media(max-width:540px){
+ #golden .sm-header>.sm-line{flex-wrap:wrap}
+ #golden .az-files{position:fixed;top:100px;right:16px;left:16px;width:auto}
+ .sc .outlook .sm-line{flex-wrap:wrap;gap:6px}
+}

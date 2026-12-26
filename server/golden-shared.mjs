@@ -1,3 +1,5 @@
+import {belowTarget} from '../lib/market-selection.mjs';
+import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
 import {firstDay,inSeason,seasonRows} from '../lib/market-december.mjs';
 import {liveBook} from './live-review.mjs';
 import {reviewVersion} from '../lib/live-review.mjs';
@@ -143,11 +145,14 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const forexTargetProfile=defaultForexTargetProfile(market);
  const compactFrom=prior?.compactFrom??asOf;
  const qualityFrom=prior?.qualityFrom??asOf;
- const options={...(gold?{}:{compactFrom,qualityFrom}),...sharedOptions,forexTargetProfile,newsSchedule,...(gold?{goldIntraday28:true}:{})};
+ const selectiveFrom=prior?.selectiveFrom??asOf;
+ const options={selectiveFrom,...(gold?{}:{compactFrom,qualityFrom}),...sharedOptions,forexTargetProfile,newsSchedule,...(gold?{goldIntraday28:true}:{})};
  const input={market,frames:bars,asOf,costs,frameAvailability,options};
  const cutoff=midnight(detailStart(asOf));
  const keep=s=>inSeason(s)&&keepDetail(s,cutoff);
- const report=evaluateGoldenSignals({...input,mode:'live',macroAt,previousSignals:(prior?.report.signals??[]).filter(keep)});
+ const priorRows=prior?.report&&prior?.replayReport?combinedRows({...prior,signals:prior.report.signals}).map(s=>({...s,pips:goldenRealizedAmount(s,market)?.value})):[];
+ const strict=belowTarget(priorRows,asOf);
+ const report=evaluateGoldenSignals({...input,mode:'live',options:{...options,selectiveFrom:strict?selectiveFrom:Infinity},macroAt,previousSignals:(prior?.report.signals??[]).filter(keep)});
  const upgrade=gold && prior?.replayReport && !compatibleCheckpoint(symbol,prior.replayReport.version);
  // Resume Gold from midnight WIB on rollback, retaining earlier orders.
  const boundary=goldRollback;
@@ -233,6 +238,6 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const history=gold?{...(replaySession?{replaySession}:{}),goldSimArchives:retainGoldSimArchives(prior,replayReport,asOf,cutoff).map(b=>({...b,signals:b.signals.filter(keep)})),
    goldRecoveryBooks:recoveredGoldBooks.filter(b=>b.asOf<=asOf&&b.asOf>=cutoff).map(b=>({...b,signals:b.signals.filter(keep)}))}:{};
  const memo=raw?{btcMemo:{key,...(raw.signals.length!==replayReport.signals.length||raw.signals.some((s,i)=>s!==replayReport.signals[i])?raw:{})}}:{};
- return {...(!gold?{btcGuardRevision}:{goldGuardRevision}),liveReviews:liveBook(report.signals,prior?.liveReviews,historyBars,asOf,sharedOptions),compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>!Number.isFinite(s.createdAt)||inSeason(s)).filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+ return {selectiveFrom,...(!gold?{btcGuardRevision}:{goldGuardRevision}),liveReviews:liveBook(report.signals,prior?.liveReviews,historyBars,asOf,sharedOptions),compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>!Number.isFinite(s.createdAt)||inSeason(s)).filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
    newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
 }

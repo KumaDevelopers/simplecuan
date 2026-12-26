@@ -1,3 +1,4 @@
+import {belowTarget,fxIssue} from '../lib/market-selection.mjs';
 import {continueWeekend,recoverQuarterHours,resumable} from './fx-continuity.mjs';
 import {detailStart,midnight,keepDetail} from '../lib/market-history.mjs';
 import {markets,byId,aggregateBars,bucketTime} from '../lib/instruments.mjs';
@@ -201,7 +202,7 @@ export async function scanPremium(old,now,history,newsWindows=[]){
  const slot=bucketTime(now,'15m');
  const retry=old?.slot===slot&&old.retry&&now-(old.at??slot)>=180&&now-slot<900;
  if(old?.slot===slot&&!retry)return old;
- const state={...old,slot,at:now,rows:[],cache:{},diagnostics:{},retry:false},candidates=[];
+ const state={...old,selectiveFrom:old?.selectiveFrom??now,slot,at:now,rows:[],cache:{},diagnostics:{},retry:false},candidates=[];
  const cutoff=midnight(detailStart(now));
  const saved=(old?.rows??[]).filter(s=>keepDetail(s,cutoff));
  async function scan(id){
@@ -226,7 +227,7 @@ export async function scanPremium(old,now,history,newsWindows=[]){
    });
    state.rows.push(...rows);
    const gate=performance(rows,now);
-   if(rows.some(s=>s.mode==='live'&&s.status==='active')&&cache['1d']?.key!==bucketTime(now,'1d')){
+   if(cache['1d']?.key!==bucketTime(now,'1d')){
      try{cache['1d']={key:bucketTime(now,'1d'),bars:(await history(id,'1d',160)).filter(b=>b.closed&&b.end<=now)}}catch{}
    }
    const info=state.diagnostics[id]={gate,quote:bars.at(-1)?.close,last:bars.at(-1)?.end,reason:'Menunggu candle M15 terbaru'};
@@ -250,6 +251,8 @@ export async function scanPremium(old,now,history,newsWindows=[]){
    for(const tf of periods)frames[tf]=frames[tf].filter(b=>b.closed&&b.end<=now);
    info.inputs=Object.fromEntries(periods.map(tf=>[tf,frames[tf].slice(-16)]));
    let candidate=propose(id,frames,now);
+   const issue=candidate&&belowTarget(rows,now)&&fxIssue(candidate,frames);
+   if(issue){info.reason=issue;return}
    const usdBlocked=candidate&&/USD/i.test(id)&&(goldNewsWatch(newsWindows,now)||goldNewsWatch(newsWindows,candidate.validFrom));
    if(usdBlocked){candidate=null;info.reason='Blok news USD (30 menit sebelum & sesudah)';}
    else info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu konfirmasi H1 4.6.69 · 13–19 WIB';

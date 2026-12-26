@@ -13,7 +13,7 @@ export async function GET(){
   if(!sql)throw Error();
   const feed=await board(sql,'public_feed',false,true,afterMarketCommit(sql,after,telegram));
   if(feed)await dayBook(sql,after);
-  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.57_XAU-4.6.46",build:"azusa-crypto-outlook-dec26"},{headers});}
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.57_XAU-4.6.46",build:"azusa-outlook-dec26-r2"},{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{headers,status:503});
 }

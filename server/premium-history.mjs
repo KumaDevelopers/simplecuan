@@ -1,3 +1,4 @@
+import {fxIssue} from '../lib/market-selection.mjs';
 import decemberReplay from './premium-dec-replay.json' with {type:'json'};
 // One bounded pair at a time, independently of the LIVE scan. All decisions use
 // candles closed at the historical decision timestamp; never publish SIM as LIVE.
@@ -7,7 +8,7 @@ import {aggregateBars} from '../lib/instruments.mjs';
 import {day,forexWeekday} from '../lib/market-policy.mjs';
 import {detailStart,midnight} from '../lib/market-history.mjs';
 export const premiumHistoryStart=midnight('2026-12-11');
-export function replayCandidates(id,raw,start,end,newsWindows=[]){
+export function replayCandidates(id,raw,start,end,newsWindows=[],selectiveFrom=Infinity){
  const closed=bars=>bars.filter(b=>b.closed&&b.end<=end).sort((a,b)=>a.time-b.time);
  const m=closed(raw['15m']),d=closed(raw['1d']);
  const all={'15m':m,'30m':aggregateBars(m,'30m'),'1h':aggregateBars(m,'1h'),'4h':closed(raw['4h']),'1d':d,'1w':aggregateBars(d,'1w')};
@@ -19,6 +20,7 @@ export function replayCandidates(id,raw,start,end,newsWindows=[]){
   const t=hours[i].end;
   if(t<start||t>=end)continue;
   const window=hours.slice(i-13,i+1); if(window.some((b,k)=>k&&b.time!==window[k-1].end))continue; const s=propose(id,{'1h':window,'4h':all['4h'].filter(b=>b.end<=t)},t);
+  if(s&&t>=selectiveFrom&&fxIssue(s,{'1h':window,'4h':all['4h'].filter(b=>b.end<=t)}))continue;
   if(s&&/USD/i.test(id)&&(goldNewsWatch(newsWindows,t)||goldNewsWatch(newsWindows,s.validFrom)))continue;
   if(s)candidates.push(advance({...s,mode:'technical-replay'},hours.slice(i+1),newsWindows));
  }
@@ -69,7 +71,7 @@ export async function resumePremiumHistory(fx,now,history,newsWindows=[]){
     const until=Math.min(plan.end,from+9*86400);
     const [m,h,d]=await Promise.all([history(id,'15m',1000,until),history(id,'4h',120,until),history(id,'1d',180,until)]);
     const hours=m[0]?.time>from-16*3600?await Promise.resolve().then(()=>history(id,'1h',300,until)).catch(()=>[]):[];
-    const result=replayCandidates(id,{'1h':hours,'15m':m,'4h':h,'1d':d},from,until,newsWindows);
+    const result=replayCandidates(id,{'1h':hours,'15m':m,'4h':h,'1d':d},from,until,newsWindows,fx.selectiveFrom);
     if(!result.hourly)throw Error('Candle pemanasan kurang');
     const prior=pairs[id];
     const complete=until===plan.end;

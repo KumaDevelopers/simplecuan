@@ -1,4 +1,5 @@
 "use client";
+import {GoldenDownload} from "./market-downloads";
 import { logoutAnimated } from "./sc-session-watch";
 import { useSiteTheme } from "./use-site-theme";
 import {PremiumPanel,useBoard} from "./sc-golden-page";
@@ -342,7 +343,7 @@ export default function Terminal() {
   };
   const saveScript = (script: Script) => setScripts(values => values.some(value => value.id === script.id) ? values.map(value => value.id === script.id ? script : value) : [...values, script]);
   function runScript(script: Script, targetSymbol=market.id) {
-    if (!supportsGoldenMarket(targetSymbol) && isGoldenCompanion(script)) { tell("Indikator Golden hanya tersedia di Gold dan Bitcoin."); return; }
+    if (!supportsGoldenMarket(targetSymbol) && isGoldenCompanion(script)) { tell("Indikator Golden hanya tersedia di Gold dan crypto."); return; }
     const next: Indicator = { uid: crypto.randomUUID(), kind: script.id, length: 20, multiplier: 2, color: PALETTE[indicators.length % PALETTE.length], visible: true, width: 2, opacity: 100, frame: "" };
     const preview = activateScriptConfig(indicators, next, MAX_ACTIVE);
     if (!preview.accepted) { tell("Gunakan maksimal 10 slot indikator per chart."); return; }
@@ -606,26 +607,7 @@ export default function Terminal() {
                   const {closed,wins,winRate}=day.outcomes;
                   return <p className="golden-replay-note">Gabungan · {mergedDaily.today} WIB · {day.issued.totalSignals} rilis · {day.fills} terisi · {wins} menang dari {closed} selesai · WR {winRate==null?"—":winRate.toFixed(1)+"%"} (target 65–70%)</p>;
                 })()}
-                <button className="subtle-button" disabled={!golden.report || golden.loading} onClick={() => {
-                  const report = golden.report;
-                  if (!report) return;
-                  const frames = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, data.bars.slice(-(market.category === "Crypto" ? 400 : 180)).map(b => ({time:b.time,end:b.end,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume,closed:b.closed}))]));
-                  const frameAvailability = Object.fromEntries(Object.entries(golden.frames).map(([tf, data]) => [tf, {available:!data.error,checkedAt:data.checkedAt}]));
-                  const replayReport = golden.replayReport;
-                  download(`Golden-Diagnostic-${market.id}-${Math.floor(report.evaluatedAt)}.json`, JSON.stringify({
-                    schemaVersion: 3, btcReview:golden.btcReview, combined:{review:"LIVE + SIM",daily:mergedDaily,signals:merged}, combinedOriginal:merged, serverRevision:golden.revision, engineVersion: goldenStrategyVersion(market.id), reportVersion: report.version, forexTargetProfile:golden.forexTargetProfile,
-                    market: market.id, source: golden.source, asOf: report.evaluatedAt,
-                    frames, frameAvailability, costs: selectedCosts, fundamental: report.fundamental, newsSchedule: golden.newsSchedule, newsWatch: report.newsWatch,
-                    diagnostics: report.diagnostics, rejections: report.rejections, coverage: report.coverage,
-                    metrics: report.metrics, daily: report.daily, signals: report.signals,
-                    ...(market.id === "XAUUSD" ? {goldSimArchives: golden.goldSimArchives, goldRecoveryBooks: golden.goldRecoveryBooks} : {}),
-                    replay: replayReport ? { version: replayReport.version, mode: "technical-replay", asOf: replayReport.evaluatedAt,
-                      sessionRecovery: golden.replaySession, checkpointStartedAt: golden.replayCheckpoint?.startedAt ?? null,
-                      metrics: replayReport.metrics, daily: replayReport.daily, signals: replayReport.signals, diagnostics: replayReport.diagnostics,
-                      rejections: replayReport.rejections, coverage: replayReport.coverage, assumptions: replayReport.assumptions } : null,
-                    note: "signals dan metrics adalah ledger LIVE semua versi penerbitan; replay adalah simulasi teknikal terpisah. Skor konfluensi bukan probabilitas win. Statistik gabungan ada di combined. Target 65–70% belum terverifikasi."
-                  }, null, 2), "application/json");
-                }}>Unduh diagnostik OHLC Golden</button>
+                <GoldenDownload symbol={market.id} state={golden}/>
                 <label className="golden-replay-note golden-watch-toggle"><input type="checkbox" checked={showGoldenWatch} onChange={e => setShowGoldenWatch(e.target.checked)}/> Tampilkan kandidat WATCH</label>
               </div>}
               {premiumMarket&&<div className="manager-entry"><div className="manager-row"><span className="plot-dot" style={{background:"#dfba74"}}/><div className="manager-title"><strong>Azusa Premium · Native v4.6.52 · UI {GOLDEN_UI_VERSION}</strong><small>Scanner server · M15–W1 · {market.id}</small><small>{premium.feed?.diagnostics?.[market.id]?.reason??"Menunggu data"}</small></div><button className="subtle-button" onClick={()=>togglePremium(()=>true)}>Gunakan Premium native</button><button className="icon-btn tiny" title={premiumVisible?"Sembunyikan Azusa Premium":"Tampilkan Azusa Premium"} onClick={()=>togglePremium(v=>!v)}>{premiumVisible?<Eye size={16}/>:<EyeOff size={16}/>}</button></div><p className="golden-replay-note">{chartGoldenSignals.filter(isOpenGoldenSignal).length} aktif/pending · {signalLabels} label sinyal</p><a className="subtle-button" href="/api/market?diagnostic=premium" download="Azusa-Premium-diagnostic.json">Unduh diagnostik OHLC Premium</a></div>}

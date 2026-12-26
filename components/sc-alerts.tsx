@@ -71,10 +71,10 @@ function AlertFeed({children}:{children:ReactNode}){
      const href=data.username?"/portal/"+(topic==="hasil"?"golden":topic):"/prediksi-news";
      const opened=path===href;
      const previous=read(key);
-     const {state,fresh}=reconcile(previous,items,opened,topic==="update");
+     const {state,fresh}=reconcile(previous,items,opened,topic==="update"||topic==="market");
      if(JSON.stringify(previous)!==JSON.stringify(state))write(key,state);
      result[topic]=state.unread.length;
-     if(!fresh.length||(data.role==="admin"&&topic!=="prediksi")||(!data.username&&topic!=="prediksi"))continue;
+     if(!fresh.length||(topic==="market"&&!previous)||(data.role==="admin"&&topic!=="prediksi")||(!data.username&&topic!=="prediksi"))continue;
      const title=items.find(i=>i.id===fresh[0])?.title??types[topic].label;
      play(topic,batch.length*.52);
      batch.push({topic,href,title:title+(fresh.length>1?" · +"+(fresh.length-1)+" lainnya":""),key:++seq.current});

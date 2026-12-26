@@ -31,9 +31,13 @@ export async function GET(req:NextRequest){
   const data=await board(sql,isDiag?'diagnostic':'members',false,true,afterMarketCommit(sql,after,telegram));
   const book=await dayBook(sql,after);
   const view=data?{...board21(data,book),pending21:!book?.BTCUSDT}:data;
-  const scoped=isDiag?filterDiagnostic(view,diagParam):automatic23(view);
+  const scoped=automatic23(view);
   const merged=withForexArchive(scoped);
   if(merged?.rows)merged.rows=seasonRows([...merged.rows,...(merged.live23??[])]);
+  if(isDiag&&!job&&merged){
+   const name=diagParam==='golden'?'Golden':'Premium';
+   return Response.json(filterDiagnostic(merged,diagParam),{headers:{...headers,'Content-Disposition':'attachment; filename="Azusa-'+name+'-diagnostic.json"'}});
+  }
   return Response.json(job?{at:data?.at}:merged??{error:'Menunggu pemindaian.'},{headers,status:data?200:503});
  }catch{return Response.json({error:'Signal Market belum tersedia.'},{headers,status:503})}
 }

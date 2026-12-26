@@ -1,6 +1,8 @@
 import {belowTarget} from '../lib/market-selection.mjs';
 import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
-import {firstDay,inSeason,seasonRows} from '../lib/market-december.mjs';
+import {decemberBooks} from './pair-december.mjs';
+import {pairRules} from "../lib/pair-rules.mjs";
+import {firstDay,firstTime,inSeason,seasonRows} from '../lib/market-december.mjs';
 import {liveBook} from './live-review.mjs';
 import {reviewVersion} from '../lib/live-review.mjs';
 import {goldRollback} from '../lib/golden-engine.mjs';
@@ -89,7 +91,7 @@ export async function scanMarket(symbol,prior){
     await Promise.all(['1m','5m'].map(async tf=>{
      if(frames[tf][0].time>oldest)extra[tf]=await backfill(tf,frames[tf],Math.min(3500,180+Math.ceil((now-oldest)/seconds[tf])),history);
     }));
-   }else if(frames['5m'][0].time>oldest)extra['5m']=await extendBtcHistory('5m',frames['5m'],history);
+   }else if(symbol==='BTCUSDT'&&frames['5m'][0].time>oldest)extra['5m']=await extendBtcHistory('5m',frames['5m'],history);
    data.liveReviews=liveBook(data.report.signals,data.liveReviews,extra,now,sharedOptions);
    data.reviewRetryAt=now+300;
   }
@@ -119,7 +121,7 @@ export function resolveBookDirections(report,replay,frames,at){
  if(!report.signals.some(s=>s.status==='active'))sync(report,active(replay));
  sync(replay,report.signals.filter(s=>!s.directionHeld && ['active','pending'].includes(s.status)));
 }
-export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
+export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf,{useDecember=true}={}){
  const gold=symbol==='XAUUSD',market=byId[symbol],source=gold?'biquote MT5':'Binance Spot';
  const frames={},bars={},frameAvailability={};
  for(const tf of gold?[...GOLDEN_FRAMES,'1m']:GOLDEN_FRAMES){
@@ -161,6 +163,13 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    gold&&!upgrade?prior?.replayReport:null;
  const sim={...input,mode:'technical-replay',asOf:Math.floor(asOf),options:{...options,replayFrom:checkpoint?.evaluatedAt},
    previousSignals:(checkpoint?.signals??[]).filter(keep)};
+ const pairHistory=Object.hasOwn(pairRules,symbol);
+ const book=useDecember&&asOf>=decemberBooks[symbol]?.at?decemberBooks[symbol]:null;
+ const revision=book?2:1;
+ const refreshPair=pairHistory&&prior?.pairHistoryRevision!==revision;
+ const historical=book?.signals.filter(s=>!['pending','active'].includes(s.status)&&keep(s))??[];
+ const pendingIds=new Set(book?.signals.filter(s=>['pending','active'].includes(s.status)).map(s=>s.id));
+ if(pairHistory)sim.options.pairRulesFrom=firstTime;
  const rebuild=gold&&(rollback||!checkpoint||asOf-checkpoint.evaluatedAt>=7200);
  if(!gold){
    sim.frames={...bars};
@@ -171,8 +180,8 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  }
  const rebuilt=rebuild?replayGoldWindows({...sim,frames:historyBars}):null;
  const key=gold?null:btcReplayKey(sim);
- let replayReport=rebuilt?.report??restoreBtcReplay(prior,key,sim);
- if(!replayReport&&!gold&&compatibleCheckpoint(symbol,prior?.replayReport?.version)&&prior?.btcMemo&&canResumeBtc(prior,asOf)){
+ let replayReport=rebuilt?.report??(refreshPair?null:restoreBtcReplay(prior,key,sim));
+ if(!refreshPair&&!replayReport&&!gold&&compatibleCheckpoint(symbol,prior?.replayReport?.version)&&prior?.btcMemo&&canResumeBtc(prior,asOf)){
    // Resume at the last observed M5 close, including delayed bars after an outage.
    const cursor=prior.replayReport.coverage['5m'].lastClosedAt;
    if(sim.frames['5m'].some(b=>b.closed&&b.end===cursor)){
@@ -180,7 +189,21 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
      sim.previousSignals=(prior.btcMemo?.signals??prior.replayReport.signals).filter(keep);
    }
  }
+ if(refreshPair&&book){
+   sim.options.replayFrom=Math.floor(book.at);
+   sim.previousSignals=structuredClone(book.signals.filter(s=>keep(s)&&
+     (!pendingIds.has(s.id)||s.expiresAt>=sim.frames['5m'][0].time)));
+ }
  replayReport??=evaluateGoldenSignals(sim);
+ // Only supersede old SIM decisions with a closed source candle and full indicator warmup.
+ const covered=new Map();
+ if(refreshPair&&!book&&prior?.replayReport){
+   for(const tf of ['5m','15m','30m','1h','4h']){
+     if(replayReport.coverage[tf]?.status!=='ready')throw Error('Riwayat belum siap '+symbol+' '+tf);
+     const closed=sim.frames[tf].filter(b=>b.closed&&b.end<=sim.asOf);
+     covered.set(tf,new Set(closed.slice(replayReport.limits.minWarmup-1).map(b=>b.end)));
+   }
+ }
  for(const book of [report,replayReport]){
    if(book.signals.some(s=>!keep(s))){
     book.signals=book.signals.filter(keep);
@@ -199,13 +222,13 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
    resolveBookDirections(report,replayReport,frames,at);
  }
  // Preserve settled BTC observations when a rolling OHLC window loses its warmup.
- if(!gold&&prior?.replayReport&&prior?.btcGuardRevision===btcGuardRevision){
+ if(!gold&&prior?.replayReport&&(refreshPair||prior?.btcGuardRevision===btcGuardRevision)){
    // Rebuild the covered window after an engine upgrade. Never replace LIVE entries.
    const first=sim.frames['5m'].find(b=>b.closed)?.time;
    const ready=Number.isFinite(first)&&['5m','15m','30m','1h'].every(tf=>replayReport.coverage[tf]?.status==='ready');
    const rebuildFrom=ready?Math.max(first+400*300,asOf-5*86400):Infinity;
    const settled=new Map(prior.replayReport.signals.filter(s=>keep(s)&&
-     (compatibleCheckpoint(symbol,s.version)||s.createdAt<rebuildFrom)&&['tp','sl','cut'].includes(s.status)&&Number.isFinite(s.r)).map(s=>[s.id,s]));
+     (book?s.createdAt>book.at||pendingIds.has(s.id):refreshPair?!covered.get(s.timeframe)?.has(s.sourceClosedAt):compatibleCheckpoint(symbol,s.version)||s.createdAt<rebuildFrom)&&['tp','sl','cut'].includes(s.status)&&Number.isFinite(s.r)).map(s=>[s.id,s]));
    // Only replace SIM results when this replay positively re-evaluated the setup.
    // Absence from the rolling window alone is never a reason to drop history.
    if(symbol==='BTCUSDT'){
@@ -231,6 +254,14 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
      replayReport.daily=goldenDailyReport(replayReport.signals,replayReport.evaluatedAt,summarizeGoldenSignals,replayReport.mode,GOLDEN_FRAMES,replayReport.coverage);
    }
  }
+ // Pin only the completed diagnostic window, never the current totals or LIVE orders.
+ if(book&&historical.length){
+   const ids=new Set(historical.map(s=>s.id));
+   const later=replayReport.signals.filter(s=>!ids.has(s.id)&&(s.createdAt>book.at||pendingIds.has(s.id)));
+   replayReport={...replayReport,signals:[...structuredClone(historical),...later].sort((a,b)=>a.createdAt-b.createdAt)};
+   replayReport.metrics=summarizeGoldenSignals(replayReport.signals,replayReport.mode);
+   replayReport.daily=goldenDailyReport(replayReport.signals,replayReport.evaluatedAt,summarizeGoldenSignals,replayReport.mode,GOLDEN_FRAMES,replayReport.coverage);
+ }
  const archive=upgrade?{version:prior.replayReport.version,asOf:prior.replayReport.evaluatedAt,signals:prior.replayReport.signals}:prior?.previousGoldSim;
  // Preserve historical books separately from active strategy and its metrics.
  const replaySession=gold&&rebuilt?{asOf:replayReport.evaluatedAt,steps:rebuilt.steps,partial:(!checkpoint||prior?.replaySession?.partial===true)&&
@@ -238,6 +269,6 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf){
  const history=gold?{...(replaySession?{replaySession}:{}),goldSimArchives:retainGoldSimArchives(prior,replayReport,asOf,cutoff).map(b=>({...b,signals:b.signals.filter(keep)})),
    goldRecoveryBooks:recoveredGoldBooks.filter(b=>b.asOf<=asOf&&b.asOf>=cutoff).map(b=>({...b,signals:b.signals.filter(keep)}))}:{};
  const memo=raw?{btcMemo:{key,...(raw.signals.length!==replayReport.signals.length||raw.signals.some((s,i)=>s!==replayReport.signals[i])?raw:{})}}:{};
- return {selectiveFrom,...(!gold?{btcGuardRevision}:{goldGuardRevision}),liveReviews:liveBook(report.signals,prior?.liveReviews,historyBars,asOf,sharedOptions),compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>!Number.isFinite(s.createdAt)||inSeason(s)).filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+ return {...(pairHistory?{pairHistoryRevision:revision}:{}),selectiveFrom,...(!gold?{btcGuardRevision}:{goldGuardRevision}),liveReviews:liveBook(report.signals,prior?.liveReviews,historyBars,asOf,sharedOptions),compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>!Number.isFinite(s.createdAt)||inSeason(s)).filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
    newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
 }

@@ -168,7 +168,7 @@ function Results({feed,pair,side=false,forexOnly=false}:{forexOnly?:boolean;feed
  </div>}
  <b aria-live="polite">{title} · WIB</b>
  {!ready?failed?<div role="alert">Arsip belum termuat. <button onClick={retry}>Coba lagi</button></div>:<small>Memuat statistik arsip…</small>:<>
- <div className="sm-stats">{Object.entries({'Profit':t.profit+' pip','Winrate':t.wr==null?'—':t.wr+'%','Rugi total':t.loss+' pip','SL':t.slPips+' pip','Neto':t.net+' pip','Jumlah TP':t.tp,'Jumlah SL':t.sl,'Cut profit':t.cp,'Cut loss':t.cl,'Selesai':t.n,'Cancel':t.cancel,'Data terputus':t.missing}).map(([k,v])=><span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
+ <div className="sm-stats">{Object.entries({'Profit':t.profit+' pip','Winrate':t.wr==null?'—':t.wr.toLocaleString('id-ID')+'%','Rugi total':t.loss+' pip','SL':t.slPips+' pip','Neto':t.net+' pip','Jumlah TP':t.tp,'Jumlah SL':t.sl,'Cut profit':t.cp,'Cut loss':t.cl,'Selesai':t.n,'Cancel':t.cancel,'Data terputus':t.missing}).map(([k,v])=><span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
  {t.n>0&&<small>Rata-rata neto {(t.net/t.n).toFixed(2)} pip per posisi · Profit factor {t.loss<0?(t.profit/Math.abs(t.loss)).toFixed(2):'—'}</small>}
  <small>{t.wins} menang dari {t.n} posisi selesai. Impas masuk jumlah selesai.</small>
  {period==='day'&&!hasOld&&t.n>0&&<section className="sm-months">
@@ -179,7 +179,7 @@ function Results({feed,pair,side=false,forexOnly=false}:{forexOnly?:boolean;feed
  const losses=list.filter(s=>(s.pips??0)<0).length;
  if(!u.n)return null;
  return <div key={m} className="sm-stats">
- <span><small>{m} · {u.wins}/{u.n} menang</small><b>{u.wr}%</b></span>
+ <span><small>{m} · {u.wins}/{u.n} menang</small><b>{u.wr?.toLocaleString("id-ID")}%</b></span>
  <span><small>TP / SL</small><b>{u.tp} / {u.sl}</b></span>
  <span><small>Cut profit / Cut loss</small><b>{u.cp} / {u.cl}</b></span>
  <span><small>Profit</small><b>+{u.profit} pip</b></span>
@@ -220,7 +220,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  <div className="golden-signal-list">{groups[filter].slice(0,shown).map(s=><SignalCard key={s.id} signal={s} market={byId[pair]} timezone={timezone} selected={selectedId===s.id} onClick={()=>onSelect(s.id)}/>)}
  {!groups[filter].length&&<div className="golden-empty"><Clock3 size={22}/><strong>{!data.feed?'Memeriksa candle H1':filter===0?'Belum ada setup Premium aktif':'Belum ada hasil pada filter ini'}</strong><p>{data.error?'Periksa sambungan server.':info?.reason||'Menunggu candle dan riwayat.'}</p></div>}
  {groups[filter].length>shown&&<button className="subtle-button golden-more" onClick={()=>more(shown+30)}>Tampilkan lainnya</button>}</div>
- {data.feed&&<details className="golden-details"><summary>Performa dan statistik</summary><div className="golden-daily"><div className="golden-metrics">{(()=>{const t=combineStats([counters(rows)]);return <div><small>WR gabungan · {pair}</small><strong className={t.wr!=null&&t.wr>=60?'golden-day-good':'golden-day-bad'}>{t.wr==null?'—':t.wr+'%'}</strong><small>{t.tp} TP · {t.sl} SL · {t.cp} CUT PROFIT · {t.cl} CUT LOSS</small><small>Neto {t.net} pip · {t.n} selesai</small></div>})()}</div><p className="golden-validation">Riwayat per tanggal, minggu dan bulan tersedia di atas. Pengaturan tampil hanya menyembunyikan label chart, bukan menghentikan scanner server.</p></div></details>}
+ {data.feed&&<details className="golden-details"><summary>Performa dan statistik</summary><div className="golden-daily"><div className="golden-metrics">{(()=>{const t=combineStats([counters(rows)]);return <div><small>WR gabungan · {pair}</small><strong className={t.wr!=null&&t.wr>=60?'golden-day-good':'golden-day-bad'}>{t.wr==null?'—':t.wr.toLocaleString('id-ID')+'%'}</strong><small>{t.tp} TP · {t.sl} SL · {t.cp} CUT PROFIT · {t.cl} CUT LOSS</small><small>Neto {t.net} pip · {t.n} selesai</small></div>})()}</div><p className="golden-validation">Riwayat per tanggal, minggu dan bulan tersedia di atas. Pengaturan tampil hanya menyembunyikan label chart, bukan menghentikan scanner server.</p></div></details>}
  </section>
 }
 export default function GoldenPage(){

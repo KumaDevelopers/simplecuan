@@ -134,6 +134,8 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
   const blocked = useMemo(() => goldBookConflictFrames(state.signals, state.replayReport?.signals ?? []), [state.signals, state.replayReport]);
   const asOf=goldenRecentAsOf(state);
   const rows=useMemo(()=>currentRows(state),[state]);
+  const perf=useMemo(()=>chartTotals(rows,market),[rows,market]);
+  const wr=perf.wr==null?'—':perf.wr.toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
   const daily=useMemo(()=>combinedDaily(rows,asOf),[rows,asOf]);
   const groups=statusGroups(state,rows);
   const filter=selectedFilter??(groups.open.length?"open":"closed");
@@ -148,7 +150,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
     dollar?.direction === -1 ? "Melemah · prioritas BUY XAUUSD" : "Netral";
   return <section className="golden-panel">
     <div className="golden-panel-heading"><div><span className="golden-eyebrow">UI v{GOLDEN_UI_VERSION} · Mesin v{goldenStrategyVersion(market.id)} · Server {state.report?.version?'v'+state.report.version:'menunggu'}</span><h3><Sparkles size={18}/>Azusa Golden</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
-    <div className="golden-summary"><span>{market.id} · {market.id === "XAUUSD" ? "M5–W1 · verifikasi limit M1/M5" : market.category === "Crypto" ? "Crypto · regime adaptif M5–W1" : market.category === "Forex" ? "Forex · pullback & range" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
+    <div className="golden-summary"><span>{market.id} · {["ETHUSDT","SOLUSDT","XRPUSDT"].includes(market.id) ? `WR ${wr} · ${perf.wins}/${perf.n} menang · LIVE + SIM` : market.id === "XAUUSD" ? "M5–W1 · verifikasi limit M1/M5" : market.category === "Crypto" ? "Crypto · regime adaptif M5–W1" : market.category === "Forex" ? "Forex · pullback & range" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
     {(market.category==="Crypto"||market.id==="XAUUSD")&&state.report&&state.report.version!==goldenStrategyVersion(market.id)&&<p className="golden-notice">Server masih v{state.report.version}. Menunggu pemindaian v{goldenStrategyVersion(market.id)}. Jika memakai worker eksternal, perbarui dan restart worker.</p>}
     {!state.supported && <p className="golden-notice">Mesin ini tersedia untuk crypto, logam, dan forex. Data yield / indeks belum digunakan sebagai setup.</p>}
     <div className={"golden-context " + (newsWatch || state.context.blocked ? "waiting" : "ready")}>
@@ -173,7 +175,7 @@ export function GoldenPanel({ state, replayForDisplay, market, timezone, selecte
 
     <GoldenDailyPanel rows={rows} market={market} gold={market.id==="XAUUSD"} live={daily} asOf={asOf}/>
     {state.replayStorageError && <p className="golden-notice">{state.replayStorageError}</p>}
-    <div className="golden-metrics">{(()=>{const t=chartTotals(rows,market);return <div><small>LIVE + SIM · Semua periode</small><strong>{t.wr==null?'—':t.wr+'%'} · {t.net} pip</strong><small>{t.wins} menang dari {t.n} selesai</small></div>})()}</div>
+    <div className="golden-metrics">{(()=>{const t=perf;return <div><small>LIVE + SIM · Semua periode</small><strong>{wr} · {t.net} pip</strong><small>{t.wins} menang dari {t.n} selesai</small></div>})()}</div>
     <div className="golden-coverage" aria-label="Kesiapan timeframe">{Object.keys(tfNames).map(frame => {
       const coverage = state.report?.coverage?.[frame] as { bars?: number; cap?: number; status?: string } | undefined;
       const error = state.frames[frame]?.error;

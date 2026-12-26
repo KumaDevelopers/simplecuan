@@ -1,7 +1,7 @@
 "use client";
 import {BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[{id:'exit-r4-dec26',title:'Exit ETH, SOL dan XRP diperbarui',date:'26 Desember 2026',changes:[
- {Icon:Settings2,title:'TP atau SL tanpa trailing',body:'Sinyal baru ETH, SOL dan XRP ditahan sampai TP atau SL, tanpa trailing dan tanpa cut loss struktur. Kerugian per posisi bisa mencapai SL penuh. Target ETH dan XRP lebih dekat. Sinyal lama tidak berubah.'}
+ {Icon:Settings2,title:'TP atau SL tanpa trailing',body:'Sinyal baru ETH, SOL dan XRP ditahan sampai TP atau SL, tanpa trailing dan tanpa cut loss struktur. Kerugian per posisi bisa mencapai SL penuh. Target ETH dan XRP lebih dekat. Riwayat SIM mengikuti aturan ini jika candle tersedia. Catatan LIVE tetap asli.'}
 ]},{id:'quarter-r3-dec26',title:'Target kuartalan dan metode ETH, SOL, XRP',date:'26 Desember 2026',changes:[
  {Icon:ChartNoAxesCombined,title:'Prediksi Market per kuartal',body:'Target swing Q1 sampai Q4 2027 beserta rentangnya, dihitung dari candle mingguan. Ini proyeksi statistik, bukan jaminan harga.'},
  {Icon:Settings2,title:'Metode baru ETH, SOL dan XRP',body:'Tiap pair punya saringan entry sendiri sesuai tren, volume dan timeframe. Jumlah sinyal lebih sedikit. Hasil uji memakai data pendek dan tidak menjamin hasil berikutnya.'},

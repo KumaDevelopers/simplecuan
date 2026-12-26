@@ -48,6 +48,7 @@ test('pair rules are forward-only and removed pairs stay hidden',()=>{
  assert.match(pairRules.SOLUSDT.issue({...s,cryptoRegime:{volRatio:1,efficiency:.3}}),/volume/);
  assert.match(pairRules.XRPUSDT.issue({...s,htf:[{trend:-1}]}),/XRP/);
  assert.equal(scaleTarget(s,1.5,2).tp,115);
+ for(const rule of Object.values(pairRules))assert.equal(rule.protect,false);
 });
 test('all crypto pairs use their own native pip unit',()=>{
  for(const [id,p] of Object.entries(cryptoPips)){

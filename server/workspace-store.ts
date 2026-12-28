@@ -29,6 +29,9 @@ export async function workspaceInput(request: Request): Promise<Response | { rev
     const input = await request.text();
     if (Buffer.byteLength(input) > maxBytes) return workspaceReply({ error: "Workspace melebihi batas transfer." }, 413);
     const payload = JSON.parse(input);
+    const {scripts,indicators}=payload?.snapshot??{};
+    if (!Array.isArray(scripts)||!Array.isArray(indicators)||scripts.length>10||indicators.filter(i=>i?.visible).length>5)
+      return workspaceReply({error:"Maksimal 10 indikator tersimpan dan 5 aktif."},400);
     if (payload?.snapshot?.version === 1 && Number.isSafeInteger(payload.revision)
       && payload.revision >= 0 && payload.revision < 2_147_483_647) {
       return { revision: payload.revision, snapshot: payload.snapshot };

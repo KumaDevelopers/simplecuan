@@ -1,6 +1,14 @@
 "use client";
-import {BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
-export const updates=[{id:'xrp-r7-dec26',title:'XRP mulai dari M15',date:'26 Desember 2026',changes:[{Icon:Settings2,title:'Filter entry XRP',body:'Azusa Golden melewati entry XRP M5. Riwayat SIM XRP telah disesuaikan hingga 26 Desember pukul 08.55 WIB. Riwayat LIVE tetap asli.'}]},{id:'exit-r4-dec26',title:'Exit ETH, SOL dan XRP diperbarui',date:'26 Desember 2026',changes:[
+import {useRef,useState} from "react";
+import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
+export const updates=[
+ {id:'workspace-dec28-r1',title:'Indikator, notifikasi dan Azusa Golden',date:'28 Desember 2026',changes:[
+  {Icon:Settings2,title:'10 tersimpan, 5 aktif',body:'Simpan hingga 10 indikator pribadi dan gunakan maksimal 5 sekaligus per chart. Indikator lama yang melebihi batas aktif dijeda tanpa dihapus.'},
+  {Icon:BellRing,title:'Notifikasi sinyal dan enam nada baru',body:'Sinyal aktif ditandai LIVE atau SIM. Buka menu untuk menghapus angka di sampingnya. Item baru berikutnya dihitung dari 1. Coba setiap nada di menu Suara.'},
+  {Icon:ChartNoAxesCombined,title:'Retest XAUUSD di M5',body:'Azusa Golden memeriksa retest Fibonacci 61,8% di dekat EMA20. Sinyal tetap memerlukan konfirmasi tren, zona dan risiko. Jumlahnya bergantung pada kondisi pasar.'},
+  {Icon:Settings2,title:'Arsip Info Update',body:'Setiap halaman memuat hingga lima pembaruan. Gunakan nomor halaman untuk melihat catatan sebelumnya.'}
+ ]},
+{id:'xrp-r7-dec26',title:'XRP mulai dari M15',date:'26 Desember 2026',changes:[{Icon:Settings2,title:'Filter entry XRP',body:'Azusa Golden melewati entry XRP M5. Riwayat SIM XRP telah disesuaikan hingga 26 Desember pukul 08.55 WIB. Riwayat LIVE tetap asli.'}]},{id:'exit-r4-dec26',title:'Exit ETH, SOL dan XRP diperbarui',date:'26 Desember 2026',changes:[
  {Icon:Settings2,title:'TP atau SL tanpa trailing',body:'Sinyal baru ETH, SOL dan XRP ditahan sampai TP atau SL, tanpa trailing dan tanpa cut loss struktur. Kerugian per posisi bisa mencapai SL penuh. Target ETH dan XRP lebih dekat. Riwayat SIM mengikuti aturan ini jika candle tersedia. Catatan LIVE tetap asli.'}
 ]},{id:'quarter-r3-dec26',title:'Target kuartalan dan metode ETH, SOL, XRP',date:'26 Desember 2026',changes:[
  {Icon:ChartNoAxesCombined,title:'Prediksi Market per kuartal',body:'Target swing Q1 sampai Q4 2027 beserta rentangnya, dihitung dari candle mingguan. Ini proyeksi statistik, bukan jaminan harga.'},
@@ -22,8 +30,40 @@ export const updates=[{id:'xrp-r7-dec26',title:'XRP mulai dari M15',date:'26 Des
  {Icon:Settings2,title:'Kenali notifikasi dari suaranya',body:'Suara aktif otomatis. Setiap kategori punya nada sendiri. Pemberitahuan hilang setelah 5 detik atau saat Anda menekan ×. Prediksi publik juga memberi tanda kepada pengunjung saat tayang.'},
  {Icon:ChartNoAxesCombined,title:'Azusa Premium 4.6.55',body:'Sinyal Forex kembali mengikuti momentum H1 pukul 13.00–19.00 WIB dengan order stop. Replay SIM menggunakan versi 4.6.55. Order LIVE sebelumnya tetap mengikuti aturan awal.'}
 ]}];
+const pageSize=5;
 export default function Updates(){
- return <section className="sc-updates"><div className="sc-portal-title"><div><p>WORKSPACE</p><h1>Info Update</h1></div></div>
- {updates.map(u=><article className="panel" key={u.id}><small>{u.date}</small><h2>{u.title}</h2>
- {u.changes.map(({Icon,title,body})=><div className="sc-change" key={title}><span><Icon size={21}/></span><div><h3>{title}</h3><p>{body}</p></div></div>)}</article>)}</section>
+ const [page,setPage]=useState(1);
+ const heading=useRef<HTMLHeadingElement>(null);
+ const pages=Math.ceil(updates.length/pageSize);
+ const start=(page-1)*pageSize;
+ const visible=updates.slice(start,start+pageSize);
+ function go(next:number){
+  if(next===page||next<1||next>pages)return;
+  setPage(next);
+  requestAnimationFrame(()=>{
+   heading.current?.focus({preventScroll:true});
+   heading.current?.scrollIntoView({block:'start'});
+  });
+ }
+ function controls(position:string){
+  return <div className="release-controls">
+   <span role={position==='atas'?'status':undefined}>{start+1}–{start+visible.length} dari {updates.length} pembaruan</span>
+   {pages>1&&<div role="navigation" aria-label={'Halaman pembaruan '+position}>
+    <button type="button" disabled={page===1} aria-label="Halaman sebelumnya" onClick={()=>go(page-1)}><ChevronLeft size={18}/></button>
+    {Array.from({length:pages},(_,i)=>i+1).filter(n=>Math.abs(n-page)<=2).map(n=>
+     <button type="button" key={n} aria-label={'Halaman '+n} aria-current={page===n?'page':undefined} onClick={()=>go(n)}>{n}</button>)}
+    <button type="button" disabled={page===pages} aria-label="Halaman berikutnya" onClick={()=>go(page+1)}><ChevronRight size={18}/></button>
+   </div>}
+  </div>
+ }
+ return <section className="sc-updates">
+  <div className="sc-portal-title"><div><p>WORKSPACE</p><h1 ref={heading} tabIndex={-1}>Info Update</h1></div></div>
+  {controls('atas')}
+  {visible.map(u=><article className="panel" key={u.id}>
+   <div className="release-date">{u.date}{u===updates[0]&&<span>Terbaru</span>}</div>
+   <h2>{u.title}</h2>
+   {u.changes.map(({Icon,title,body})=><div className="sc-change" key={title}><span><Icon size={20}/></span><div><h3>{title}</h3><p>{body}</p></div></div>)}
+  </article>)}
+  {controls('bawah')}
+ </section>
 }

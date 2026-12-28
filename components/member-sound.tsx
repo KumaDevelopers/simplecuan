@@ -4,12 +4,12 @@ import {Volume2,VolumeX,Play,BellRing,Newspaper,Radio,Megaphone,Check,AudioLines
 import './member-sound.css';
 
 const channels={
- market:{name:'Prediksi Market',notes:[440,659,988,1318],icon:Radio},
- hasil:{name:'Hasil sinyal',notes:[1047,784,523],icon:BellRing},
- golden:{name:'Sinyal aktif',notes:[784,1175],icon:BellRing},
- prediksi:{name:'Prediksi News',notes:[660,880,1320],icon:Radio},
- berita:{name:'Berita pasar',notes:[587,494],icon:Newspaper},
- update:{name:'Info Update',notes:[523,659,784],icon:Megaphone}
+ market:{name:'Prediksi Market',notes:[370,466,554],icon:Radio},
+ hasil:{name:'Hasil sinyal',notes:[740,554,370],icon:BellRing},
+ golden:{name:'Sinyal aktif',notes:[554,740,1109],icon:BellRing},
+ prediksi:{name:'Prediksi News',notes:[494,622,988],icon:Radio},
+ berita:{name:'Berita pasar',notes:[554,466],icon:Newspaper},
+ update:{name:'Info Update',notes:[370,554],icon:Megaphone}
 };
 type Topic=keyof typeof channels;
 type Prefs={volume:number;enabled:boolean};
@@ -45,12 +45,14 @@ export function SoundProvider({children}:{children:ReactNode}){
   if(!ctx||!bus||ctx.state!=='running')return;
   const start=ctx.currentTime+.025+delay;
   channels[topic].notes.forEach((freq,i)=>{
-   const osc=ctx.createOscillator(),gain=ctx.createGain(),t=start+i*.125;
-   osc.frequency.value=freq;gain.gain.setValueAtTime(0,t);
-   gain.gain.linearRampToValueAtTime(.22,t+.015);gain.gain.exponentialRampToValueAtTime(.0001,t+.3);
+   for(const partial of [1,2]){
+   const osc=ctx.createOscillator(),gain=ctx.createGain(),t=start+i*(topic==="golden"?.095:.14);
+   osc.frequency.value=freq*partial;gain.gain.setValueAtTime(0,t);
+   gain.gain.linearRampToValueAtTime(partial===1?.18:.035,t+.009);gain.gain.exponentialRampToValueAtTime(.0001,t+(partial===1?.46:.16));
    osc.connect(gain).connect(bus);
    osc.onended=()=>{osc.disconnect();gain.disconnect()};
-   osc.start(t);osc.stop(t+.32);
+   osc.start(t);osc.stop(t+.48);
+   }
   });
  }
  function sync(ctx:AudioContext){

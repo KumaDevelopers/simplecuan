@@ -26,12 +26,12 @@ export async function GET(req:NextRequest){
    sql`SELECT members->'targets' AS targets,members->'blocked' AS blocked,
      members->>'at' AS stamp,
      (SELECT jsonb_agg(item) FROM jsonb_array_elements(members->'rows') item
-      WHERE item->>'mode'='live' AND item->>'status' IN ('active','tp','sl','cut')
+      WHERE (item->>'mode'='live' OR (item->>'mode'='technical-replay' AND item->>'status'='active')) AND item->>'status' IN ('active','tp','sl','cut')
       AND (CASE WHEN item->>'status'='active' THEN coalesce(item->>'fillObservedAt',item->>'filledAt') ELSE item->>'resolvedAt' END)::numeric >= extract(epoch from now())-300) AS signals
       FROM sc_market_board WHERE id=1`.catch(()=>null)
   ]);
   const b=board?.[0],now=Date.now()/1000;
-  const events=b&&now-Number(b.stamp)<180?{...notices(b.signals??[],b.blocked??[],now),market:b.targets??[]}:{};
-  return privateJson({username:user.username,role:user.role,prediksi,next,berita,...events});
+  const events=b&&now-Number(b.stamp)<180?{...notices(b.signals??[],b.blocked??[],now,true),market:b.targets??[]}:{};
+  return privateJson({username:user.username,role:user.role,prediksi,next:Math.min(next,15),berita,...events});
  }catch{return fail("Notifikasi belum dapat dimuat.")}
 }

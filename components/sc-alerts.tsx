@@ -37,11 +37,22 @@ function AlertFeed({children}:{children:ReactNode}){
  const [counts,setCounts]=useState<Record<string,number>>({});
  const [notices,setNotices]=useState<Notice[]>([]);
  const seq=useRef(0);
+ const accountRef=useRef("");
+ const memoryRef=useRef<Record<string,string>>({});
  useEffect(()=>{
-  let stop=false,busy=false,timer:ReturnType<typeof setTimeout>,lastUser="";
-  const memory:Record<string,string>={};
+  let stop=false,busy=false,timer:ReturnType<typeof setTimeout>,lastUser=accountRef.current;
+  const memory=memoryRef.current;
   function read(key:string){try{return JSON.parse(localStorage.getItem(key)??memory[key]??"null")}catch{return JSON.parse(memory[key]??"null")}}
   function write(key:string,value:unknown){memory[key]=JSON.stringify(value);try{localStorage.setItem(key,memory[key])}catch{}}
+  const currentPath=path?.replace(/\/+$/,"");
+  const keyFor=(topic:Topic)=>"sc:notify:1:"+lastUser+(topic==="golden"?":v2":"")+":"+topic;
+  const isOpen=(topic:Topic)=>currentPath==="/portal/"+(topic==="hasil"?"golden":topic);
+  if(lastUser)for(const topic of Object.keys(types) as Topic[]){
+   if(!isOpen(topic))continue;
+   const key=keyFor(topic),previous=read(key);
+   if(previous?.unread?.length)write(key,{...previous,unread:[]});
+   setCounts(old=>({...old,[topic]:0}));
+  }
   async function load(){
    if(stop||busy||document.hidden)return;
    busy=true;clearTimeout(timer);
@@ -53,7 +64,7 @@ function AlertFeed({children}:{children:ReactNode}){
     if(stop||document.hidden)return;
     wait=Math.max(1000,Math.min(30000,Number(data.next||30)*1000+150));
     const account=data.username?"user:"+data.username:"public";
-    if(lastUser!==account){setNotices([]);setCounts({});lastUser=account}
+    if(lastUser!==account){setNotices([]);setCounts({});lastUser=account;accountRef.current=account}
     const result:Record<string,number>={},batch:Notice[]=[];
     if(data.username){
      data.update=updates;
@@ -67,20 +78,20 @@ function AlertFeed({children}:{children:ReactNode}){
     }
     for(const topic of Object.keys(types) as Topic[]){
      const items:Item[]=data[topic];if(!Array.isArray(items))continue;
-     const key="sc:notify:1:"+account+(topic==="golden"?":v2":"")+":"+topic;
+     const key=keyFor(topic);
      const href=data.username?"/portal/"+(topic==="hasil"?"golden":topic):"/prediksi-news";
-     const opened=path===href;
+     const opened=currentPath===href;
      const previous=read(key);
-     const {state,fresh}=reconcile(previous,items,opened,topic==="update"||topic==="market");
+     const {state,fresh}=reconcile(previous,items,opened,topic==="golden");
      if(JSON.stringify(previous)!==JSON.stringify(state))write(key,state);
      result[topic]=state.unread.length;
-     if(!fresh.length||(topic==="market"&&!previous)||(data.role==="admin"&&topic!=="prediksi")||(!data.username&&topic!=="prediksi"))continue;
+     if(!fresh.length||(!data.username&&topic!=="prediksi"))continue;
      const title=items.find(i=>i.id===fresh[0])?.title??types[topic].label;
      play(topic,batch.length*.52);
      batch.push({topic,href,title:title+(fresh.length>1?" · +"+(fresh.length-1)+" lainnya":""),key:++seq.current});
     }
     setCounts(old=>({...old,...result}));
-    if(batch.length)setNotices(old=>[...batch,...old].slice(0,4));
+    if(batch.length)setNotices(old=>[...batch,...old].slice(0,6));
    }catch{/* Keep existing badges on transient errors. */}
    finally{busy=false;if(!stop)timer=setTimeout(load,wait)}
   }

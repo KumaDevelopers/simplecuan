@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, BookOpen, CircleAlert, Code2, Copy, Download, Eye, EyeOff, FileUp, Play, Plus, Save, Search, Settings2, Square, Trash2, Wand2 } from "lucide-react";
-import { catalog, byIndicator, MAX_ACTIVE } from "../lib/indicators.mjs";
+import { catalog, byIndicator, MAX_SAVED, MAX_ACTIVE } from "../lib/indicators.mjs";
 import { primaryFrames } from "../lib/instruments.mjs";
 import type { Execution, Indicator, Script } from "../lib/types";
 import { runNative, sampleCandle } from "./native-runner";
@@ -235,6 +235,10 @@ export function ScriptEditor({ requested, scripts, onSave, onRun, onStop, onDele
 
   function save(programOverlay = true) {
     if (isGold || !source.trim()) return;
+    if (scripts.length >= MAX_SAVED && !scripts.some(item => item.id === id)) {
+      setMessage({error:true,text:"Maksimal 10 indikator pribadi. Hapus satu sebelum menyimpan indikator baru."});
+      return;
+    }
     const script = { id: id || crypto.randomUUID(), name: name.trim() || "Indikator baru", language, source, overlay: programOverlay, ...(remote && nativeLanguage ? { remote: true } : {}) };
     onSave(script); setId(script.id);
     return script;

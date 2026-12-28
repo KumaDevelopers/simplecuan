@@ -30,7 +30,7 @@ import { goldenResultLabel } from "../lib/golden-result-label.mjs";
 import { activateScriptConfig, normalizeGoldenConfigs } from "../lib/indicator-activation.mjs";
 import type { GoldenSignal, GoldenCosts, ForexTargetProfile } from "../lib/golden-types";
 import { download, usePersisted, useScripts } from "./use-persisted";
-import { catalog, byIndicator, DEFAULT_INDICATORS, MAX_ACTIVE, PALETTE } from "../lib/indicators.mjs";
+import { catalog, byIndicator, DEFAULT_INDICATORS, MAX_ACTIVE, MAX_SAVED, PALETTE } from "../lib/indicators.mjs";
 import { byId, frames, markets, primaryFrames, yieldFrames } from "../lib/instruments.mjs";
 import { pnl, tradeExit } from "../lib/trading.mjs";
 import type { Alert, Bar, Drawing, FeedState, Indicator, Market, RenderedIndicator, Script, Tool } from "../lib/types";
@@ -129,7 +129,12 @@ export default function Terminal() {
   const frame = supportedFrames.includes(prefs.frame) ? prefs.frame : supportedFrames[0];
   // Custom scripts and the automatic Golden engine have independent visibility.
   // Recover duplicate registrations created when older versions hid these scripts.
-  const indicators = useMemo(() => normalizeGoldenConfigs(savedIndicators, scripts), [savedIndicators, scripts]);
+  const indicators = useMemo(() => {
+    const configs = normalizeGoldenConfigs(savedIndicators, scripts);
+    if (configs.filter(item => item.visible).length <= MAX_ACTIVE) return configs;
+    let count = 0;
+    return configs.map(item => item.visible && ++count > MAX_ACTIVE ? {...item, visible:false} : item);
+  }, [savedIndicators, scripts]);
   useEffect(() => {
     if (ready && scriptsReady && indicators !== savedIndicators) setIndicators(indicators);
   }, [ready, scriptsReady, indicators, savedIndicators, setIndicators]);
@@ -252,7 +257,7 @@ export default function Terminal() {
       || !timezones.some(zone => zone[0] === data.prefs.tz) || !Object.hasOwn(chartViews, data.prefs.view)
       || !["binance", "okx", "auto"].includes(data.prefs.provider) || !data.savedLayouts || !data.drawings
       || ![data.indicators, data.scripts, data.favorites, data.recent, data.alerts, data.positions].every(Array.isArray)
-      || typeof data.note !== "string" || data.indicators.filter(item => item?.visible).length > MAX_ACTIVE) {
+      || data.scripts.length > MAX_SAVED || typeof data.note !== "string" || data.indicators.filter(item => item?.visible).length > MAX_ACTIVE) {
       throw Error("Backup workspace tidak kompatibel.");
     }
     setPrefs({ ...initial, ...data.prefs });
@@ -303,7 +308,7 @@ export default function Terminal() {
   const addIndicator = (kind: string) => {
     const custom = scripts.find(item => item.id === kind);
     if (custom && !custom.builtin) { runScript(custom); return; }
-    if (activeCount >= MAX_ACTIVE) { tell("Gunakan maksimal 10 slot indikator per chart."); return; }
+    if (activeCount >= MAX_ACTIVE) { tell("Gunakan maksimal 5 slot indikator per chart."); return; }
     if (!byIndicator[kind]) return;
     const next = { uid: crypto.randomUUID(), kind, length: byIndicator[kind]?.length ?? 20, multiplier: 2, width: 1, opacity: 100, visible: true, color: PALETTE[indicators.length % PALETTE.length], frame: "" };
     setIndicators(values => values.filter(config => config.visible).length < MAX_ACTIVE ? [...values, next] : values);
@@ -341,12 +346,12 @@ export default function Terminal() {
     setDialog(null);
     setLower("editor");
   };
-  const saveScript = (script: Script) => setScripts(values => values.some(value => value.id === script.id) ? values.map(value => value.id === script.id ? script : value) : [...values, script]);
+  const saveScript = (script: Script) => setScripts(values => values.some(value => value.id === script.id) ? values.map(value => value.id === script.id ? script : value) : values.length < MAX_SAVED ? [...values, script] : values);
   function runScript(script: Script, targetSymbol=market.id) {
     if (!supportsGoldenMarket(targetSymbol) && isGoldenCompanion(script)) { tell("Indikator Golden hanya tersedia di Gold dan crypto."); return; }
     const next: Indicator = { uid: crypto.randomUUID(), kind: script.id, length: 20, multiplier: 2, color: PALETTE[indicators.length % PALETTE.length], visible: true, width: 2, opacity: 100, frame: "" };
     const preview = activateScriptConfig(indicators, next, MAX_ACTIVE);
-    if (!preview.accepted) { tell("Gunakan maksimal 10 slot indikator per chart."); return; }
+    if (!preview.accepted) { tell("Gunakan maksimal 5 slot indikator per chart."); return; }
     setIndicators(values => activateScriptConfig(normalizeGoldenConfigs(values, [...scripts, script]), next, MAX_ACTIVE).configs);
     setHideAllIndicators(false);
     // Run again even if the script was already visible and previously timed out.

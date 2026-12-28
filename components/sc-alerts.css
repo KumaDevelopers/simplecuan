@@ -28,3 +28,28 @@
 .sc.sc-portal .sc-updates .sc-change>span>svg{margin:0;position:static;transform:none}
 .sc.sc-portal .sc-updates .sc-change h3{line-height:1.4;margin:0;font-size:16px}
 @media(max-width:760px){.sc.sc-portal .sc-updates .sc-change{gap:10px}}
+.sc.sc-portal .sc-updates .sc-portal-title{margin-bottom:8px}
+.sc-updates h1{scroll-margin-top:110px}
+.sc-updates h1:focus{outline:none}
+.sc-updates .release-controls,.sc-updates .release-date{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13px;font-weight:500}
+.sc-updates .release-controls{justify-content:space-between;margin:12px 0 18px}
+.sc-updates .release-controls>div{display:flex;gap:5px;flex-wrap:wrap}
+.sc.sc-portal .release-controls button{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:transparent;border:1px solid var(--line);color:var(--g);padding:0;font-size:14px;font-weight:600;cursor:pointer}
+.sc.sc-portal .release-controls button:hover:enabled{background:var(--portal-hover)}
+.sc.sc-portal .release-controls button[aria-current],.sc.sc-portal .release-controls button[aria-current]:hover{background:#17694e;border-color:#17694e;color:white}
+.sc.sc-portal .release-controls button:disabled{opacity:.4;cursor:default}
+.sc-updates .release-controls button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sc-updates .release-date span{color:var(--g);background:var(--portal-hover);border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700}
+.sc.sc-portal .sc-updates article.panel{border-radius:18px;padding:clamp(16px,3vw,26px);overflow-wrap:anywhere}
+.sc.sc-portal .sc-updates h2{margin:10px 0 16px;font-size:clamp(18px,2vw,22px);line-height:1.3}
+.sc.sc-portal .sc-updates .sc-change{padding:16px 0;grid-template-columns:40px minmax(0,1fr)}
+.sc.sc-portal .sc-updates .sc-change:last-child{padding-bottom:0}
+.sc.sc-portal .sc-updates .sc-change>span{background:var(--portal-hover);color:var(--g)}
+@media(max-width:600px){
+ .sc-updates .release-controls{font-size:12px}
+ .sc.sc-portal .release-controls button{height:44px;width:44px}
+ .sc.sc-portal .sc-updates .sc-change{grid-template-columns:32px minmax(0,1fr)}
+ .sc.sc-portal .sc-updates .sc-change>span{width:32px;height:32px;border-radius:9px}
+ .sc.sc-portal .sc-updates .sc-change h3{font-size:15px}
+ .sc.sc-portal .sc-updates .sc-change p{font-size:13px}
+}

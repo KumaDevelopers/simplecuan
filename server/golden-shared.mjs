@@ -11,7 +11,7 @@ import {performance as recentPerformance} from "../lib/market-policy.mjs";
 import {combinedRows} from "../lib/golden-combined.mjs";
 import {btcReplayKey,restoreBtcReplay} from './btc-replay-cache.mjs';
 import {extendBtcHistory,btcDepth} from './btc-history.mjs';
-import {apiFetch} from './api.mjs';
+import {history} from './market-feed.mjs';
 import {getFundamentalSnapshot} from './fundamentals.mjs';
 import {byId,frames as seconds} from '../lib/instruments.mjs';
 import {GOLDEN_FRAMES,evaluateGoldenSignals,defaultForexTargetProfile,candleLimit,summarizeGoldenSignals} from '../lib/golden-engine.mjs';
@@ -26,17 +26,7 @@ import {goldenDailyReport} from '../lib/golden-daily.mjs';
 import {retainGoldSimArchives} from '../lib/gold-shared-history.mjs';
 import {recoveredGoldBooks} from './gold-history-recovered.mjs';
 
-export async function history(symbol,frame,limit,before){
- const provider=byId[symbol]?.category==='Crypto'?'binance':'auto';
- const query=new URLSearchParams({symbol,frame,provider,limit:String(limit)});
- if(before)query.set("before",String(before));
- const response=await apiFetch(new Request('https://internal.invalid/api/history?'+query),process.env);
- if(!response?.ok)throw Error('Feed unavailable');
- const feed=await response.json();
- if(feed.stale||feed.observation||!feed.bars?.length||feed.source!==(provider==='binance'?'Binance Spot':'biquote MT5'))
-   throw Error('Invalid feed');
- return feed.bars;
-}
+export {history};
 
 // These checkpoints use the same format. Resume their positions, never reuse an old computed report as a new one.
 export function compatibleCheckpoint(symbol,version){

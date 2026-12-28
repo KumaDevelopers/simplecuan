@@ -55,7 +55,7 @@ export default function SentimentPage(){
   <div className="sm-key">{labels.map((s,i)=><span key={s}><i style={{background:'var(--s'+i+')'}}/>{s}</span>)}</div>
   <details><summary><Info size={16}/> Cara membaca sentimen</summary>
    <p>Jarum merangkum 25 penilaian teknikal dari tren rata-rata bergerak, momentum, posisi dalam rentang harga dan arah candle. Skor = (Buy − Sell) ÷ 25. Mulai ±20% masuk Buy atau Sell, mulai ±60% masuk kategori Strong. Angka menunjukkan jumlah penilaian, bukan persentase trader atau peluang menang.</p>
-   <p>Hanya candle tertutup yang digunakan. Data tertunda menunjukkan kondisi terakhir, termasuk ketika pasar tutup. Notifikasi mengikuti perubahan kategori pada market terakhir yang dipilih saat workspace terlihat.</p>
+   <p>Hanya candle tertutup yang digunakan. Data tertunda menunjukkan kondisi terakhir, termasuk ketika pasar tutup. Notifikasi mengikuti perubahan kategori pada market terakhir yang dipilih saat workspace terlihat. Di halaman lain, pengecekan dilakukan tiap 5 menit dan tanpa M1.</p>
   </details>
  </section>
 }

@@ -2,6 +2,10 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:"ada-m5-dec28-r3",title:"ADAUSDT menunggu konfirmasi M15",date:"28 Desember 2026",changes:[
+  {Icon:ChartNoAxesCombined,title:"Cut loss pada posisi M15 dan M30",body:"Perubahan struktur M5 saja tidak lagi menutup posisi ADAUSDT yang sedang rugi. Sistem menunggu konfirmasi M15 atau struktur timeframe asal. Aturan berlaku untuk BUY dan SELL."},
+  {Icon:Settings2,title:"Batas risiko tetap berlaku",body:"TP, SL dan trailing stop tetap berjalan. Menunggu konfirmasi bisa memperbesar rugi hingga SL. Riwayat LIVE yang sudah selesai tetap sama."}
+ ]},
  {id:'workspace-dec28-r1',title:'Indikator, notifikasi dan Azusa Golden',date:'28 Desember 2026',changes:[
   {Icon:Settings2,title:'10 tersimpan, 5 aktif',body:'Simpan hingga 10 indikator pribadi dan gunakan maksimal 5 sekaligus per chart. Indikator lama yang melebihi batas aktif dijeda tanpa dihapus.'},
   {Icon:BellRing,title:'Notifikasi sinyal dan enam nada baru',body:'Sinyal aktif ditandai LIVE atau SIM. Buka menu untuk menghapus angka di sampingnya. Item baru berikutnya dihitung dari 1. Coba setiap nada di menu Suara.'},

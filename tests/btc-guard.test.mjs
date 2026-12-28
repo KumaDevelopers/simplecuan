@@ -83,3 +83,23 @@ for(const tf of ['15m','30m'])test(tf+' profit protection requires positive net 
  assert.ok(btcExit(s,bar,ev).r>0);
  assert.equal(btcExit(s,{...bar,close:97},ev),s);
 });
+
+for(const side of ['buy','sell'])for(const timeframe of ['15m','30m']){
+ test('ADA '+side+' '+timeframe+' ignores isolated M5 structure and retains SL',()=>{
+  const s={...signal,side,timeframe,market:'ADAUSDT',sl:side==='buy'?90:110,tp:side==='buy'?115:85};
+  const a={'5m':data(300),'15m':data(900)};
+  for(const b of a['5m'].bars.slice(-2))Object.assign(b,{open:99,high:100,low:95,close:96});
+  if(side==='sell')for(const x of Object.values(a))for(const b of x.bars)
+    Object.assign(b,{open:200-b.open,close:200-b.close,high:200-b.low,low:200-b.high});
+  const last=a['5m'].bars.at(-1);
+  assert.ok(btcEvidence({...s,market:'BTCUSDT'},a,end)?.reason.includes('5m'));
+  assert.equal(btcEvidence(s,a,end),undefined);
+  assert.equal(advanceGoldenSignal(s,{...last,...(side==='buy'?{low:89}:{high:111})}).status,'sl');
+ });
+}
+test('ADA M30 can still exit on confirmed M15 reversal',()=>{
+ const a={'5m':data(300),'15m':data(900)};
+ for(const b of a['15m'].bars.slice(-2))Object.assign(b,{open:99,high:100,low:95,close:96});
+ const s={...signal,market:'ADAUSDT',timeframe:'30m',fillObservedAt:end-3600,filledAt:end-3900};
+ assert.match(btcEvidence(s,a,end).reason,/15m/);
+});

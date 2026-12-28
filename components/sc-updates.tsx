@@ -2,6 +2,11 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'sentimen-v6a-28des',title:'Sentimen Market dan XAUUSD V6-A',date:'28 Desember 2026',changes:[
+  {Icon:ChartNoAxesCombined,title:'Delapan timeframe dalam satu tampilan',body:'Pilih market Azusa Golden atau Premium. Lihat rangkuman 25 penilaian teknikal dari M1 sampai W1 berdasarkan candle tertutup. Data yang terlambat ditandai.'},
+  {Icon:BellRing,title:'Nada dan angka untuk perubahan sentimen',body:'Saat workspace terbuka, perubahan kategori pada market terakhir yang dipilih memicu notifikasi. Buka Sentimen Market untuk menghapus angka. Coba nada baru di menu Suara.'},
+  {Icon:Settings2,title:'Azusa Golden V6-A khusus XAUUSD',body:'Sinyal baru memakai enam pola entry tambahan dan filter retest M5. Proteksi profit menunggu konfirmasi pembalikan. TP dan SL tetap berlaku. Hasil lama dipertahankan. Target lima sinyal per hari belum terbukti.'}
+ ]},
  {id:"ada-m5-dec28-r3",title:"ADAUSDT menunggu konfirmasi M15",date:"28 Desember 2026",changes:[
   {Icon:ChartNoAxesCombined,title:"Cut loss pada posisi M15 dan M30",body:"Perubahan struktur M5 saja tidak lagi menutup posisi ADAUSDT yang sedang rugi. Sistem menunggu konfirmasi M15 atau struktur timeframe asal. Aturan berlaku untuk BUY dan SELL."},
   {Icon:Settings2,title:"Batas risiko tetap berlaku",body:"TP, SL dan trailing stop tetap berjalan. Menunggu konfirmasi bisa memperbesar rugi hingga SL. Riwayat LIVE yang sudah selesai tetap sama."}

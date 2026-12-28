@@ -1,13 +1,15 @@
 "use client";
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import {usePathname} from "next/navigation";
-import {BellRing,Radio,Newspaper,Megaphone,X} from "lucide-react";
+import {SentimentContext,useSentimentFeed} from "./sentiment-feed";
+import {Gauge,BellRing,Radio,Newspaper,Megaphone,X} from "lucide-react";
 import {SoundProvider,useSound} from './member-sound';
 import {updates} from "./sc-updates";
 import {reconcile} from "../lib/workspace-alerts.mjs";
 import "./sc-alerts.css";
 
 const types={
+ sentimen:{label:"Sentimen Market berubah",Icon:Gauge},
  prediksi:{label:"Prediksi News sudah tayang",Icon:Radio},
  market:{label:"Prediksi Market",Icon:Radio},
  hasil:{label:"Hasil Signal Market",Icon:BellRing},
@@ -38,6 +40,18 @@ function AlertFeed({children}:{children:ReactNode}){
  const [notices,setNotices]=useState<Notice[]>([]);
  const seq=useRef(0);
  const accountRef=useRef("");
+ const [account,setAccount]=useState("");
+ const feed=useSentimentFeed(path,account,(title,n)=>{
+  const key="sc:notify:1:"+account+":sentimen";
+  let before=0;
+  try{before=JSON.parse(localStorage.getItem(key)||"{}").unread?.length||0}catch{}
+  const count=path==="/portal/sentimen"?0:before+n;
+  try{localStorage.setItem(key,JSON.stringify({unread:Array(count).fill(1)}))}catch{}
+  setCounts(old=>({...old,sentimen:count}));
+  play('sentimen');
+  const notice:Notice={topic:"sentimen",title:title+(n>1?" · +"+(n-1)+" lainnya":""),href:"/portal/sentimen",key:++seq.current};
+  setNotices(old=>[notice,...old].slice(0,6));
+ });
  const memoryRef=useRef<Record<string,string>>({});
  useEffect(()=>{
   let stop=false,busy=false,timer:ReturnType<typeof setTimeout>,lastUser=accountRef.current;
@@ -64,10 +78,13 @@ function AlertFeed({children}:{children:ReactNode}){
     if(stop||document.hidden)return;
     wait=Math.max(1000,Math.min(30000,Number(data.next||30)*1000+150));
     const account=data.username?"user:"+data.username:"public";
-    if(lastUser!==account){setNotices([]);setCounts({});lastUser=account;accountRef.current=account}
+    if(lastUser!==account){setNotices([]);setCounts({});lastUser=account;accountRef.current=account;setAccount(account)}
     const result:Record<string,number>={},batch:Notice[]=[];
     if(data.username){
      data.update=updates;
+     const sentimentKey=keyFor('sentimen');
+     if(isOpen('sentimen')&&read(sentimentKey)?.unread?.length)write(sentimentKey,{unread:[]});
+     result.sentimen=read(sentimentKey)?.unread?.length||0;
      // The archive route already serializes refreshes across users with a DB lease.
      const stamp="sc:news:checked";
      if(Date.now()-Number(read(stamp)??0)>600000){
@@ -105,5 +122,5 @@ function AlertFeed({children}:{children:ReactNode}){
   void load();
   return()=>{stop=true;clearTimeout(timer);window.removeEventListener("storage",sync);document.removeEventListener("visibilitychange",resume);window.removeEventListener("online",resume)};
  },[path]);
- return <Counts.Provider value={counts}>{children}<div className="sc-toast-stack" aria-live="polite">{notices.map(item=><Toast key={item.key} item={item} close={()=>setNotices(old=>old.filter(n=>n.key!==item.key))}/>)}</div></Counts.Provider>
+ return <Counts.Provider value={counts}><SentimentContext.Provider value={feed}>{children}</SentimentContext.Provider><div className="sc-toast-stack" aria-live="polite">{notices.map(item=><Toast key={item.key} item={item} close={()=>setNotices(old=>old.filter(n=>n.key!==item.key))}/>)}</div></Counts.Provider>
 }

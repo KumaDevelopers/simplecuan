@@ -3,13 +3,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {MemberPassword} from './member-password';
 import {Unread} from "./sc-alerts";
-import { Volume2, Megaphone, Bot, LayoutDashboard, Radio, CalendarDays, ChartNoAxesCombined, Calculator, Sparkles, Newspaper, Activity, Users, CandlestickChart, LogOut, Menu, X, ChevronRight, ArrowLeftRight, CreditCard, MessageCircle } from 'lucide-react';
+import { Gauge, Volume2, Megaphone, Bot, LayoutDashboard, Radio, CalendarDays, ChartNoAxesCombined, Calculator, Sparkles, Newspaper, Activity, Users, CandlestickChart, LogOut, Menu, X, ChevronRight, ArrowLeftRight, CreditCard, MessageCircle } from 'lucide-react';
 import { logoutAnimated } from "./sc-session-watch";
 import { Brand, ThemeToggle, type User } from './sc-shared';
 export const portalSections = [
  {id:'update',label:'Info Update',Icon:Megaphone},
  {id:'beranda',label:'Beranda',Icon:LayoutDashboard},
  {id:'golden',label:'Signal Market',Icon:Sparkles},
+ {id:'sentimen',label:'Sentimen Market',Icon:Gauge},
  {id:'prediksi',label:'Prediksi News',Icon:Radio},
  {id:'market',label:'Prediksi Market',Icon:ChartNoAxesCombined},
  {id:'kalender',label:'Kalender ekonomi',Icon:CalendarDays},
@@ -32,7 +33,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
  const [error,setError]=useState('');
  const links=admin?adminSections:portalSections;
  useEffect(()=>{if(!open)return;const escape=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape)},[open]);
- const quickLinks=admin?adminSections.filter(l=>['prediksi','members','orlena'].includes(l.id)):portalSections.filter(l=>['beranda','golden','berita'].includes(l.id));
+ const quickLinks=admin?adminSections.filter(l=>['prediksi','members','orlena'].includes(l.id)):portalSections.filter(l=>['beranda','golden','sentimen'].includes(l.id));
  const label=links.find(l=>l.id===section)?.label||'Beranda';
  const href=(id:string)=>id==='chart'?'/chart':admin?'/admin?tab='+id:'/portal/'+id;
  async function logout(){try{await logoutAnimated();}catch(e){setError((e as Error).message);}}
@@ -54,7 +55,7 @@ export default function PortalShell({user,section,admin=false,children}:{user:Us
   </aside>
   <div className="sc-portal-main"><header className="sc-portal-top"><div className="sc-portal-top-inner"><button className="sc-portal-menu" aria-label="Buka menu" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Menu size={22}/></button><div className="sc-portal-breadcrumb"><small>{admin?'Panel admin':'Portal member'}</small><strong>{label}</strong></div><div className="sc-portal-top-actions"><ThemeToggle/><a href="/chart" className="sc-portal-chart"><CandlestickChart size={18}/><span>Chart</span></a></div></div></header>
    <main className="sc-portal-content">{error&&<p className="sc-error" role="alert">{error}</p>}{children}</main>
-   <nav className="sc-mobile-bottom" aria-label="Navigasi cepat">{quickLinks.map(({id,label,Icon})=><Link prefetch={false} key={id} href={href(id)} aria-current={section===id?"page":undefined}><Icon size={20}/>{!admin&&<Unread category={id}/>}<span>{admin?(id==='prediksi'?'Prediksi':id==='orlena'?'OrlenaBot':'Akun'):(id==='golden'?'Signal Market':id==='berita'?'Berita':label)}</span></Link>)}<button aria-expanded={open} aria-label="Menu lainnya" onClick={()=>setOpen(v=>!v)}><Menu size={20}/><span>Menu</span></button></nav>
+   <nav className="sc-mobile-bottom" aria-label="Navigasi cepat">{quickLinks.map(({id,label,Icon})=><Link prefetch={false} key={id} href={href(id)} aria-current={section===id?"page":undefined}><Icon size={20}/>{!admin&&<Unread category={id}/>}<span>{admin?(id==='prediksi'?'Prediksi':id==='orlena'?'OrlenaBot':'Akun'):(id==='golden'?'Signal Market':id==='sentimen'?'Sentimen':label)}</span></Link>)}<button aria-expanded={open} aria-label="Menu lainnya" onClick={()=>setOpen(v=>!v)}><Menu size={20}/><span>Menu</span></button></nav>
   </div>
  </div>;
 }

@@ -8,6 +8,7 @@ import {ArrowUpRight, ArrowRight, CalendarDays, Sparkles, CandlestickChart, Radi
 import { Brand, SignalContent, PredictionContent, PredictionCounts, siteRequest, type User, type Signal, type PredictionFeed } from "../components/sc-shared"
 import ForexCalculator from "../components/sc-forex-calculator"
 import dynamic from "next/dynamic";
+import SentimentPage from "./sc-sentiment";
 import Updates from "./sc-updates";
 import Link from 'next/link';
 import {SoundSettings} from './member-sound';
@@ -232,6 +233,7 @@ export function MemberPortal({user,section}:{user:User;section:string}) {
   {section==='kalender'&&<Calendar/>}
   {section==='prediksi'&&<Predictions user={user}/>}
   {section==='market'&&<MarketOutlook/>}
+  {section==='sentimen'&&<SentimentPage/>}
   {section==='golden'&&<GoldenPage/>}
   {section==='indikator'&&<IndicatorPage/>}
   {section==='berita'&&<MarketNews/>}

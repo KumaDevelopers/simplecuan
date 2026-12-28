@@ -4,6 +4,7 @@ import {Volume2,VolumeX,Play,BellRing,Newspaper,Radio,Megaphone,Check,AudioLines
 import './member-sound.css';
 
 const channels={
+ sentimen:{name:'Sentimen Market',notes:[415,622,831,740],icon:AudioLines},
  market:{name:'Prediksi Market',notes:[370,466,554],icon:Radio},
  hasil:{name:'Hasil sinyal',notes:[740,554,370],icon:BellRing},
  golden:{name:'Sinyal aktif',notes:[554,740,1109],icon:BellRing},

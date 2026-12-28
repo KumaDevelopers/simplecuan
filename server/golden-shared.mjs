@@ -148,7 +148,8 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf,{useDecembe
  const compactFrom=prior?.compactFrom??asOf;
  const qualityFrom=prior?.qualityFrom??asOf;
  const selectiveFrom=prior?.selectiveFrom??asOf;
- const options={selectiveFrom,...(gold?{}:{compactFrom,qualityFrom}),...sharedOptions,forexTargetProfile,newsSchedule,...(gold?{goldIntraday28:true}:{})};
+ const xauV6AFrom=prior?.xauV6AFrom??asOf;
+ const options={selectiveFrom,...(gold?{}:{compactFrom,qualityFrom}),...sharedOptions,forexTargetProfile,newsSchedule,...(gold?{goldIntraday28:true,xauV6AFrom}:{})};
  const input={market,frames:bars,asOf,costs,frameAvailability,options};
  const cutoff=midnight(detailStart(asOf));
  const keep=s=>inSeason(s)&&keepDetail(s,cutoff);
@@ -269,6 +270,6 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf,{useDecembe
  const history=gold?{...(replaySession?{replaySession}:{}),goldSimArchives:retainGoldSimArchives(prior,replayReport,asOf,cutoff).map(b=>({...b,signals:b.signals.filter(keep)})),
    goldRecoveryBooks:recoveredGoldBooks.filter(b=>b.asOf<=asOf&&b.asOf>=cutoff).map(b=>({...b,signals:b.signals.filter(keep)}))}:{};
  const memo=raw?{btcMemo:{key,...(raw.signals.length!==replayReport.signals.length||raw.signals.some((s,i)=>s!==replayReport.signals[i])?raw:{})}}:{};
- return {...(pairHistory?{pairHistoryRevision:revision}:{}),selectiveFrom,...(!gold?{btcGuardRevision}:{goldGuardRevision}),liveReviews:liveBook(report.signals,prior?.liveReviews,historyBars,asOf,sharedOptions),compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>!Number.isFinite(s.createdAt)||inSeason(s)).filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
+ return {...(gold?{xauV6AFrom}:{}),...(pairHistory?{pairHistoryRevision:revision}:{}),selectiveFrom,...(!gold?{btcGuardRevision}:{goldGuardRevision}),liveReviews:liveBook(report.signals,prior?.liveReviews,historyBars,asOf,sharedOptions),compactFrom,qualityFrom,...(btcReview?{btcReview}:{}),...memo,...history,...(archive?{previousGoldSim:{...archive,signals:archive.signals.filter(s=>!Number.isFinite(s.createdAt)||inSeason(s)).filter(s=>(s.resolvedAt??s.createdAt??archive.asOf)>=cutoff)}}:{}),market,source,key:symbol+':'+source,frames,report,replayReport,snapshot,observations,dollarObservations,context,
    newsSchedule,forexTargetProfile,costKey:JSON.stringify(costs),updatedAt:asOf,ledgerStartedAt:prior?.ledgerStartedAt??asOf};
 }

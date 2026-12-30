@@ -1,3 +1,6 @@
+import { after } from "next/server";
+import { queueNews, syncNews } from "../../../server/telegram-fx.mjs";
+import { telegram } from "../../../server/orlena.mjs";
 import type { NextRequest } from "next/server";
 import { database, identity } from "../../../server/member-auth";
 import { adminAccess, clean, fail, privateJson, readInput, validId } from "../../../server/editorial";
@@ -45,6 +48,12 @@ export async function POST(request: NextRequest) {
   try {
     const admin = await adminAccess(request);
     if (admin instanceof Response) return admin;
+    const notify = async (id: unknown, editOnly=false) => {
+      try {
+        await queueNews(admin.sql,id,editOnly);
+        after(async()=>{try { await syncNews(admin.sql,telegram); } catch { console.warn("News sync pending"); }});
+      } catch { console.warn("News queue unavailable"); }
+    }
     const data = await readInput(request);
     if (!data) return fail("Isi permintaan tidak valid.", 400);
     if (data.action === "delete" && validId(data.id)) {
@@ -54,6 +63,7 @@ export async function POST(request: NextRequest) {
     if (data.action === "audience") {
       if (!validId(data.id) || (data.audience !== "member" && data.audience !== "public")) return fail("Akses prediksi tidak valid.", 400);
       const rows = await admin.sql`UPDATE sc_predictions SET audience=${data.audience} WHERE id=${data.id} AND deleted_at IS NULL RETURNING id`;
+      if (rows.length && data.audience==="public") await notify(data.id);
       return rows.length ? privateJson({ok:true}) : fail("Prediksi tidak ditemukan.",404);
     }
     if (data.action === "bias") {
@@ -61,7 +71,8 @@ export async function POST(request: NextRequest) {
       if (!validId(id) || typeof bias !== "string" || !biases.includes(bias)) return fail("Arah tidak valid.", 400);
       const rows = await admin.sql`UPDATE sc_predictions SET bias=${bias},
         verdict=CASE WHEN bias IS DISTINCT FROM ${bias} THEN NULL ELSE verdict END
-        WHERE id=${id} AND deleted_at IS NULL RETURNING id`;
+        WHERE id=${id} AND deleted_at IS NULL RETURNING id,audience`;
+      if (rows[0]?.audience==="public") await notify(id,true);
       return rows.length ? privateJson({ok:true}) : fail("Prediksi tidak ditemukan.",404);
     }
     if (data.action === "grade") {
@@ -92,8 +103,9 @@ export async function POST(request: NextRequest) {
       typeof data.analysis !== "string" || data.analysis.length > 4000) {
       return fail("Lengkapi judul, waktu rilis, jam tayang, arah prediksi dan jenis akses.", 400);
     }
-    await admin.sql`INSERT INTO sc_predictions(title,analysis,release_at,reveal_at,audience,bias)
-      VALUES(${title},${analysis},${new Date(releaseAt).toISOString()},${new Date(revealAt).toISOString()},${audience},${bias})`;
+    const [created] = await admin.sql`INSERT INTO sc_predictions(title,analysis,release_at,reveal_at,audience,bias)
+      VALUES(${title},${analysis},${new Date(releaseAt).toISOString()},${new Date(revealAt).toISOString()},${audience},${bias}) RETURNING id`;
+    if (audience==="public") await notify(created.id);
     return privateJson({ ok: true }, 201);
   } catch {
     return fail("Prediksi belum tersimpan.");

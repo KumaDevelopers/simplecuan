@@ -71,7 +71,8 @@ export function signalMessage(s){
   '\nRilis gratis: '+esc(wib(Math.max(s.sharedAt,activationTime(s))*1000))+footer;
 }
 export function predictionMessage(p){
- const bias={usd_up:'USD menguat',usd_down:'USD melemah',mixed:'Campuran / netral'}[p.bias]||'—';
+ const currency=esc(p.title?.match(/^\[([A-Z]{3})\]/)?.[1]||'USD');
+ const bias={usd_up:currency+' menguat',usd_down:currency+' melemah',mixed:'Campuran / netral'}[p.bias]||'—';
  const analysis=String(p.analysis??'');
  const excerpt=analysis.length>2800?analysis.slice(0,2800)+'… (selengkapnya di website)':analysis;
  return '📰 <b>PREDIKSI NEWS GRATIS • SimpleCuan FX</b>\n\n<b>'+esc(p.title)+'</b>'+
@@ -109,12 +110,75 @@ async function replyToResults(sql,feed,api,destination,now){
  }
  return replies;
 }
+// Persist pending work separately from the original Telegram message ID.
+// A revision guards against clearing a newer correction during an API request.
+export async function queueNews(sql,id,editOnly){
+ const room=fxRoom();
+ if(!room||!id)return;
+ await sql`INSERT INTO sc_telegram_delivery(destination,delivery_key,state)
+ VALUES(${room},${'news-sync:'+id},${editOnly?'rejected':'sending'})
+ ON CONFLICT(destination,delivery_key) DO UPDATE SET
+ state=CASE WHEN sc_telegram_delivery.state='sending' THEN 'sending' ELSE excluded.state END,
+ attempts=sc_telegram_delivery.attempts+1,touched_at=now()`;
+}
+export async function syncNews(sql,api){
+ const room=fxRoom();
+ if(!room||!process.env.ORLENA_TOKEN)return [];
+ const [config]=await sql`SELECT enabled FROM sc_bot_config WHERE singleton`;
+ return config?.enabled?publishNews(sql,api,room):[];
+}
+async function publishNews(sql,api,room){
+ const due=await sql`WITH latest AS (
+   SELECT id FROM sc_predictions WHERE audience='public' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1
+ )
+ SELECT p.id,p.title,p.analysis,p.bias,p.release_at,q.attempts AS revision,q.state AS job,
+ d.message_id,d.state AS delivery FROM sc_predictions p
+ LEFT JOIN sc_telegram_delivery q ON q.destination=${room} AND q.delivery_key='news-sync:'||p.id::text
+ LEFT JOIN sc_telegram_delivery d ON d.destination=${room} AND d.delivery_key='prediction:'||encode(sha256(convert_to(p.id::text,'UTF8')),'hex')
+ WHERE p.audience='public' AND p.deleted_at IS NULL AND (p.reveal_at IS NULL OR p.reveal_at<=now())
+ AND (q.state IN ('sending','rejected') OR (q.state IS NULL AND p.id IN (SELECT id FROM latest)
+ AND coalesce(p.reveal_at,p.release_at)>=now()-interval '24 hours' AND (d.state IS NULL OR d.state='rejected')))
+ ORDER BY q.touched_at NULLS FIRST LIMIT 20`;
+ const results=[];
+ for(const p of due){
+  const body={text:predictionMessage(p),parse_mode:'HTML',link_preview_options:{is_disabled:true},reply_markup:keyboard};
+  let status;
+  if(p.delivery==='sent'){
+   const mid=Number(p.message_id);
+   if(!Number.isSafeInteger(mid)||mid<=0){status='unknown'}
+   else try{
+    await api('editMessageText',{...body,chat_id:room,message_id:mid});
+   }catch(e){
+    if(!/message is not modified/i.test(e?.description||'')){status='rejected'}
+   }
+   status??='edited';
+  }else if(p.job==='rejected'){
+   // An edit without a known original must never create a post.
+   status='unknown';
+  }else{
+   status=await deliver(sql,api,room,'prediction:'+hash(p.id),'sendMessage',body);
+  }
+  if(status==='unknown'||status==='rejected'||status==='skipped'){
+   await sql`UPDATE sc_telegram_delivery SET touched_at=now() WHERE destination=${room} AND delivery_key=${'news-sync:'+p.id} AND attempts=${p.revision??0}`;
+  }
+  results.push(status);
+  if(p.revision && (status==='sent'||status==='edited')){
+   await sql`UPDATE sc_telegram_delivery SET state='sent',touched_at=now()
+    WHERE destination=${room} AND delivery_key=${'news-sync:'+p.id} AND attempts=${p.revision}`;
+  }
+ }
+ return results;
+}
+
 export async function publishFx(sql,feed,api,now=Math.floor(Date.now()/1000)){
  const destination=fxRoom();
  if(!destination||!process.env.ORLENA_TOKEN)return {enabled:false,reason:'fx_configuration'};
  const [config]=await sql`SELECT enabled FROM sc_bot_config WHERE singleton`;
  if(!config?.enabled)return {enabled:false,reason:'bot_inactive'};
- if(!feed||Number.isFinite(feed.at)&&(feed.at>now+30||now-feed.at>150))return {enabled:true,sent:0,failed:1,reason:'stale_feed'};
+ if(!feed||Number.isFinite(feed.at)&&(feed.at>now+30||now-feed.at>150)){
+  await publishNews(sql,api,destination);
+  return {enabled:true,sent:0,failed:1,reason:'stale_feed'};
+ }
  // Source must be the persisted public_feed, never members/checkpoint.
  const results=[];
  for(const s of signalCandidates(feed,now)){
@@ -123,15 +187,7 @@ export async function publishFx(sql,feed,api,now=Math.floor(Date.now()/1000)){
   }));
  }
  results.push(...await replyToResults(sql,feed,api,destination,now));
- // Same visibility rule as non-member page: only latest public card.
- const [p]=await sql`WITH latest AS (
-  SELECT id,title,analysis,bias,release_at,reveal_at FROM sc_predictions
-  WHERE audience='public' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1
- ) SELECT * FROM latest WHERE (reveal_at IS NULL OR reveal_at<=now())
- AND coalesce(reveal_at,release_at)>=now()-interval '24 hours'`;
- if(p?.id)results.push(await deliver(sql,api,destination,'prediction:'+hash(p.id),'sendMessage',{
-  text:predictionMessage(p),parse_mode:'HTML',link_preview_options:{is_disabled:true},reply_markup:keyboard
- }));
+ results.push(...await publishNews(sql,api,destination));
  return {enabled:true,sent:results.filter(s=>s==='sent').length,failed:results.filter(s=>s==='unknown'||s==='rejected').length};
 }
 

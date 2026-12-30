@@ -73,3 +73,36 @@ test('authorized group admin can discover the FX ID without disabling webhook',a
  assert.equal(calls.at(-1)[1].chat_id,42);
  assert.match(calls.at(-1)[1].text,/-100888/);
 });
+
+test('public corrections edit the stored ID only, even on failure or missing ID',async()=>{
+ const {syncNews}=await import('../server/telegram-fx.mjs');
+ const calls=[];
+ const original={id:42,title:'[EUR] CPI',bias:'usd_down',job:'rejected',revision:2,delivery:'sent',message_id:'777'};
+ const sql=async(parts)=>{
+  const q=parts.join('?');
+  if(q.includes('sc_bot_config'))return [config];
+  if(q.includes('WITH latest')){
+   assert.match(q,/p.audience='public' AND p.deleted_at IS NULL AND .*reveal_at<=now/);
+   return [original,{...original,id:43,message_id:null},{...original,id:44,delivery:null}];
+  }
+  assert.match(q,/UPDATE sc_telegram_delivery/);
+  return [];
+ };
+ for(const fail of [false,true]){
+  const result=await syncNews(sql,async(method,body)=>{
+   calls.push(method);
+   assert.equal(body.message_id,777);
+   assert.match(body.text,/EUR melemah/);
+   if(fail)throw Error('Telegram unavailable');
+  });
+  assert.deepEqual(result,[fail?'rejected':'edited','unknown','unknown']);
+ }
+ assert.deepEqual(calls,['editMessageText','editMessageText']);
+});
+test('all due public predictions are delivered, even with stale prices',async()=>{
+ const {sql,api,calls}=fixture();
+ const db=async(parts,...args)=>parts.join('?').includes('WITH latest')?
+  [12,13].map(id=>({id,title:'CPI',bias:'mixed',job:'sending',revision:1})):sql(parts,...args);
+ await publishFx(db,null,api);
+ assert.deepEqual(calls.map(c=>c[0]),['sendMessage','sendMessage']);
+});

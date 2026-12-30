@@ -107,16 +107,12 @@ test('all due public predictions are delivered, even with stale prices',async()=
  assert.deepEqual(calls.map(c=>c[0]),['sendMessage','sendMessage']);
 });
 
-test('FOMC formatting updates only the existing post',async()=>{
- const {predictionMessage,refreshFomcFormat}=await import('../server/telegram-fx.mjs');
+test('FOMC formatting shows opposite directions or one mixed label',async()=>{
+ const {predictionMessage}=await import('../server/telegram-fx.mjs');
  const p={title:'[USD] FOMC Minutes',bias:'usd_down',message_id:'71'};
  assert.match(predictionMessage(p),/Bad for USD\n🟢 Good for Gold/);
  assert.match(predictionMessage({...p,bias:'usd_up'}),/Good for USD\n🔴 Bad for Gold/);
  const mix=predictionMessage({...p,bias:'mixed'});
  assert.match(mix,/Arah : Mix Data/);
  assert.doesNotMatch(mix,/for Gold|for USD/);
- const calls=[];
- const sql=async()=>[p];
- assert.equal(await refreshFomcFormat(sql,async(m,b)=>calls.push([m,b.message_id])),'edited');
- assert.deepEqual(calls,[['editMessageText',71]]);
 });

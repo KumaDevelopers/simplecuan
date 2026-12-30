@@ -1,3 +1,4 @@
+import {removedMarkets} from '../lib/market-december.mjs';
 import {belowTarget,fxIssue} from '../lib/market-selection.mjs';
 import {continueWeekend,recoverQuarterHours,resumable} from './fx-continuity.mjs';
 import {detailStart,midnight,keepDetail} from '../lib/market-history.mjs';
@@ -5,7 +6,7 @@ import {markets,byId,aggregateBars,bucketTime} from '../lib/instruments.mjs';
 import {forexWeekday,day,open,decimal,pip,performance} from '../lib/market-policy.mjs';
 import {goldNewsWatch} from '../lib/golden-news-protection.mjs';
 
-export const symbols=markets.filter(m=>m.category==='Forex').map(m=>m.id);
+export const symbols=markets.filter(m=>m.category==='Forex'&&!removedMarkets.includes(m.id)).map(m=>m.id);
 export const periods=['15m','30m','1h','4h','1d','1w'];
 const direction=s=>s.side==='buy'?1:-1;
 const price=(id,num)=>Number(num.toFixed(byId[id].precision));
@@ -115,7 +116,7 @@ export function premium69(raw,frames){
   reasons:[...raw.reasons,'Filter 4.6.69: konfirmasi close H1, tren 14 jam & H4 searah, tanpa kejar impuls ekstrem.']};
 }
 export function propose(id,frames,now){
- if(!forexWeekday(now))return null;
+ if(!symbols.includes(id)||!forexWeekday(now))return null;
  return premium69(setup(id,frames['1h']??[],now),frames);
 }
 function newsOverlap(newsWindows,id,time,end){

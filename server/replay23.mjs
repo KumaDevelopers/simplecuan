@@ -80,7 +80,7 @@ export async function step23(previous,now,deadline,read=history){
   try{
     if(key!=='forex')state[key]=await golden(key,timed);
     else{
-      const pairs={...state.forex?.pairs};
+      const pairs=Object.fromEntries(Object.entries(state.forex?.pairs??{}).filter(([id])=>symbols.includes(id)));
       const pending=symbols.filter(id=>!Array.isArray(pairs[id]));
       const targets=pending.sort((a,b)=>Number(state.forex?.failed?.includes(a)??false)-Number(state.forex?.failed?.includes(b)??false)).slice(0,3);
       const results=await Promise.allSettled(targets.map(id=>forexPair(id,timed)));

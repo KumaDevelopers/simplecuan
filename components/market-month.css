@@ -1,0 +1,29 @@
+.az-month{container-type:inline-size;min-width:0;border:1px solid #879d923d;border-radius:18px;background:var(--portal-surface,#ffffff06);padding:clamp(12px,2vw,24px);font-variant-numeric:tabular-nums;--mint:#167458;--warm:#a85925;--edge:#82998d32}
+[data-sc-theme=dark] .az-month,.dark .az-month{--mint:#77ddbb;--warm:#f2b98f}
+.az-month .am-top,.am-tabs,.am-score{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.am-top{justify-content:space-between;font-size:18px}
+.az-month .am-top select,.az-month .am-tabs button{border:1px solid var(--edge);font:inherit;font-weight:600;font-size:13px;color:inherit;background:transparent;padding:9px 12px;border-radius:10px;cursor:pointer;max-width:100%}
+.az-month .am-top select{background:var(--portal-surface,Canvas);color:var(--portal-text,CanvasText);color-scheme:inherit}
+[data-sc-theme=dark] .az-month select{color-scheme:dark;color:#edf6f2}
+.am-tabs{gap:5px;margin-top:14px}
+.az-month .am-tabs button[aria-pressed=true]{color:white;background:#17664e}
+.az-month p{font-size:12px;line-height:1.6;margin:10px 0;color:inherit;opacity:.84}
+.am-score{gap:18px;font-size:13px}
+.am-score b{font-size:32px;letter-spacing:-.04em}
+.am-track{position:relative;height:8px;margin:10px 0 20px;border-radius:10px;background:var(--edge)}
+.am-track:after{content:"";position:absolute;top:-4px;height:16px;left:65%;border-left:2px solid currentColor}
+.am-track i{display:block;height:100%;border-radius:inherit;background:var(--mint);transition:width .35s ease}
+.am-row{display:grid;grid-template-columns:1.5fr 1fr 1.35fr repeat(4,.65fr) 1.35fr;align-items:center;text-align:right;gap:6px;font-size:13px;padding:12px 6px;border-bottom:1px solid var(--edge)}
+.am-row strong,.am-head span:first-child{text-align:left}
+.am-head{background:var(--edge);border-radius:8px;font-size:12px;font-weight:700}
+.am-row b{color:var(--warm)}
+.am-row b[data-pass=true]{color:var(--mint)}
+.am-row em{display:none;font-style:normal}
+@container(max-width:640px){
+.am-head{display:none}
+.am-row:not(.am-head){grid-template-columns:repeat(4,1fr);padding:14px 0;gap:7px 2px;text-align:left;font-size:12px}
+.am-row strong,.am-row b,.am-row span:nth-child(2),.am-row span:last-child{grid-column:span 2}
+.am-row strong{order:-4;font-size:14px}.am-row b{order:-3;text-align:right;font-size:15px}.am-row span:nth-child(2){order:-2}.am-row span:last-child{order:-1;text-align:right}
+.am-row em{display:inline;opacity:.75}.az-month .am-tabs button{padding:9px 7px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.am-track i{transition:none}}

@@ -81,11 +81,32 @@ export async function refresh(sql,old={},worker=false){
  const free=distribute(seasonRows(old.free??[]),rows,at,blocked);
  const engines=Object.fromEntries(verifiedGoldenMarkets.map(id=>[id,golden[id]?.engineVersion??null]));
  const replay23=cutoff<='2026-12-23'?await step23(old.replay23,now,now*1000+43000):null;
- return {batch,checkpoint:{replay23,fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{targets,replay23:member23(replay23),liveReviews:{...golden.BTCUSDT?.liveReviews,...golden.XAUUSD?.liveReviews},at,engines,rows,gates,blocked,cutoff,historyVersion,
+ const retiredPremium=old.retiredPremium??(old.fx?.rows??[]).filter(s=>["EURJPY","GBPJPY"].includes(s.market));
+ return {batch,checkpoint:{retiredPremium,replay23,fx:recentFx,golden,free:free.rows,cutoff,historyVersion},members:{targets,replay23:member23(replay23),liveReviews:{...golden.BTCUSDT?.liveReviews,...golden.XAUUSD?.liveReviews},at,engines,rows,gates,blocked,cutoff,historyVersion,
   backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,engines,...free,fxOutcomes:free.rows.filter(publicResult)})};
 }
 /** @param {((feed:any)=>void)|undefined} [onCommitted] */
 export async function board(sql,kind,worker=false,scheduled=false,onCommitted=undefined){
+ const feed=await readBoard(sql,kind,worker,scheduled,onCommitted);
+ return visibleBoard(feed);
+}
+export function visibleBoard(feed){
+ if(!feed)return feed;
+ const result={...feed};
+ for(const key of ['rows','targets','live23','fxOutcomes','blocked']){
+  if(Array.isArray(result[key]))result[key]=result[key].filter(x=>listed(typeof x==='string'?{market:x}:x));
+ }
+ for(const key of ['gates','inputs','diagnostics']){
+  if(result[key])result[key]=Object.fromEntries(Object.entries(result[key]).filter(([market])=>listed({market})));
+ }
+ if(result.backfill?.pairs){
+  const pairs=Object.fromEntries(Object.entries(result.backfill.pairs).filter(([market])=>listed({market})));
+  result.backfill={...result.backfill,pairs,total:premiumSymbols.length,checked:Object.values(pairs).filter(x=>x.ok).length};
+ }
+ return result;
+}
+import {symbols as premiumSymbols} from './premium.mjs';
+async function readBoard(sql,kind,worker=false,scheduled=false,onCommitted=undefined){
  const external=process.env.GOLDEN_EXTERNAL_WORKER==='1';
  if(worker||!external||scheduled){
   const token=randomUUID();
@@ -98,7 +119,7 @@ export async function board(sql,kind,worker=false,scheduled=false,onCommitted=un
     const outcomes=next.public_feed.fxOutcomes;
     const archivedIds=new Set(claim.checkpoint?.freeArchived??[]);
     const key=s=>JSON.stringify([s.mode,s.market,s.id,s.sharedAt]);
-    const pending=new Map((claim.checkpoint?.freePending??[]).map(s=>[key(s),s]));
+    const pending=new Map((claim.checkpoint?.freePending??[]).filter(listed).map(s=>[key(s),s]));
     for(const s of outcomes)if(!archivedIds.has(key(s)))pending.set(key(s),s);
     next.checkpoint.freeArchived=outcomes.map(key);
     next.checkpoint.freePending=[...pending.values()];

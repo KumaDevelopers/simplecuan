@@ -1,4 +1,6 @@
 "use client";
+import {removedMarkets} from '../lib/market-december.mjs';
+import MarketMonth from './market-month';
 import {download} from './use-persisted';
 import {BoardDownloads} from "./market-downloads";
 import "./free-signals.css";
@@ -116,10 +118,10 @@ function useHistory(version?:string|null){
  },[version,attempt]);
  return {history:version&&archive?.version===version?archive.rows:[],ready:!version||archive?.version===version,failed,retry:()=>retry(n=>n+1)};
 }
-function Results({feed,pair,side=false,forexOnly=false}:{forexOnly?:boolean;feed:Feed;pair:string;side?:boolean}){
+function Results({feed,pair,side=false,forexOnly=false,parentArchive}:{parentArchive?:ReturnType<typeof useHistory>;forexOnly?:boolean;feed:Feed;pair:string;side?:boolean}){
  const [date,setDate]=useState(''),[tf,frame]=useState(''),[basis,setBasis]=useState<Basis>('resolvedAt');
  const [period,choose]=useState<Period>('all'),[chosen,select]=useState<number|null>(null),[limit,more]=useState(12);
- const {history,ready,failed,retry}=useHistory(feed.historyVersion);
+ const ownArchive=useHistory(parentArchive?null:feed.historyVersion);const {history,ready,failed,retry}=parentArchive??ownArchive;
  const today=day(feed.at),anchor=date||today,range=periodRange(period,anchor);
  // Semua periode has no date constraint, including unfilled cancellations.
  const dateBasis=period==='all'?'resolvedAt':basis;
@@ -226,6 +228,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
 export default function GoldenPage(){
  const [selection,set]=useState(''),{feed:original,error,refresh}=useBoard();
  const feed=original,forex=selection==='forex',pair=forex?'':selection;
+ const archive=useHistory(feed?.historyVersion);
 
  const filtered=feed&&{...feed,rows:forex?feed.rows.filter(s=>byId[s.market]?.category==='Forex'):feed.rows};
  const todayRows=(filtered?.rows??[]).filter(s=>!pair||s.market===pair);
@@ -236,14 +239,15 @@ export default function GoldenPage(){
  <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><BoardDownloads feed={feed}/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
  <small>{feed?'LIVE + SIM · Diperbarui '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
  {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR bulan ini',month.wr==null?'—':month.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}{feed&&<small className="az-goal">Target bulanan 65% · {month.wins} menang dari {month.n} selesai</small>}</header>
+ {feed&&<MarketMonth rows={feed.rows} history={archive.history} ready={archive.ready} at={feed.at}/>}
  <div className="sm-controls">
  <div className="sm-filters"><select aria-label="Pilih pair" value={selection} onChange={e=>set(e.target.value)}><option value="">Semua pair</option><option value="forex">Semua Forex</option>
- {markets.filter(m=>m.category==='Forex'||m.category==='Crypto'||m.id==='XAUUSD').map(m=><option key={m.id}>{m.id}</option>)}</select>
+ {markets.filter(m=>m.category==='Forex'&&!removedMarkets.includes(m.id)||m.category==='Crypto'||m.id==='XAUUSD').map(m=><option key={m.id}>{m.id}</option>)}</select>
  {pair&&<a href={'/chart?signals&symbol='+pair+'&tf='+(byId[pair]?.category==='Forex'?'1h':'15m')}>Buka chart ↗</a>}</div>
  </div>
  {error&&<p role="alert">Sinkronisasi tertunda. Sistem mencoba kembali secara otomatis.</p>}
  {!!feed?.blocked?.length&&<p>Feed tertunda · {feed.blocked.join(', ')}</p>}
- {filtered?<Results key={selection} pair={pair} feed={filtered} forexOnly={forex}/>:!error&&<p>Memuat Signal Market…</p>}
+ {filtered?<Results parentArchive={archive} key={selection} pair={pair} feed={filtered} forexOnly={forex}/>:!error&&<p>Memuat Signal Market…</p>}
  </section>
 }
 

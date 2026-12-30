@@ -2,6 +2,20 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'premium-seven-r9',date:'30 Desember 2026',title:'Azusa Premium kini mencakup tujuh pair',changes:[
+ {Icon:ChartNoAxesCombined,title:'EURJPY dan GBPJPY dinonaktifkan',body:'Kedua pair tidak lagi menghasilkan sinyal Premium dan dikeluarkan dari statistik serta pilihan Sentimen Market. Chart harga tetap tersedia.'},
+ {Icon:Settings2,title:'Rekap dihitung ulang',body:'Rekap sejak 1 Desember menggunakan tujuh pair Forex yang masih aktif. Arsip transaksi asli tetap disimpan.'}
+ ]},
+ {id:"december-crypto72",title:"Kinerja bulanan dan Azusa Golden Kripto v4.6.72",date:"30 Desember 2026",changes:[
+  {Icon:ChartNoAxesCombined,title:"Semua market sejak Desember 2026",body:"Buka Signal Market untuk melihat winrate, posisi selesai, TP, SL, cut profit, cut loss dan neto per pair. Pilih bulan atau kelompok market."},
+  {Icon:Settings2,title:"Penyesuaian BTC dan ADA",body:"Filter volume BTC M15 dan volatilitas ADA diperbarui. ETH, SOL dan XRP tetap memakai filter per pair. Posisi lama tidak diubah."},
+  {Icon:BellRing,title:"Studi Desember",body:"Pilih Studi Desember 2026 untuk melihat simulasi dan arsip yang tersedia. Hasil studi terpisah dari catatan LIVE dan SIM website."}
+ ]},
+ {id:"crypto71-r7",title:"Azusa Golden Kripto v4.6.71",date:"30 Desember 2026",changes:[
+  {Icon:ChartNoAxesCombined,title:"Seleksi per market",body:"BTC memeriksa arah tren dan volume. ETH menyaring pergerakan mendatar. SOL menghindari impuls ekstrem. ADA dan XRP memakai batas volume dan kondisi tren masing-masing."},
+  {Icon:Settings2,title:"Proteksi laba BTC dan ADA",body:"Stop dapat diketatkan setelah candle M5 berikutnya ditutup dan harga sudah memberi ruang untuk biaya. BTC menunggu enam jam setelah SL penuh."},
+  {Icon:BellRing,title:"Riwayat tetap tersimpan",body:"Aturan berlaku untuk setup baru. Penyaringan dapat mengurangi frekuensi sinyal. Hasil simulasi berbeda dari hasil LIVE."}
+ ]},
  {id:'sentimen-v6a-28des',title:'Sentimen Market dan XAUUSD V6-A',date:'28 Desember 2026',changes:[
   {Icon:ChartNoAxesCombined,title:'Delapan timeframe dalam satu tampilan',body:'Pilih market Azusa Golden atau Premium. Lihat rangkuman 25 penilaian teknikal dari M1 sampai W1 berdasarkan candle tertutup. Data yang terlambat ditandai.'},
   {Icon:BellRing,title:'Nada dan angka untuk perubahan sentimen',body:'Saat workspace terbuka, perubahan kategori pada market terakhir yang dipilih memicu notifikasi. Buka Sentimen Market untuk menghapus angka. Coba nada baru di menu Suara.'},

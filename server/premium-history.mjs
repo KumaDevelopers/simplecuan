@@ -62,7 +62,7 @@ export async function resumePremiumHistory(fx,now,history,newsWindows=[]){
  // No historical backfill before the product inception date.
  if(plan.end<=plan.start)return fx;
  const targets=symbols.filter(id=>!plan.pairs[id]?.ok&&(plan.pairs[id]?.attempts??0)<3&&now-(plan.pairs[id]?.at??0)>=120);
- const pairs={...plan.pairs};
+ const pairs=Object.fromEntries(Object.entries(plan.pairs).filter(([id])=>symbols.includes(id)));
  for(let i=0;i<targets.length;i+=3){
   await Promise.all(targets.slice(i,i+3).map(async id=>{
    const attempts=(pairs[id]?.attempts??0)+1;
@@ -105,7 +105,8 @@ export async function resumePremiumHistory(fx,now,history,newsWindows=[]){
 }
 export function historyProgress(backfill){
  if(!backfill)return null;
- const {start,end,done,pairs={}}=backfill;
+ const {start,end,done}=backfill;
+ const pairs=Object.fromEntries(Object.entries(backfill.pairs??{}).filter(([id])=>symbols.includes(id)));
  return {start,end,done,checked:Object.values(pairs).filter(p=>p.ok).length,total:symbols.length,
   pairs:Object.fromEntries(Object.entries(pairs).map(([id,{candidates,...info}])=>[id,info]))};
 }

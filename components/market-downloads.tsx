@@ -1,4 +1,5 @@
 "use client";
+import {removedMarkets} from '../lib/market-december.mjs';
 import {useState} from 'react';
 import {Download} from 'lucide-react';
 import {download} from './use-persisted';
@@ -38,7 +39,7 @@ export function BoardDownloads({feed}:{feed?:any}){
  const [open,toggle]=useState(false),[error,fail]=useState('');
  function exportOne(engine:Engine){
   try{
-   const symbols=markets.filter(m=>engine==='Premium'?m.category==='Forex':m.category==='Crypto'||m.id==='XAUUSD').map(m=>m.id);
+   const symbols=markets.filter(m=>engine==='Premium'?m.category==='Forex'&&!removedMarkets.includes(m.id):m.category==='Crypto'||m.id==='XAUUSD').map(m=>m.id);
    const rows=feed.rows.filter((s:any)=>symbols.includes(s.market));
    const pairs=Object.fromEntries(symbols.map(id=>[id,{...totals(rows.filter((s:any)=>s.market===id)),blocked:feed.blocked?.includes(id)??false,version:feed.engines?.[id],scanner:feed.diagnostics?.[id]}]));
    save('Azusa-'+engine+'-diagnostic',{schemaVersion:4,engine,at:feed.at,cutoff:feed.cutoff,pairs,rows,totals:totals(rows)});

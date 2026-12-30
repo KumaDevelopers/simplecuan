@@ -1,4 +1,5 @@
 "use client";
+import {removedMarkets} from '../lib/market-december.mjs';
 import {GoldenDownload} from "./market-downloads";
 import { logoutAnimated } from "./sc-session-watch";
 import { useSiteTheme } from "./use-site-theme";
@@ -119,7 +120,7 @@ export default function Terminal() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const market = byId[prefs.symbol] ?? byId.BTCUSDT;
   const goldenMarket = supportsGoldenMarket(market.id);
-  const premiumMarket=market.category==="Forex";
+  const premiumMarket=market.category==="Forex"&&!removedMarkets.includes(market.id);
   const [premiumVisible,togglePremium]=usePersisted("premium-chart-visible-v1",true);
   const premium=useBoard(premiumMarket);
   const showGolden = goldenMarket && goldenEnabled && goldenChartVisible;
@@ -335,7 +336,7 @@ export default function Terminal() {
     if(q.has("editor")) setLower("editor");
     const edit = scripts.find(script => !script.builtin && script.id === q.get("edit"));
     if(edit) {setRequested(edit);setLower("editor");}
-    if(q.has("signals") && (supportsGoldenMarket(Object.hasOwn(byId,symbol)?symbol:market.id)||byId[symbol]?.category==="Forex")) {set({side:true});setRight("signals");if(innerWidth<850)setDialog("golden")}
+    if(q.has("signals") && (supportsGoldenMarket(Object.hasOwn(byId,symbol)?symbol:market.id)||byId[symbol]?.category==="Forex"&&!removedMarkets.includes(symbol))) {set({side:true});setRight("signals");if(innerWidth<850)setDialog("golden")}
   },[ready,scriptsReady]);
   const updateIndicator = (uid: string, patch: Partial<Indicator>) => {
     if (patch.visible === true && activeCount >= MAX_ACTIVE) { tell("Jeda indikator lain untuk membuka slot aktif."); return; }

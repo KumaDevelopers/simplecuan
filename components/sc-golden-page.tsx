@@ -237,8 +237,8 @@ export default function GoldenPage(){
 
  const filtered=feed&&{...feed,rows:forex?feed.rows.filter(s=>byId[s.market]?.category==='Forex'):feed.rows};
  const todayRows=(filtered?.rows??[]).filter(s=>!pair||s.market===pair);
- const settled=todayRows.filter(s=>s.resolvedAt&&day(s.resolvedAt)===day(feed!.at));
- const stats=combineStats([counters(settled)]);
+ const settled=feed?marketPeriodRows(performanceRows(feed.rows,performanceTrades,feed.at) as unknown as Row[],'resolvedAt',periodRange('day',day(feed.at)),feed.at).filter(s=>(!pair||s.market===pair)&&(!forex||byId[s.market]?.category==='Forex')):[];
+ const stats=combineStats([counters(settled),...archive.history.filter(s=>feed&&s.date>='2027-01-01'&&s.date===day(feed.at)&&s.basis==='resolvedAt'&&(!pair||s.market===pair)&&(!forex||byId[s.market]?.category==='Forex'))]);
  return <section id="golden" className="sm-board">
  <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><BoardDownloads feed={feed}/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
  <small>{feed?'Sinyal terkini · Diperbarui '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>

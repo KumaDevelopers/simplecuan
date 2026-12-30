@@ -1,3 +1,4 @@
+import {autoRecap} from '../../../server/free-report.mjs';
 import {dayBook} from '../../../server/day21-store.mjs';
 import {after} from 'next/server';
 import {telegram} from '../../../server/orlena.mjs';
@@ -12,8 +13,11 @@ export async function GET(){
   const sql=database();
   if(!sql)throw Error();
   const feed=await board(sql,'public_feed',false,true,afterMarketCommit(sql,after,telegram));
-  if(feed)await dayBook(sql,after);
-  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.72_XAU-4.6.46",build:"market-refresh-r13",premiumVersion:"4.6.73"},{headers});}
+  if(feed){
+   after(async()=>{try{await autoRecap(sql,telegram)}catch{console.warn('Weekly FX recap unavailable')}});
+   await dayBook(sql,after);
+  }
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.72_XAU-4.6.46",build:"free-week-r14",premiumVersion:"4.6.73"},{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{headers,status:503});
 }

@@ -1,3 +1,4 @@
+import {recapCommand,recapHelp} from './free-report.mjs';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {broadcastCommand,fxRoom,isBroadcastCallback} from './telegram-fx.mjs';
@@ -95,6 +96,11 @@ export async function processUpdate(sql,update,api=telegram){
  const who=m.from.id,chat=m.chat.id, [token,...args]=m.text.trim().split(/\s+/);
  const [cmd,mention]=token.toLowerCase().split('@');
  if(mention&&mention!==username().toLowerCase())return;
+ if(cmd==='/rekap'){
+  if(!admin(await check(who)))return;
+  if(!dm)return send(chat,'Gunakan /rekap di chat pribadi bot.');
+  return send(chat,await recapCommand(sql,api,args));
+ }
  if(['/broadcast','/broaadcast'].includes(cmd)){
   if(!dm){if(!admin(await check(who)))return;return send(chat,'Untuk broadcast, admin buka chat pribadi bot lalu ketik /broadcast.',[button('Buka SimpleCuanBot',botURL())]);}
   return broadcastCommand(sql,update,api,g,async who=>admin(await check(who)));
@@ -112,7 +118,7 @@ export async function processUpdate(sql,update,api=telegram){
  };
  if(cmd==='/start'||cmd==='/help'){
   const actor=await check(who).catch(()=>null);
-  return privateReply((cmd==='/start'?render(c.intro,m.from,c)+'\n\n':'')+help+(admin(actor)&&c.moderation?'\n\n'+modHelp:''),[...groupButtons,button(c.button,c.url)]);
+  return privateReply((cmd==='/start'?render(c.intro,m.from,c)+'\n\n':'')+help+(admin(actor)?'\n\n'+recapHelp:'')+(admin(actor)&&c.moderation?'\n\n'+modHelp:''),[...groupButtons,button(c.button,c.url)]);
  }
  if(cmd==='/rules')return privateReply(c.rules);
  if(['/invite','/status','/redeem'].includes(cmd)){

@@ -2,6 +2,10 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'free-week-r14',date:'30 Desember 2026',title:'Sinyal gratis dan rekap mingguan',changes:[
+ {Icon:ChartNoAxesCombined,title:'Maksimal dua sinyal per hari',body:'Target dasar 40 pip neto. Jika target belum terpenuhi, selisihnya dibawa ke hari berikutnya. Target harian tidak menjamin keuntungan.'},
+ {Icon:BellRing,title:'Rekap nonmember',body:'Buka Rekap bulanan untuk melihat hasil per minggu. SimpleCuan FX dijadwalkan mengirim ringkasan Senin–Minggu setiap Minggu pukul 23.00 WIB.'}
+ ]},
  {id:'market-refresh-r13',date:'30 Desember 2026',title:'Kinerja market diperbarui otomatis',changes:[
  {Icon:ChartNoAxesCombined,title:'Hasil terbaru semua pair',body:'Posisi yang baru selesai ikut masuk ke rekap harian, mingguan dan bulanan. Rekap Desember mencakup simulasi historis. Waktu mengikuti WIB.'},
  {Icon:Settings2,title:'Navigasi HP',body:'Tombol halaman Info Update kini berada di tengah layar.'}

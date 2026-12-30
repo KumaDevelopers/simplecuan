@@ -21,13 +21,13 @@ test('Public feed selects one active LIVE or SIM, best score, Golden wins ties',
  assert.equal(distribute([],[{...a,mode:'technical-replay'},{...b,createdAt:now-200,filledAt:now-200}],now).rows[0].id,'a');
  assert.equal(distribute([a],[a,c],now).rows.length,1);
 });
-test('36 - 40 needs 54, no more releases at net 50, WIB roll',()=>{
+test('36 - 40 needs 44, stop after two releases, WIB roll',()=>{
  const first=distribute([{...a,sharedAt:now}],[end(a,36,'cut'),b],now);
- assert.equal(first.remaining,14);
+ assert.equal(first.remaining,4);
  const second=distribute(first.rows,[end(b,-40,'sl'),c],now);
- assert.equal(second.net,-4);assert.equal(second.remaining,54);
+ assert.equal(second.net,-4);assert.equal(second.remaining,44);
  const last=distribute(second.rows,[end(c,54,'tp'),signal('d','Golden',100)],now);
- assert.equal(last.net,50);assert.equal(last.rows.length,3);
+ assert.equal(last.net,-4);assert.equal(last.rows.length,2);
  assert.equal(distribute(last.rows,[],now+86400).net,0);
  assert.notEqual(day(now+36000),day(now));
 });

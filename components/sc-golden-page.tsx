@@ -15,7 +15,7 @@ import {day,open,done,pip,decimal,publicActive,activationTime,publicResult,resul
 import type {GoldenSignal} from '../lib/golden-types';
 type Row=GoldenSignal & {market:string;engine:string;pips:number|null;cancelledAt?:number|null;afterTP?:boolean|null};
 import {counters,combineStats,eventDay,inRange,periodRange,movePeriod,marketPeriodRows,marketPeriodGroups,isCancel} from '../lib/market-history.mjs';
-type Feed={targets?:Target[];live23?:Row[];adjusted21?:boolean;adjusted21Pairs?:string[];pending21?:boolean;engines?:Record<string,string|null>;forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;day?:string;blocked?:string[];
+type Feed={targets?:Target[];live23?:Row[];adjusted21?:boolean;adjusted21Pairs?:string[];pending21?:boolean;engines?:Record<string,string|null>;forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;released?:number;target?:number;carry?:number;day?:string;blocked?:string[];
  backfill?:{start:number;end:number;done:boolean;checked:number;total:number;pairs:Record<string,{ok?:boolean;partial?:boolean;archived?:boolean;error?:string}>};
  gates?:Record<string,{n:number;wr:number|null;days:{date:string;wr:number}[]}>;diagnostics?:Record<string,{reason?:string;error?:string}>};
 const format=(stamp:number)=>new Date(stamp*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'});
@@ -72,6 +72,29 @@ function FreeOutcome({s}:{s:Row}){
   <div><span>Entry <b>{quote(s,s.entry)}</b></span><span>TP <b>{quote(s,s.tp)}</b></span><span>SL <b>{quote(s,s.sl)}</b></span>{s.exit!=null&&<span>Exit <b>{quote(s,s.exit)}</b></span>}<span>Aktif {format(activationTime(s))} WIB</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Buka chart ↗</a></div>
  </details>;
 }
+type FreeMonth={n:number;net:number;asOf:string;weeks:{start:string;end:string;n:number;net:number}[]};
+function FreeRecap({today,at}:{today:string;at:number}){
+ const [open,setOpen]=useState(false),[chosen,setMonth]=useState(''),[data,setData]=useState<FreeMonth>(),[error,fail]=useState(false);
+ const month=chosen||today.slice(0,7);
+ useEffect(()=>{
+  if(!open)return;
+  const controller=new AbortController();
+  fail(false);
+  fetch('/api/free-recap?month='+month,{signal:controller.signal,cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(r=>{if(!controller.signal.aborted)setData(r)}).catch(()=>{if(!controller.signal.aborted)fail(true)});
+  return ()=>controller.abort();
+ },[month,at,open]);
+ const fmt=(d:string)=>new Date(d+'T00:00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
+ return <div className="free-recap">
+ <button type="button" className="fr-toggle" aria-expanded={open} onClick={()=>setOpen(!open)}><TrendingUp size={18}/>{open?'Tutup rekap':'Rekap bulanan'}<span>{open?'−':'+'}</span></button>
+ {open&&<section aria-label="Rekap sinyal gratis">
+ <label>Bulan laporan<input type="month" min="2026-12" max={today.slice(0,7)} value={month} onChange={e=>{setData(undefined);setMonth(e.target.value)}}/></label>
+ {error?<p role="alert">Rekap belum tersedia. Tutup dan buka kembali.</p>:!data?<p>Memuat rekap…</p>:<>
+ <div className="fr-total"><div><small>Neto bulan pilihan</small><strong>{signed(data.net)} pip</strong></div><b>{data.n} selesai</b></div>
+ {data.weeks.map((w,i)=><div className="fr-week" key={w.start}><div><b>Minggu {i+1}</b><small>{fmt(w.start)} – {fmt(w.end)}</small></div><div><b data-gain={Math.sign(w.net)}>{w.start>data.asOf?'—':signed(w.net)+' pip'}</b><small>{w.start>data.asOf?'Mendatang':w.n+' selesai'}</small></div></div>)}
+ <small>Senin–Minggu · Hanya hasil sinyal gratis yang selesai dalam bulan pilihan, sesuai WIB.</small></>}
+ </section>}
+ </div>
+}
 export function PublicFeed(){
  const {feed,error,refresh}=useBoard(true,'/api/signals');
  const active=error?[]:feed?.rows.filter(publicActive)??[];
@@ -84,16 +107,18 @@ export function PublicFeed(){
   <div className="fs-head"><div><p>Signal Market</p><h2>Sinyal gratis</h2></div>
    <div className="fs-tools"><span>{date}</span><button type="button" aria-label="Perbarui sinyal" title="Perbarui sinyal" onClick={refresh}><RefreshCw size={17}/></button></div>
   </div>
+  {feed&&<div className="fr-quota"><b>{feed.released??0}/2 sinyal dibagikan</b><span>Target {feed.target??40} pip{feed.carry?' (termasuk '+feed.carry+' pip dari sebelumnya)':''}</span></div>}
   <div className="fs-box">
    <div className="fs-stage" data-state={error?'error':active.length?'active':'idle'}>
     {!active.length&&!error&&<MarketRadar/>}
     <div className="fs-copy">
      <div className="fs-status"><b><i/>{error?'Tertunda':!feed?'Memuat':active.length?'Sinyal aktif':'Menunggu sinyal'}</b>{!!feed?.at&&<span>Diperbarui {clock(feed.at)} WIB</span>}</div>
-     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Sistem akan mencoba kembali secara otomatis.</p></div>:active.length?active.map(s=><FreePosition key={s.market+s.id} s={s}/>):<div><h3>{feed?.remaining===0?'Target 50 pip tercapai':feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{feed?.remaining===0?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Sinyal akan muncul apabila sudah terkonfirmasi oleh sistem kami.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
+     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Sistem akan mencoba kembali secara otomatis.</p></div>:active.length?active.map(s=><FreePosition key={s.market+s.id} s={s}/>):<div><h3>{feed?.remaining===0?'Target harian tercapai':feed?.released!=null&&feed.released>=2?'Kuota hari ini habis':feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{(feed?.remaining===0||(feed?.released??0)>=2)?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Sinyal akan muncul apabila sudah terkonfirmasi oleh sistem kami.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
     </div>
    </div>
    <div className="fs-stats">{stats.map(([label,value],i)=><div key={label}><span>{label}</span><strong data-gain={i===0?Math.sign(net):0}>{value}{i===0&&feed&&<small> pip</small>}</strong></div>)}</div>
   </div>
+  {feed&&<FreeRecap today={day(feed.at)} at={feed.at}/>}
   {results.length>0&&<div className="fs-history"><h3>Hasil hari ini</h3>{results.map(s=><FreeOutcome key={s.market+s.id} s={s}/>)}</div>}
  </section>;
 }

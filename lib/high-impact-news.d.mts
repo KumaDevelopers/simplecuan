@@ -12,7 +12,8 @@ export type HighImpactNewsEvent = {
   previous?: string | null;
 };
 
-/** Only exact-time, high-impact events scheduled for the current WIB day. */
+export function isFomc(event?: {currency:string; title:string}): boolean;
+/** Also includes exact USD FOMC events through tomorrow WIB. */
 export function todayHighImpactNews(
   feed: { provider?: string; events?: (HighImpactNewsEvent | null)[] } | null | undefined,
   now?: number,

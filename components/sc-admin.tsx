@@ -9,7 +9,7 @@ import SupportPage from "./sc-support";
 import RenewalAdmin from "./sc-renewal-admin";
 import { accessDurations, getAccessDuration, type AccessDurationId } from "../lib/membership.mjs";
 import PortalShell from "./sc-portal-shell";
-import { wibInputTime } from "../lib/high-impact-news.mjs";
+import { isFomc, wibInputTime } from "../lib/high-impact-news.mjs";
 import { PredictionContent, PredictionCounts, predictionLabels, siteRequest, type User, type Prediction, type PredictionFeed } from "./sc-shared";
 
 const tabs = [{id:"orlena",label:"OrlenaBot",icon:MessageCircle}, { id: "prediksi", label: "Prediksi news", icon: ChartNoAxesCombined }, { id: "members", label: "Akun member", icon: Users }, { id: "support", label: "Chat Support", icon: MessageCircle }] as const;
@@ -126,7 +126,7 @@ function Editor({ tab }: { tab: Tab }) {
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     if (tab === "prediksi") {
-      if (!selectedNews) {setError("Pilih rilis high impact hari ini.");return;}
+      if (!selectedNews) {setError("Pilih rilis dari kalender.");return;}
       data.audience = data.publishPublic === "on" ? "public" : "member";
       delete data.publishPublic;
       data.eventId = selectedNews.id;
@@ -142,12 +142,12 @@ function Editor({ tab }: { tab: Tab }) {
     <form className={"panel sc-admin-form"+(tab==="members"?" acu-create-form":"")} key={resetUser} method="post" onSubmit={submit}>
       {tab==="members"?<div className="acu-create-head"><span className="acu-create-symbol"><UserPlus size={22}/></span><div><h2>{restoring?"Aktifkan akun kembali":resetUser?"Atur kata sandi baru":"Buat akun member"}</h2><p>{members.filter(m=>m.slot!==null).length} dari 10 slot aktif</p></div></div>:<h2>Tulis prediksi news</h2>}
       {tab === "prediksi" && <>
-        <div className="sc-news-auto"><div className="row sc-news-auto-head"><div><b>Semua mata uang · High impact</b><small>Rilis hari ini (WIB)</small></div><button type="button" className="outline" onClick={()=>void refreshNews()}><RefreshCw size={15}/> Segarkan</button></div>
-          {newsError?<p role="alert" className="sc-error">{newsError}</p>:news===null?<p>Memuat agenda…</p>:!news.length?<p>Tidak ada rilis high impact dengan jadwal pasti hari ini.</p>:<label>Nama rilis<select name="eventId" value={newsId} onChange={e=>setNewsId(e.target.value)} required>{news.map(e=><option key={e.id} value={e.id}>{e.currency} · {e.title} · {wibInputTime(e.scheduledAt).slice(11)} WIB</option>)}</select></label>}
+        <div className="sc-news-auto"><div className="row sc-news-auto-head"><div><b>Semua mata uang · High impact</b><small>Hari ini dan FOMC besok (WIB)</small></div><button type="button" className="outline" onClick={()=>void refreshNews()}><RefreshCw size={15}/> Segarkan</button></div>
+          {newsError?<p role="alert" className="sc-error">{newsError}</p>:news===null?<p>Memuat agenda…</p>:!news.length?<p>Belum ada jadwal pasti.</p>:<label>Nama rilis<select name="eventId" value={newsId} onChange={e=>setNewsId(e.target.value)} required>{news.map(e=><option key={e.id} value={e.id}>{e.currency} · {e.title} · {wibInputTime(e.scheduledAt).replace('T',' ')} WIB</option>)}</select></label>}
         </div>
         <div className="fields">
           <label>Jadwal rilis data (WIB)<input type="datetime-local" name="releaseAt" value={selectedNews?wibInputTime(selectedNews.scheduledAt):""} readOnly required/></label>
-          <label>Jam tayang prediksi (WIB)<input type="datetime-local" name="revealAt" required/></label>
+          <label>Jam tayang prediksi (WIB)<input type="datetime-local" name="revealAt" key={newsId} defaultValue={selectedNews && isFomc(selectedNews) ? wibInputTime(Math.max(selectedNews.scheduledAt - 1800, Date.now()/1000)) : ""} required/></label>
           <label>Arah prediksi<select key={newsId} name="bias" required><option value="">Pilih arah</option>{Object.entries(predictionLabels(selectedNews?.currency)).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
 
         </div>
@@ -177,6 +177,14 @@ function Editor({ tab }: { tab: Tab }) {
         return <article key={prediction.id}><PredictionContent prediction={prediction} admin/>
           <label className="sc-publish-option"><input type="checkbox" checked={prediction.audience==="public"} disabled={busy} onChange={event=>void mutate({action:"audience",id:prediction.id,audience:event.target.checked?"public":"member"})}/><span>Publikasikan juga ke landing page</span></label>
           <div className="row sc-outcome-actions">
+            <label>Arah prediksi<select disabled={busy} value={prediction.bias ?? ""} onChange={event=>{
+              const bias = event.target.value;
+              if (confirm(prediction.verdict ? "Ubah arah dan hapus penilaian lama? Nilai kembali setelah disimpan." : "Simpan perubahan arah prediksi?"))
+                void mutate({action:"bias",id:prediction.id,bias});
+            }}>
+              <option value="" disabled>Pilih arah</option>
+              {Object.entries(predictionLabels(prediction.title.match(/^\[([A-Z]{3})\]/)?.[1])).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+            </select></label>
             <label>Hasil<select disabled={busy || !gradable} value={prediction.verdict ?? ""} onChange={event => void mutate({ action: "grade", id: prediction.id, verdict: event.target.value })}>
               <option value="">Belum dinilai</option><option value="valid">Valid</option><option value="failed">Gagal</option>
             </select></label>

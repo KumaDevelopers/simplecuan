@@ -275,7 +275,7 @@ html:has(.sc){scroll-behavior:smooth}
 .sc .sc-prediction-status[data-status="Gagal"] { background: #fff1ef; color: #943c39; }
 .sc .sc-prediction-time { color: var(--muted); margin-top: 10px; }
 .sc .sc-prediction-bias { color: var(--g); font-weight: 700; font-size: 17px; margin-top: 10px; }
-.sc .sc-outcome-actions { align-items: flex-end; margin-top: 12px; }
+.sc .sc-outcome-actions { flex-wrap: wrap; align-items: flex-end; margin-top: 12px; }
 .sc .sc-forex-grid { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 18px; }
 .sc .sc-forex-inputs { padding: 22px; }
 .sc .sc-quote { background: #eaf5ed; padding: 16px; margin-bottom: 20px; border-radius: 14px; }

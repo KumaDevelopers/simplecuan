@@ -56,6 +56,14 @@ export async function POST(request: NextRequest) {
       const rows = await admin.sql`UPDATE sc_predictions SET audience=${data.audience} WHERE id=${data.id} AND deleted_at IS NULL RETURNING id`;
       return rows.length ? privateJson({ok:true}) : fail("Prediksi tidak ditemukan.",404);
     }
+    if (data.action === "bias") {
+      const { id, bias } = data;
+      if (!validId(id) || typeof bias !== "string" || !biases.includes(bias)) return fail("Arah tidak valid.", 400);
+      const rows = await admin.sql`UPDATE sc_predictions SET bias=${bias},
+        verdict=CASE WHEN bias IS DISTINCT FROM ${bias} THEN NULL ELSE verdict END
+        WHERE id=${id} AND deleted_at IS NULL RETURNING id`;
+      return rows.length ? privateJson({ok:true}) : fail("Prediksi tidak ditemukan.",404);
+    }
     if (data.action === "grade") {
       const verdict = data.verdict === "" ? null : data.verdict;
       if (!validId(data.id) || (verdict !== null && verdict !== "valid" && verdict !== "failed")) {
@@ -69,11 +77,11 @@ export async function POST(request: NextRequest) {
     }
 
     const eventId = typeof data.eventId === 'string' ? data.eventId : '';
-    if (!eventId) return fail('Pilih rilis high impact hari ini.',400);
+    if (!eventId) return fail('Pilih rilis dari kalender.',400);
     const now=Date.now();
     const feed=await economicCalendar((url,init)=>fetch(url,{...init,next:{revalidate:120}}),now);
     const selected=todayHighImpactNews(feed,now).find(e=>e.id===eventId);
-    if(!selected) return fail('Rilis tidak lagi tersedia untuk hari ini. Segarkan kalender.',409);
+    if(!selected) return fail('Rilis tidak lagi tersedia. Segarkan kalender.',409);
     const title = (`[${selected.currency}] ${selected.title.trim()}`).slice(0,100);
     const analysis = clean(data.analysis, 4000);
     const releaseAt = selected.scheduledAt*1000;

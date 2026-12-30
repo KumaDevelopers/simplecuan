@@ -27,3 +27,13 @@ test('December comparison and chart share unique settled positions, including ar
   assert.equal(goldenRealizedAmount(row,byId[row.market]).value,row.pips);
  }
 });
+import {performanceRows} from '../lib/monthly-performance.mjs';
+import {combineStats,counters} from '../lib/market-history.mjs';
+test('December benchmark never double counts recorded outcomes or removes open orders',()=>{
+ const active={status:'active',id:'new'};
+ const next={status:'tp',pips:3,resolvedAt:Date.parse('2027-01-01T00:00:00+07:00')/1000};
+ const rows=performanceRows([...december,active,next],december);
+ assert.ok(rows.includes(active)&&rows.includes(next));
+ const t=combineStats([counters(rows.filter(s=>s!==next))]);
+ assert.deepEqual([t.n,t.wins,t.net],[270,184,5928.6]);
+});

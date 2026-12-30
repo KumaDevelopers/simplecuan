@@ -46,3 +46,4 @@
 .az-month .am-score{border-radius:12px;padding:14px;background:#17805f10;line-height:1.4}
 .az-month .am-score b{color:var(--mint)}
 @container(max-width:320px){.az-month .am-score{padding:10px}.az-month .am-score span{text-align:left;font-size:11px}.az-month .am-score b{font-size:24px}}
+#golden .sm-pulse>div:nth-child(3) b{font-size:clamp(16px,4.3vw,25px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}

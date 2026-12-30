@@ -31,9 +31,20 @@ import {performanceRows} from '../lib/monthly-performance.mjs';
 import {combineStats,counters} from '../lib/market-history.mjs';
 test('December benchmark never double counts recorded outcomes or removes open orders',()=>{
  const active={status:'active',id:'new'};
- const next={status:'tp',pips:3,resolvedAt:Date.parse('2027-01-01T00:00:00+07:00')/1000};
+ const next={id:'next',market:'XAUUSD',createdAt:1798700000,status:'tp',pips:3,resolvedAt:Date.parse('2027-01-01T00:00:00+07:00')/1000};
  const rows=performanceRows([...december,active,next],december);
  assert.ok(rows.includes(active)&&rows.includes(next));
  const t=combineStats([counters(rows.filter(s=>s!==next))]);
  assert.deepEqual([t.n,t.wins,t.net],[270,184,5928.6]);
+});
+test('Two afternoon Gold TPs and other markets update once across refreshes',()=>{
+ const end=1798608580;
+ const trade=(market,id)=>({market,id,createdAt:end+1,resolvedAt:end+3600,status:'tp',pips:10,mode:'live'});
+ const a=trade('XAUUSD','a'),b=trade('XAUUSD','b'),fx=trade('EURUSD','c');
+ const rows=performanceRows([a,b,a,fx],december,end+4000);
+ const list=monthlyPerformance(rows,[],'2026-12',end+4000);
+ assert.equal(rollup(list).n,273);
+ assert.equal(list.find(x=>x.market==='XAUUSD').tp,18);
+ const daily=counters(rows.filter(s=>s.market==='XAUUSD'&&s.resolvedAt>=1798563600));
+ assert.deepEqual([daily.n,daily.wins,daily.tp,daily.sl],[3,2,2,1]);
 });

@@ -39,7 +39,7 @@ function Card({s,free=false}:{s:Row;free?:boolean}){
  return <article className="sm-card" data-tone={tone}>
  <div className="sm-line sm-meta"><span>{s.mode==='technical-replay'?'SIM':'LIVE'} · {s.engine} {s.version&&'v'+s.version}</span><a href={'/chart?signals&symbol='+s.market+'&tf='+s.timeframe}>Chart ↗</a></div>
  <div className="sm-line"><b>{s.market} · <span className={'sm-'+s.side}>{s.side.toUpperCase()}{s.orderType==="stop"?" STOP":""}</span> {frames[s.timeframe]}</b><strong>{done(s)?resultName(s):names[s.status]}</strong></div>
- {Number.isFinite(s.score)?<small>Konfluensi {s.orderType==="stop"?Math.round(s.score):s.score}/100 · {s.mode==='technical-replay'?'Simulasi OHLC':'Observasi virtual'}</small>:<small>Arsip + SIM · Desember 2026</small>}
+ {Number.isFinite(s.score)?<small>Konfluensi {s.orderType==="stop"?Math.round(s.score):s.score}/100 · {s.mode==='technical-replay'?'Simulasi OHLC':'Observasi virtual'}</small>:<small>Simulasi historis · Desember 2026</small>}
  <div className="sm-levels">{([['Entry',s.entry],['TP',s.tp],['SL',s.sl]] as const).map(([k,v])=><span key={k}><small>{k}</small><b>{fmt(v)}</b>{k!=='Entry'&&<small>{distance(v)} pip</small>}</span>)}</div>
  <small>{free?'Aktif':'Rilis'} {format(free?activationTime(s):s.createdAt)} WIB</small>
  {s.status==='pending'&&<small>{s.orderType==="stop"?"Stop":"Limit"} {s.validFrom?format(s.validFrom)+' – ':''}{format(s.expiresAt)} WIB</small>}
@@ -128,7 +128,7 @@ function Results({feed,pair,side=false,forexOnly=false,parentArchive}:{parentArc
  // Semua periode has no date constraint, including unfilled cancellations.
  const dateBasis=period==='all'?'resolvedAt':basis;
  const matches=(s:{market:string;timeframe:string})=>(!pair||s.market===pair)&&(!tf||tf===s.timeframe);
- const detail=useMemo(()=>performanceRows(feed.rows,performanceTrades) as unknown as Row[],[feed.rows]);
+ const detail=useMemo(()=>performanceRows(feed.rows,performanceTrades,feed.at) as unknown as Row[],[feed.rows,feed.at]);
  const recorded=marketPeriodRows(feed.rows.filter(s=>done(s)&&matches(s)&&(!forexOnly||byId[s.market]?.category==='Forex')&&s.resolvedAt&&day(s.resolvedAt).startsWith('2026-12')),dateBasis,range,feed.at).sort((a,b)=>(b.resolvedAt??0)-(a.resolvedAt??0));
  const recent=detail.filter(s=>matches(s)&&(!forexOnly||byId[s.market]?.category==='Forex'));
  const old=history.filter(s=>s.date>="2027-01-01"&&s.basis===dateBasis&&matches(s)&&(!forexOnly||byId[s.market]?.category==='Forex'));
@@ -173,7 +173,7 @@ function Results({feed,pair,side=false,forexOnly=false,parentArchive}:{parentArc
  <button onClick={()=>change(period)}>{period==='day'?'Hari ini':period==='week'?'Minggu ini':'Bulan ini'}</button>
  </div>}
  <b aria-live="polite">{title} · WIB</b>
- {(period==='all'||range[0]<'2027-01-01')&&<small>Hasil Desember memakai Arsip + SIM hingga 30 Des, 12.29 WIB. Catatan asli Desember tersedia di tab terpisah dan tidak dijumlahkan ulang.</small>}
+ {(period==='all'||range[0]<'2027-01-01')&&<small>Hasil Desember mencakup simulasi historis dan sinyal terbaru.</small>}
  {!ready?failed?<div role="alert">Arsip belum termuat. <button onClick={retry}>Coba lagi</button></div>:<small>Memuat statistik arsip…</small>:<>
  <div className="sm-stats">{Object.entries({'Profit':t.profit+' pip','Winrate':winrate(t),'Rugi total':t.loss+' pip','SL':t.slPips+' pip','Neto':t.net+' pip','Jumlah TP':t.tp,'Jumlah SL':t.sl,'Cut profit':t.cp,'Cut loss':t.cl,'Selesai':t.n,'Cancel':t.cancel,'Data terputus':t.missing}).map(([k,v])=><span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
  {t.n>0&&<small>Rata-rata neto {(t.net/t.n).toFixed(2)} pip per posisi · Profit factor {t.loss<0?(t.profit/Math.abs(t.loss)).toFixed(2):'—'}</small>}
@@ -227,7 +227,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  <div className="golden-signal-list">{groups[filter].slice(0,shown).map(s=><SignalCard key={s.id} signal={s} market={byId[pair]} timezone={timezone} selected={selectedId===s.id} onClick={()=>onSelect(s.id)}/>)}
  {!groups[filter].length&&<div className="golden-empty"><Clock3 size={22}/><strong>{!data.feed?'Memeriksa candle H1':filter===0?'Belum ada setup Premium aktif':'Belum ada hasil pada filter ini'}</strong><p>{data.error?'Periksa sambungan server.':info?.reason||'Menunggu candle dan riwayat.'}</p></div>}
  {groups[filter].length>shown&&<button className="subtle-button golden-more" onClick={()=>more(shown+30)}>Tampilkan lainnya</button>}</div>
- {data.feed&&<details className="golden-details"><summary>Performa dan statistik</summary><div className="golden-daily"><div className="golden-metrics">{(()=>{const t=combineStats([counters(performanceTrades.filter(s=>s.market===pair))]);return <div><small>Arsip + SIM Des 2026 · {pair}</small><strong className={t.wr!=null&&t.wr>=60?'golden-day-good':'golden-day-bad'}>{winrate(t)}</strong><small>{t.tp} TP · {t.sl} SL · {t.cp} CUT PROFIT · {t.cl} CUT LOSS</small><small>Neto {t.net} pip · {t.n} selesai</small></div>})()}</div><p className="golden-validation">Riwayat per tanggal, minggu dan bulan tersedia di atas. Pengaturan tampil hanya menyembunyikan label chart, bukan menghentikan scanner server.</p></div></details>}
+ {data.feed&&<details className="golden-details"><summary>Performa dan statistik</summary><div className="golden-daily"><div className="golden-metrics">{(()=>{const t=combineStats([counters(performanceRows(rows,performanceTrades,data.feed?.at).filter(s=>s.market===pair&&s.resolvedAt&&day(s.resolvedAt).startsWith('2026-12')))]);return <div><small>Des 2026 · termasuk simulasi · {pair}</small><strong className={t.wr!=null&&t.wr>=60?'golden-day-good':'golden-day-bad'}>{winrate(t)}</strong><small>{t.tp} TP · {t.sl} SL · {t.cp} CUT PROFIT · {t.cl} CUT LOSS</small><small>Neto {t.net} pip · {t.n} selesai</small></div>})()}</div><p className="golden-validation">Riwayat per tanggal, minggu dan bulan tersedia di atas. Pengaturan tampil hanya menyembunyikan label chart, bukan menghentikan scanner server.</p></div></details>}
  </section>
 }
 export default function GoldenPage(){

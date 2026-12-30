@@ -2,8 +2,12 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'market-refresh-r13',date:'30 Desember 2026',title:'Kinerja market diperbarui otomatis',changes:[
+ {Icon:ChartNoAxesCombined,title:'Hasil terbaru semua pair',body:'Posisi yang baru selesai ikut masuk ke rekap harian, mingguan dan bulanan. Rekap Desember mencakup simulasi historis. Waktu mengikuti WIB.'},
+ {Icon:Settings2,title:'Navigasi HP',body:'Tombol halaman Info Update kini berada di tengah layar.'}
+ ]},
  {id:'market-unified-r11',date:'30 Desember 2026',title:'Kinerja bulanan dan navigasi chart',changes:[
- {Icon:ChartNoAxesCombined,title:'Satu winrate per periode',body:'Signal Market dan chart memakai rekap Arsip + SIM Desember yang sama, termasuk 61 posisi Gold. Pilih LIVE + SIM untuk melihat catatan website. Gunakan Lihat semua market untuk membuka rincian lengkap.'},
+ {Icon:ChartNoAxesCombined,title:'Satu winrate per periode',body:'Signal Market dan chart memakai rekap Desember yang sama. Gunakan Lihat semua market untuk membuka rincian lengkap.'},
  {Icon:Settings2,title:'Chart di navigasi bawah',body:'Buka chart langsung dari navigasi HP. Sentimen Market tetap tersedia di menu workspace.'}
  ]},
  {id:'azusa-swing-r10',date:'30 Desember 2026',title:'Azusa Premium v4.6.73 dan replay Desember',changes:[

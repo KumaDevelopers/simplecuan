@@ -53,3 +53,8 @@
  .sc.sc-portal .sc-updates .sc-change h3{font-size:15px}
  .sc.sc-portal .sc-updates .sc-change p{font-size:13px}
 }
+@media(max-width:768px){
+ .sc-updates .release-controls{flex-direction:column;align-items:center;justify-content:center;text-align:center}
+ .sc-updates .release-controls>div{width:100%;justify-content:center}
+ .sc.sc-portal .release-controls button{width:min(44px,calc((100% - 25px)/6))}
+}

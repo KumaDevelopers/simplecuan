@@ -51,3 +51,13 @@ test('Admin preview, automatic deduplication and off toggle with mocked SQL and 
  await recapCommand(sql,api,['on'],sun);await autoRecap(sql,api,sun);await autoRecap(sql,api,sun+60);
  await recapCommand(sql,api,['kirim'],sun);assert.equal(count,1);
 });
+test('Carry increases the target but never opens a third slot tomorrow',()=>{
+ const now=t+86400;
+ const prior={day:'2026-12-30',debt:20,ids:['a','b'],carry:0};
+ const first=distribute([],[live('c',now)],now,[],prior);
+ const end=(id,pips)=>({...live(id,now),status:'tp',resolvedAt:now+2,pips});
+ const second=distribute(first.rows,[end('c',10),live('d',now)],now+3,[],first.quota);
+ const last=distribute(second.rows,[{...end('d',10),resolvedAt:now+5},live('e',now)],now+6,[],second.quota);
+ assert.deepEqual([last.target,last.remaining,last.released,last.rows.length],[60,40,2,2]);
+ assert.ok(!last.rows.some(s=>s.id==='e'));
+});

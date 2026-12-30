@@ -99,27 +99,28 @@ export function PublicFeed(){
  const {feed,error,refresh}=useBoard(true,'/api/signals');
  const active=error?[]:feed?.rows.filter(publicActive)??[];
  const results=feed?.rows.filter(s=>publicResult(s)&&s.resolvedAt!=null&&day(s.resolvedAt)===feed?.day)??[];
- const wins=results.filter(s=>(s.pips??s.r??0)>0).length;
+ const closed=feed?.remaining===0||(feed?.released??0)>=2;
  const net=feed?feed.net??0:0;
  const date=feed?.day?new Date(feed.day+'T00:00:00+07:00').toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric'}):'';
- const stats=[['Neto hari ini',feed?signed(net):'—'],['Selesai',feed?results.length:'—'],['Profit / rugi',feed?wins+' / '+results.filter(s=>(s.pips??s.r??0)<0).length:'—'],['Winrate',results.length?Math.round(wins*100/results.length)+'%':'—']] as const;
  return <section id="sinyal" className="fs-board" aria-label="Sinyal gratis">
   <div className="fs-head"><div><p>Signal Market</p><h2>Sinyal gratis</h2></div>
    <div className="fs-tools"><span>{date}</span><button type="button" aria-label="Perbarui sinyal" title="Perbarui sinyal" onClick={refresh}><RefreshCw size={17}/></button></div>
   </div>
-  {feed&&<div className="fr-quota"><b>{feed.released??0}/2 sinyal dibagikan</b><span>Target {feed.target??40} pip{feed.carry?' (termasuk '+feed.carry+' pip dari sebelumnya)':''}</span></div>}
   <div className="fs-box">
    <div className="fs-stage" data-state={error?'error':active.length?'active':'idle'}>
     {!active.length&&!error&&<MarketRadar/>}
     <div className="fs-copy">
-     <div className="fs-status"><b><i/>{error?'Tertunda':!feed?'Memuat':active.length?'Sinyal aktif':'Menunggu sinyal'}</b>{!!feed?.at&&<span>Diperbarui {clock(feed.at)} WIB</span>}</div>
-     {error?<div role="alert"><h3>Data belum diperbarui</h3><p>Koneksi ke sumber data tertunda. Sistem akan mencoba kembali secara otomatis.</p></div>:active.length?active.map(s=><FreePosition key={s.market+s.id} s={s}/>):<div><h3>{feed?.remaining===0?'Target harian tercapai':feed?.released!=null&&feed.released>=2?'Kuota hari ini habis':feed?'Belum ada sinyal aktif':'Memuat sinyal…'}</h3><p>{(feed?.remaining===0||(feed?.released??0)>=2)?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Sinyal akan muncul apabila sudah terkonfirmasi oleh sistem kami.':'Mengambil data terbaru dari Signal Market.'}</p></div>}
+     <div className="fs-status"><b><i/>{error?'Tertunda':!feed?'Memuat':active.length?'Sinyal aktif':closed?'Sesi selesai':'Menunggu sinyal'}</b>{!!feed?.at&&<span>Diperbarui {clock(feed.at)} WIB</span>}</div>
+     <div className="fs-pl" aria-live="polite" aria-atomic="true">
+      <span>Profit/Loss Hari Ini</span>
+      <strong data-sign={Math.sign(net)}>{feed?signed(net):'—'}{feed&&<small> pip</small>}</strong>
+     </div>
+     {error?<p role="alert">Pembaruan tertunda. Sistem akan mencoba kembali.</p>:active.length?active.map(s=><FreePosition key={s.market+s.id} s={s}/>):<p>{closed?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Sinyal baru muncul setelah dikonfirmasi.':'Mengambil data terbaru…'}</p>}
     </div>
    </div>
-   <div className="fs-stats">{stats.map(([label,value],i)=><div key={label}><span>{label}</span><strong data-gain={i===0?Math.sign(net):0}>{value}{i===0&&feed&&<small> pip</small>}</strong></div>)}</div>
   </div>
   {feed&&<FreeRecap today={day(feed.at)} at={feed.at}/>}
-  {results.length>0&&<div className="fs-history"><h3>Hasil hari ini</h3>{results.map(s=><FreeOutcome key={s.market+s.id} s={s}/>)}</div>}
+  {results.length>0&&<details className="fs-history"><summary>Rincian hari ini</summary>{results.map(s=><FreeOutcome key={s.market+s.id} s={s}/>)}</details>}
  </section>;
 }
 type Basis='createdAt'|'resolvedAt'|'filledAt';

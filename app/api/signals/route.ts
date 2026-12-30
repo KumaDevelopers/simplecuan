@@ -17,7 +17,7 @@ export async function GET(){
    after(async()=>{try{await autoRecap(sql,telegram)}catch{console.warn('Weekly FX recap unavailable')}});
    await dayBook(sql,after);
   }
-  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.72_XAU-4.6.46",build:"free-week-r14",premiumVersion:"4.6.73"},{headers});}
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.72_XAU-4.6.46",build:"free-pl-r15",premiumVersion:"4.6.73"},{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{headers,status:503});
 }

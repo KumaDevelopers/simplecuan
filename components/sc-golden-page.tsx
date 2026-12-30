@@ -213,7 +213,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  const filter=tab??Math.max(0,groups.findIndex(g=>g.length>0));
  const info=data.feed?.diagnostics?.[pair],back=data.feed?.backfill,coverage=back?.pairs[pair];
  return <section className="golden-panel">
- <div className="golden-panel-heading"><div><span className="golden-eyebrow">MOMENTUM H1 · v4.6.69</span><h3><Sparkles size={18}/>Azusa Premium</h3></div><button className="icon-btn" title="Periksa data terbaru" onClick={data.refresh}><RefreshCw size={15}/></button></div>
+ <div className="golden-panel-heading"><div><span className="golden-eyebrow">SWING H1 · v4.6.73</span><h3><Sparkles size={18}/>Azusa Premium</h3></div><button className="icon-btn" title="Periksa data terbaru" onClick={data.refresh}><RefreshCw size={15}/></button></div>
  <div className="golden-summary"><span>{pair} · Forex · H1</span><button className={'golden-toggle '+(visible?'on':'')} aria-pressed={visible} onClick={onToggle}>{visible?'Tampil':'Tersembunyi'}</button></div>
  <p className="golden-validation">Senin–Jumat, setiap jam pukul 13.00–19.00 WIB. Order stop berlaku satu jam setelah penutupan H1. Jarak TP sekitar 70% dari jarak SL sebelum biaya.</p>
  <div className={'golden-context '+(data.error||info?.error?'waiting':'ready')}><ShieldCheck size={17}/><div><strong>{data.error?'Sinkronisasi tertunda':info?.error?'Feed tertunda':'Scanner Premium'}</strong><p>{info?.error||info?.reason||'Menunggu data scanner.'}</p></div></div>
@@ -238,7 +238,7 @@ export default function GoldenPage(){
  return <section id="golden" className="sm-board">
  <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><BoardDownloads feed={feed}/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
  <small>{feed?'LIVE + SIM · Diperbarui '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
- {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR bulan ini',month.wr==null?'—':month.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}{feed&&<small className="az-goal">Target bulanan 65% · {month.wins} menang dari {month.n} selesai</small>}</header>
+ {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['WR LIVE + SIM',month.wr==null?'—':month.wr+'%'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}{feed&&<small className="az-goal">LIVE + SIM bulan ini · {month.wins} menang dari {month.n} selesai</small>}</header>
  {feed&&<MarketMonth rows={feed.rows} history={archive.history} ready={archive.ready} at={feed.at}/>}
  <div className="sm-controls">
  <div className="sm-filters"><select aria-label="Pilih pair" value={selection} onChange={e=>set(e.target.value)}><option value="">Semua pair</option><option value="forex">Semua Forex</option>

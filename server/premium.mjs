@@ -117,7 +117,23 @@ export function premium69(raw,frames){
 }
 export function propose(id,frames,now){
  if(!symbols.includes(id)||!forexWeekday(now))return null;
- return premium69(setup(id,frames['1h']??[],now),frames);
+ const raw=premium69(setup(id,frames['1h']??[],now),frames);
+ return raw?swing(raw,frames,now):null;
+}
+export function swing(raw,frames,now){
+ const d=direction(raw),p=pip(raw.market);
+ const trend=tf=>{
+  const bars=(frames[tf]??[]).filter(b=>b.closed&&b.end<=now).slice(-4);
+  return bars.length===4&&d*(bars[3].close-bars[0].open)>0;
+ };
+ const confirmations=['4h','1d','1w'].filter(trend);
+ const risk=Math.max(20,Math.ceil(1.75*raw.atr/p));
+ const budget=3,rr=1.25+.25*confirmations.length;
+ const target=Math.ceil((risk+budget)*rr+budget);
+ return {...raw,version:'4.6.73',method:'H1 swing',costBudgetPips:budget,
+  sl:price(raw.market,raw.entry-d*risk*p),tp:price(raw.market,raw.entry+d*target*p),
+  netRR:(target-budget)/(risk+budget),
+  reasons:[...raw.reasons,'Swing H1 · SL '+risk+' pip · TP '+target+' pip · Konfirmasi '+(confirmations.join(', ')||'H1')]};
 }
 function newsOverlap(newsWindows,id,time,end){
  if(!newsWindows?.length||!/USD/i.test(id))return null;
@@ -155,7 +171,9 @@ function advanceStop(s,bars,newsWindows=[]){
   if(d*(best-s.tp)>=0)return finish('tp',s.tp,b);
   const move=d*(b.close-s.entry);
   if(!pending&&d*(b.close-b.open)<0){
-   if(s.version==='4.6.69'){
+   if(s.version==='4.6.73'){
+    if((move>=risk||move<=-.70*risk)&&d*(b.close-b.open)<=-.30*risk)return finish('cut',b.close,b);
+   }else if(s.version==='4.6.69'){
     if(move>=.45*risk||(move<=-.60*risk&&d*(b.close-b.open)<=-.25*risk))return finish('cut',b.close,b);
    }else if((move>=(s.version==="4.6.67"?risk+6*p:.35*risk))||move<=-.35*risk)return finish('cut',b.close,b);
   }
@@ -256,7 +274,7 @@ export async function scanPremium(old,now,history,newsWindows=[]){
    if(issue){info.reason=issue;return}
    const usdBlocked=candidate&&/USD/i.test(id)&&(goldNewsWatch(newsWindows,now)||goldNewsWatch(newsWindows,candidate.validFrom));
    if(usdBlocked){candidate=null;info.reason='Blok news USD (30 menit sebelum & sesudah)';}
-   else info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu konfirmasi H1 4.6.69 · 13–19 WIB';
+   else info.reason=candidate?'Masuk peringkat':hourly.length<14?'Candle H1 kurang':'Menunggu swing H1 4.6.73 · 13–19 WIB';
    if(candidate)candidates.push(candidate);
   }catch{
    state.retry=true;

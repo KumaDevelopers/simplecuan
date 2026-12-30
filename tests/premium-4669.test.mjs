@@ -15,11 +15,11 @@ function makeHours(id, count, step, base = 1.1) {
   });
 }
 
-test('premium 4.6.69 rejects overextended impulse and accepts healthy trend', () => {
+test('premium swing rejects overextended impulse and accepts healthy trend', () => {
   const hours = makeHours('EURUSD', 14, 3);
   const sig = propose('EURUSD', { '1h': hours, '4h': [] }, t0);
-  assert.equal(sig?.version, '4.6.69');
-  assert.equal(sig?.method, 'H1 momentum+');
+  assert.equal(sig?.version, '4.6.73');
+  assert.equal(sig?.method, 'H1 swing');
 
   // Overextended last 3 hours (> 1.75 ATR)
   const extreme = makeHours('EURUSD', 14, 1);
@@ -76,4 +76,16 @@ test('filterDiagnostic separates Premium (Forex) and Golden (Gold & BTC)', () =>
   assert.deepEqual(gold.rows.map(r => r.market), ['XAUUSD', 'BTCUSDT']);
   assert.deepEqual(Object.keys(gold.gates), ['XAUUSD', 'BTCUSDT']);
   assert.equal(gold.backfill, undefined);
+});
+test('Swing uses H1 only and increases reward with closed higher timeframe confirmations',()=>{
+ for(const id of ['EURUSD','USDJPY'])for(const step of [-3,3]){
+  const hours=makeHours(id,14,step,id==='USDJPY'?150:1.1);
+  assert.equal(propose(id,{'15m':hours},t0),null);
+  const base=propose(id,{'1h':hours},t0);
+  const s=propose(id,{'1h':hours,'4h':hours,'1d':hours,'1w':hours},t0);
+  assert.equal(s.timeframe,'1h');
+  assert.ok(Math.abs(s.entry-s.sl)/pip(id)>=19.99999);
+  assert.ok(s.netRR>base.netRR&&base.netRR>=1.25);
+  assert.ok((s.tp-s.entry)*step>0&&(s.sl-s.entry)*step<0);
+ }
 });

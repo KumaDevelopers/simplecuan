@@ -7,7 +7,7 @@ import {goldNewsWatch} from '../lib/golden-news-protection.mjs';
 import {aggregateBars} from '../lib/instruments.mjs';
 import {day,forexWeekday} from '../lib/market-policy.mjs';
 import {detailStart,midnight} from '../lib/market-history.mjs';
-export const premiumHistoryStart=midnight('2026-12-11');
+export const premiumHistoryStart=midnight('2026-12-01');
 export function replayCandidates(id,raw,start,end,newsWindows=[],selectiveFrom=Infinity){
  const closed=bars=>bars.filter(b=>b.closed&&b.end<=end).sort((a,b)=>a.time-b.time);
  const m=closed(raw['15m']),d=closed(raw['1d']);
@@ -19,7 +19,7 @@ export function replayCandidates(id,raw,start,end,newsWindows=[],selectiveFrom=I
  for(let i=13;i<hours.length;i++){
   const t=hours[i].end;
   if(t<start||t>=end)continue;
-  const window=hours.slice(i-13,i+1); if(window.some((b,k)=>k&&b.time!==window[k-1].end))continue; const s=propose(id,{'1h':window,'4h':all['4h'].filter(b=>b.end<=t)},t);
+  const window=hours.slice(i-13,i+1); if(window.some((b,k)=>k&&b.time!==window[k-1].end))continue; const s=propose(id,{'1h':window,'1d':all['1d'].filter(b=>b.end<=t),'1w':aggregateBars(d.filter(b=>b.end<=t),'1w'),'4h':all['4h'].filter(b=>b.end<=t)},t);
   if(s&&t>=selectiveFrom&&fxIssue(s,{'1h':window,'4h':all['4h'].filter(b=>b.end<=t)}))continue;
   if(s&&/USD/i.test(id)&&(goldNewsWatch(newsWindows,t)||goldNewsWatch(newsWindows,s.validFrom)))continue;
   if(s)candidates.push(advance({...s,mode:'technical-replay'},hours.slice(i+1),newsWindows));
@@ -52,13 +52,13 @@ export function selectReplay(candidates,live=[]){
  return selected;
 }
 export async function resumePremiumHistory(fx,now,history,newsWindows=[]){
- const prev=fx.backfill?.version==='4.6.69'?fx.backfill:null;
+ const prev=fx.backfill?.version==='4.6.73'?fx.backfill:null;
  if(prev?.done){
   const retry=Object.values(prev.pairs).some(p=>!p.ok&&now-p.at>=6*3600);
   if(!retry)return fx;
   return {...fx,backfill:{...prev,done:false,pairs:Object.fromEntries(Object.entries(prev.pairs).map(([id,p])=>[id,p.ok?p:{...p,attempts:0}]))}};
  }
- const plan=prev??{version:'4.6.69',start:Math.max(premiumHistoryStart,midnight(detailStart(now))),end:now,pairs:{}};
+ const plan=prev??{version:'4.6.73',start:Math.max(premiumHistoryStart,midnight(detailStart(now))),end:now,pairs:{}};
  // No historical backfill before the product inception date.
  if(plan.end<=plan.start)return fx;
  const targets=symbols.filter(id=>!plan.pairs[id]?.ok&&(plan.pairs[id]?.attempts??0)<3&&now-(plan.pairs[id]?.at??0)>=120);

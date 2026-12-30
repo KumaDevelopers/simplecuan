@@ -2,6 +2,10 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'azusa-swing-r10',date:'30 Desember 2026',title:'Azusa Premium v4.6.73 dan replay Desember',changes:[
+ {Icon:Settings2,title:'Swing Forex H1',body:'Entry baru hanya dari H1. SL mulai 20 pip. TP lebih jauh dengan rasio sasaran 1,25–2 kali risiko setelah anggaran biaya 3 pip, sesuai konfirmasi H4, D1 dan W1. Posisi lama mengikuti aturan awal.'},
+ {Icon:ChartNoAxesCombined,title:'Signal Market dan chart',body:'Bandingkan replay terbaru dengan arsip dan simulasi sebelumnya. Ketuk ringkasan Desember di chart untuk mengganti penanda. Data Gold parsial dan Forex mulai 18 Desember. Riwayat LIVE tetap tersedia.'}
+ ]},
  {id:'premium-seven-r9',date:'30 Desember 2026',title:'Azusa Premium kini mencakup tujuh pair',changes:[
  {Icon:ChartNoAxesCombined,title:'EURJPY dan GBPJPY dinonaktifkan',body:'Kedua pair tidak lagi menghasilkan sinyal Premium dan dikeluarkan dari statistik serta pilihan Sentimen Market. Chart harga tetap tersedia.'},
  {Icon:Settings2,title:'Rekap dihitung ulang',body:'Rekap sejak 1 Desember menggunakan tujuh pair Forex yang masih aktif. Arsip transaksi asli tetap disimpan.'}

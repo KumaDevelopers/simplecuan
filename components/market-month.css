@@ -27,3 +27,21 @@
 .am-row em{display:inline;opacity:.75}.az-month .am-tabs button{padding:9px 7px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.am-track i{transition:none}}
+.az-month.az-month{box-sizing:border-box;width:100%;padding:clamp(12px,2vw,24px)!important;line-height:1.4;margin:14px 0}
+.az-month .am-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--edge);border-radius:13px;padding:4px;gap:2px}
+.az-month .am-tabs button{border:0;min-width:0;padding:10px 2px}
+.az-month .am-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 10px}
+.az-month .am-compare button{font:inherit;font-size:12px;text-align:left;cursor:pointer;color:inherit;border:1px solid var(--edge);border-radius:12px;background:transparent;padding:12px;white-space:normal}
+.az-month .am-compare strong{display:block;font-size:21px;margin-top:3px}
+.az-month .am-compare [aria-pressed=true]{background:#188a6412;border-color:var(--mint);color:var(--mint)}
+.az-month .am-score{justify-content:space-between;gap:6px;margin-top:16px}
+.az-month .am-score span{text-align:right;font-size:12px}
+.az-month .am-row{font-variant-numeric:tabular-nums}
+@container(max-width:640px){
+.az-month .am-top{display:grid;grid-template-columns:minmax(0,1fr);font-size:17px}
+.az-month .am-top select{width:100%;min-width:0;font-size:13px}
+.az-month .am-row:not(.am-head){border:1px solid var(--edge);border-radius:12px;margin-top:9px;padding:12px;gap:8px 4px}
+.az-month .am-row span:nth-child(n+4):nth-child(-n+7){background:var(--edge);border-radius:6px;text-align:center;padding:6px 0;font-weight:600}
+.az-month .am-compare button{font-size:11px;padding:8px}
+.az-month .am-score b{font-size:26px}
+}

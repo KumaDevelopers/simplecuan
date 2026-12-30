@@ -10,3 +10,20 @@ test('December WIB includes only closed outcomes, prefers LIVE, and weights wins
  assert.equal(list.find(x=>x.market==='BTCUSDT').sl,1);
  assert.equal(rollup(monthlyPerformance(rows,[],'2026-11',firstTime+30)).wr,null);
 });
+import december from '../lib/replay-dec.json' with {type:'json'};
+import {byId} from '../lib/instruments.mjs';
+import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
+import {signalVisuals} from '../lib/golden-display.mjs';
+test('December comparison and chart share unique settled positions, including archived gold',()=>{
+ const at=1798608580;
+ const stats=monthlyPerformance(december,[],'2026-12',at);
+ const gold=stats.find(x=>x.market==='XAUUSD');
+ assert.deepEqual([gold.n,gold.wins],[61,39]);
+ assert.equal(rollup(stats).n,december.length);
+ const bars=Array.from({length:744},(_,i)=>({time:firstTime+i*3600,end:firstTime+(i+1)*3600,closed:true}));
+ assert.equal(signalVisuals(december,{bars,period:3600,asOf:at}).labels.length,december.length);
+ for(const row of december){
+  assert.equal(row.mode,'technical-replay');
+  assert.equal(goldenRealizedAmount(row,byId[row.market]).value,row.pips);
+ }
+});

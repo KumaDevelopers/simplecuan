@@ -2,6 +2,10 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'market-unified-r11',date:'30 Desember 2026',title:'Kinerja bulanan dan navigasi chart',changes:[
+ {Icon:ChartNoAxesCombined,title:'Satu winrate per periode',body:'Signal Market dan chart memakai rekap Arsip + SIM Desember yang sama, termasuk 61 posisi Gold. Pilih LIVE + SIM untuk melihat catatan website. Gunakan Lihat semua market untuk membuka rincian lengkap.'},
+ {Icon:Settings2,title:'Chart di navigasi bawah',body:'Buka chart langsung dari navigasi HP. Sentimen Market tetap tersedia di menu workspace.'}
+ ]},
  {id:'azusa-swing-r10',date:'30 Desember 2026',title:'Azusa Premium v4.6.73 dan replay Desember',changes:[
  {Icon:Settings2,title:'Swing Forex H1',body:'Entry baru hanya dari H1. SL mulai 20 pip. TP lebih jauh dengan rasio sasaran 1,25–2 kali risiko setelah anggaran biaya 3 pip, sesuai konfirmasi H4, D1 dan W1. Posisi lama mengikuti aturan awal.'},
  {Icon:ChartNoAxesCombined,title:'Signal Market dan chart',body:'Bandingkan replay terbaru dengan arsip dan simulasi sebelumnya. Ketuk ringkasan Desember di chart untuk mengganti penanda. Data Gold parsial dan Forex mulai 18 Desember. Riwayat LIVE tetap tersedia.'}

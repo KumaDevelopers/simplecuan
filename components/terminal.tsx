@@ -3,7 +3,7 @@ import {removedMarkets} from '../lib/market-december.mjs';
 import {GoldenDownload} from "./market-downloads";
 import { logoutAnimated } from "./sc-session-watch";
 import { useSiteTheme } from "./use-site-theme";
-import {trades,previous as previousWR,latest as latestWR} from "./dec-results";
+import {trades,combinedWR} from "./dec-results";
 import {PremiumPanel,useBoard} from "./sc-golden-page";
 import { supportsGoldenMarket, isGoldenCompanion, marketIndicatorConfigs } from "../lib/golden-market-access.mjs";
 import { displayFeed } from "../lib/feed-presentation";
@@ -537,7 +537,7 @@ export default function Terminal() {
               <div className="ohlc" aria-label="Harga OHLC">
                 {([["O", observed?.open], ["H", observed?.high], ["L", observed?.low], ["C", observed?.close]] as const).map(([label, value]) => <span key={label}>{label} <b className={direction(observed && observed.close - observed.open)}>{number(value, market.precision)}</b></span>)}
               </div>
-              {(goldenMarket||premiumMarket)&&<button type="button" aria-pressed={decActive} onClick={()=>{if(!decActive&&!showSignals){if(premiumMarket)togglePremium(()=>true);else setGoldenChartVisible(true)}setDecPair(decActive?"":market.id)}} style={{pointerEvents:"auto",cursor:"pointer",border:"1px solid #7cae9855",background:decActive?"#14644e":"#234b40",color:"white",borderRadius:7,padding:"4px 7px",fontSize:11,maxWidth:"100%",lineHeight:1.45,whiteSpace:"normal"}}>Des 26 · Semua · Arsip + SIM {previousWR} · Replay {latestWR}<br/>{decActive?"Kembali ke LIVE + SIM":"Lihat replay parsial"} · {market.id} ({trades.filter(s=>s.market===market.id).length})</button>}
+              {(goldenMarket||premiumMarket)&&<button type="button" aria-pressed={decActive} onClick={()=>{if(!decActive&&!showSignals){if(premiumMarket)togglePremium(()=>true);else setGoldenChartVisible(true)}setDecPair(decActive?"":market.id)}} style={{pointerEvents:"auto",cursor:"pointer",border:"1px solid #7cae9855",background:decActive?"#14644e":"#234b40",color:"white",borderRadius:7,padding:"4px 7px",fontSize:11,maxWidth:"100%",lineHeight:1.45,whiteSpace:"normal"}}>Des 2026 · Semua · Arsip + SIM {combinedWR}<br/>{decActive?"Kembali ke LIVE + SIM":"Lihat arsip + SIM"} · {market.id} ({trades.filter(s=>s.market===market.id).length})</button>}
               {goldenMarket && <div style={{display:"flex",alignItems:"center",gap:4,minWidth:0}}>
                 <GoldenStatus state={golden} replayForDisplay={replayForDisplay} onOpen={() => setDialog("golden")}/>
                 <button type="button" className="icon-btn tiny" style={{pointerEvents:"auto",flexShrink:0}} aria-pressed={goldenChartVisible} title={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} aria-label={goldenChartVisible ? "Sembunyikan Azusa Golden di chart" : "Tampilkan Azusa Golden di chart"} onClick={() => setGoldenChartVisible(v => !v)}>{goldenChartVisible ? <Eye size={15}/> : <EyeOff size={15}/>}</button>

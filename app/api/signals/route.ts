@@ -1,7 +1,7 @@
 import {autoRecap} from '../../../server/free-report.mjs';
 import {dayBook} from '../../../server/day21-store.mjs';
 import {after} from 'next/server';
-import {syncNews} from '../../../server/telegram-fx.mjs';
+import {refreshFomcFormat,syncNews} from '../../../server/telegram-fx.mjs';
 import {telegram} from '../../../server/orlena.mjs';
 import {afterMarketCommit} from '../../../server/market-fx-notify.mjs';
 import {database} from '../../../server/member-auth';
@@ -13,6 +13,9 @@ export async function GET(request:Request){
  try{
   const sql=database();
   if(!sql)throw Error();
+  if(new URL(request.url).searchParams.get('run')==='format-fomc-7'){
+   return Response.json({format:await refreshFomcFormat(sql,telegram)},{headers});
+  }
   // Keep news scheduling independent of price updates and cached market scans.
   if(new URL(request.url).searchParams.get('scheduled')==='1'){
    after(async()=>{try{await syncNews(sql,telegram)}catch{console.warn('News sync pending')}});

@@ -71,13 +71,47 @@ export function signalMessage(s){
   '\nRilis gratis: '+esc(wib(Math.max(s.sharedAt,activationTime(s))*1000))+footer;
 }
 export function predictionMessage(p){
- const currency=esc(p.title?.match(/^\[([A-Z]{3})\]/)?.[1]||'USD');
- const bias={usd_up:currency+' menguat',usd_down:currency+' melemah',mixed:'Campuran / netral'}[p.bias]||'—';
- const analysis=String(p.analysis??'');
+ const currency=p.title?.match(/^\[([A-Z]{3})\]/)?.[1]||'USD';
+ const up=p.bias==='usd_up';
+ const line=(good,asset)=>(good?'🟢 Good':'🔴 Bad')+' for '+asset;
+ const direction=p.bias==='mixed'?'Arah : Mix Data':
+  (up||p.bias==='usd_down')?line(up,currency)+(currency==='USD'?'\n'+line(!up,'Gold'):''):'Arah : —';
+ const analysis=String(p.analysis??'').trim();
  const excerpt=analysis.length>2800?analysis.slice(0,2800)+'… (selengkapnya di website)':analysis;
- return '📰 <b>PREDIKSI NEWS GRATIS • SimpleCuan FX</b>\n\n<b>'+esc(p.title)+'</b>'+
-  '\nJadwal news: '+esc(wib(p.release_at))+'\nArah: '+bias+
-  '\n\n'+esc(excerpt)+footer;
+ return '📰 <b>Prediksi News</b> · SimpleCuan FX\n\n<b>'+esc(p.title)+'</b>'+
+  '\n🕒 '+esc(wib(p.release_at))+'\n\n<b>'+direction+'</b>'+
+  (excerpt?'\n\n<b>Analisis</b>\n'+esc(excerpt):'')+footer;
+}
+
+// One-off format migration. Only the confirmed public FOMC post can be edited.
+export async function refreshFomcFormat(sql,api){
+ const room=fxRoom();
+ if(!room||!process.env.ORLENA_TOKEN)return 'disabled';
+ const key='format-v2:prediction:7';
+ const [p]=await sql`SELECT p.title,p.analysis,p.bias,p.release_at,d.message_id
+ FROM sc_predictions p JOIN sc_telegram_delivery d ON d.destination=${room}
+ AND d.delivery_key=${'prediction:'+hash('7')} AND d.state='sent' AND d.message_id>0
+ WHERE p.id=7 AND p.title='[USD] FOMC Minutes' AND p.audience='public'
+ AND p.deleted_at IS NULL AND p.reveal_at<=now()
+ AND EXISTS(SELECT 1 FROM sc_bot_config WHERE singleton AND enabled)`;
+ if(!p)return 'unavailable';
+ const [claim]=await sql`INSERT INTO sc_telegram_delivery(destination,delivery_key)
+ VALUES(${room},${key}) ON CONFLICT(destination,delivery_key) DO UPDATE SET touched_at=now()
+ WHERE sc_telegram_delivery.state='sending' AND sc_telegram_delivery.touched_at<now()-interval '60 seconds'
+ RETURNING state`;
+ if(!claim){
+  const [row]=await sql`SELECT state FROM sc_telegram_delivery WHERE destination=${room} AND delivery_key=${key}`;
+  return row?.state==='sent'?'done':'pending';
+ }
+ try{
+  await api('editMessageText',{chat_id:room,message_id:Number(p.message_id),text:predictionMessage(p),
+   parse_mode:'HTML',link_preview_options:{is_disabled:true},reply_markup:keyboard});
+ }catch(e){
+  if(!/message is not modified/i.test(e?.description||''))return 'failed';
+ }
+ await sql`UPDATE sc_telegram_delivery SET state='sent',message_id=${p.message_id},touched_at=now()
+ WHERE destination=${room} AND delivery_key=${key}`;
+ return 'edited';
 }
 export function resultMessage(s){
  const pipText=(s.pips>0?'+':'')+s.pips;

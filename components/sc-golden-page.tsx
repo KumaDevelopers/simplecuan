@@ -6,6 +6,7 @@ import MarketMonth from './market-month';
 import {download} from './use-persisted';
 import {BoardDownloads} from "./market-downloads";
 import "./free-signals.css";
+import "./signal-refresh.css";
 import {useEffect,useState,useMemo,useRef} from 'react';
 import {TrendingUp,TrendingDown,Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
 import {SignalCard} from './golden-panels';
@@ -23,14 +24,19 @@ const names:Record<string,string>={pending:'Pending',active:'Aktif',sl:'SL',tp:'
 const frames:Record<string,string>={'5m':'M5','15m':'M15','30m':'M30','1h':'H1','4h':'H4','1d':'D1','1w':'W1'};
 export function useBoard(enabled=true,url='/api/market'){
  const [feed,set]=useState<Feed>(),[error,fail]=useState(false);
+ const [refreshing,setRefreshing]=useState(false);
  const polling=useRef<ReturnType<typeof startBoardPolling>|null>(null);
  useEffect(()=>{
   if(!enabled)return;
-  const poll=startBoardPolling({url,onData:(data:Feed)=>set(data),onError:(failed:boolean)=>fail(failed)});
+  const poll=startBoardPolling({url,onData:(data:Feed)=>set(data),onError:(failed:boolean)=>{fail(failed);setRefreshing(false)}});
   polling.current=poll;
   return ()=>{poll.stop();polling.current=null};
  },[enabled,url]);
- return {feed,error,refresh:()=>polling.current?.refresh()};
+ return {feed,error,refreshing,refresh:()=>{
+  if(!polling.current||document.hidden||refreshing)return;
+  setRefreshing(true);
+  polling.current.refresh();
+ }};
 }
 function Card({s,free=false}:{s:Row;free?:boolean}){
  const fmt=(n:number)=>n.toFixed(byId[s.market].precision);
@@ -257,7 +263,7 @@ export function PremiumPanel({pair,data,visible,onToggle,selectedId,onSelect,tim
  </section>
 }
 export default function GoldenPage(){
- const [selection,set]=useState(''),{feed:original,error,refresh}=useBoard();
+ const [selection,set]=useState(''),{feed:original,error,refresh,refreshing}=useBoard();
  const feed=original,forex=selection==='forex',pair=forex?'':selection;
  const archive=useHistory(feed?.historyVersion);
 
@@ -266,8 +272,8 @@ export default function GoldenPage(){
  const settled=feed?marketPeriodRows(performanceRows(feed.rows,performanceTrades,feed.at) as unknown as Row[],'resolvedAt',periodRange('day',day(feed.at)),feed.at).filter(s=>(!pair||s.market===pair)&&(!forex||byId[s.market]?.category==='Forex')):[];
  const stats=combineStats([counters(settled),...archive.history.filter(s=>feed&&s.date>='2027-01-01'&&s.date===day(feed.at)&&s.basis==='resolvedAt'&&(!pair||s.market===pair)&&(!forex||byId[s.market]?.category==='Forex'))]);
  return <section id="golden" className="sm-board">
- <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><BoardDownloads feed={feed}/><button onClick={refresh} aria-label="Perbarui sinyal"><RefreshCw size={16}/></button></div></div>
- <small>{feed?'Sinyal terkini · Diperbarui '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
+ <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><BoardDownloads feed={feed}/><button type="button" className="sm-refresh" disabled={refreshing} aria-busy={refreshing} onClick={refresh} aria-label={refreshing?"Memperbarui sinyal":"Perbarui sinyal"}><RefreshCw aria-hidden="true" size={16}/></button></div></div>
+ <small role="status" aria-live="polite">{refreshing?'Memperbarui sinyal…':error?'Pembaruan tertunda. Coba lagi.':feed?'Sinyal terkini · Diperbarui '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
  {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['Neto Hari Ini',signed(stats.net)+' pip'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
  {feed&&<MarketMonth rows={feed.rows} history={archive.history} ready={archive.ready} at={feed.at}/>}
  <div className="sm-controls">

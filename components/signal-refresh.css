@@ -1,0 +1,13 @@
+.sm-board .sm-header button.sm-refresh[aria-busy="true"] {
+  cursor: progress;
+  opacity: 1;
+  background: #17674f;
+  color: white;
+}
+@keyframes sm-refresh-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .sm-refresh[aria-busy="true"] svg {
+    animation: sm-refresh-turn .85s linear infinite;
+    transform-origin: center;
+  }
+}

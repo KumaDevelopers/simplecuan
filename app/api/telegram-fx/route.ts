@@ -1,5 +1,5 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
-import {database} from '../../../server/member-auth';
+import {signalDatabase} from '../../../server/recovery-signals';
 import {activeFeed} from '../../../lib/market-policy.mjs';
 import {board} from '../../../server/market-board.mjs';
 import {telegram} from '../../../server/orlena.mjs';
@@ -13,7 +13,7 @@ export async function GET(req:Request){
  const secret=process.env.CRON_SECRET;
  if(!secret||!timingSafeEqual(hash(req.headers.get('authorization')??''),hash('Bearer '+secret)))return reply({error:'Unauthorized'},401);
  if(!fxRoom()||!process.env.ORLENA_TOKEN)return reply({error:'FX belum dikonfigurasi'},503);
- const sql=database();
+ const sql=signalDatabase();
  if(!sql)return reply({error:'Database unavailable'},503);
  try{
   // Read committed public data; the market scheduler separately performs scans.

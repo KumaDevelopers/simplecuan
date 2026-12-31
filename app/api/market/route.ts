@@ -28,7 +28,7 @@ export async function GET(req:NextRequest){
   }
   const diagParam=req.nextUrl.searchParams.get('diagnostic');
   const isDiag=req.nextUrl.searchParams.has('diagnostic');
-  const data=await board(sql,isDiag?'diagnostic':'members',false,true,afterMarketCommit(sql,after,telegram));
+  const data=await board(sql,isDiag?'diagnostic':'members',false,true,process.env.SC_RECOVERY_DATABASE_URL?undefined:afterMarketCommit(sql,after,telegram));
   const book=await dayBook(sql,after);
   const view=data?{...board21(data,book),pending21:!book?.BTCUSDT}:data;
   const scoped=automatic23(view);

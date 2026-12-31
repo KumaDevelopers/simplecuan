@@ -14,7 +14,7 @@ import {resumePremiumHistory,historyProgress} from './premium-history.mjs';
 import {scanPremium} from './premium.mjs';
 import {combinedRows,statusGroups} from '../lib/golden-combined.mjs';
 import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
-import {activeFeed,publicResult,distribute,performance} from '../lib/market-policy.mjs';
+import {activeFeed,publicResult,activationTime,distribute,performance} from '../lib/market-policy.mjs';
 import {getFundamentalSnapshot} from './fundamentals.mjs';
 import {buildMacroContext} from '../lib/fundamentals.mjs';
 import {goldNewsWindows} from '../lib/golden-news-protection.mjs';
@@ -79,7 +79,11 @@ export async function refresh(sql,old={},worker=false){
   const target=forecast(id,daily,g?.weekly,g?.quote??info?.quote,macro,dollar,at);
   if(target)targets.push(target);
  }
- const {quota,...free}=distribute(seasonRows(old.free??[]),rows,at,blocked,old.freeQuota);
+ // A cold start can reconstruct historical entries. Never broadcast them as new.
+ const published=new Set((old.free??[]).map(s=>s.id));
+ const eligible=old.recoverySince?rows.filter(s=>published.has(s.id)||
+  (activationTime(s)>=Math.max(old.recoverySince,at-300)&&s.createdAt>=old.recoverySince)):rows;
+ const {quota,...free}=distribute(seasonRows(old.free??[]),eligible,at,blocked,old.freeQuota);
  const engines=Object.fromEntries(verifiedGoldenMarkets.map(id=>[id,golden[id]?.engineVersion??null]));
  const replay23=cutoff<='2026-12-23'?await step23(old.replay23,now,now*1000+43000):null;
  const retiredPremium=old.retiredPremium??(old.fx?.rows??[]).filter(s=>["EURJPY","GBPJPY"].includes(s.market));
@@ -125,6 +129,7 @@ async function readBoard(sql,kind,worker=false,scheduled=false,onCommitted=undef
     // Outbox acknowledgement can happen after the snapshot commit.
     if(!claim.batch){delete previous.freePending;delete previous.freeBatch}
     const next=await refresh(sql,previous,worker);
+    if(previous.recoverySince)next.checkpoint.recoverySince=previous.recoverySince;
     next.checkpoint.snapshotKey=token;
     const outcomes=next.public_feed.fxOutcomes;
     const archivedIds=new Set(previous?.freeArchived??[]);

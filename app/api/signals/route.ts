@@ -4,18 +4,18 @@ import {after} from 'next/server';
 import {syncNews} from '../../../server/telegram-fx.mjs';
 import {telegram} from '../../../server/orlena.mjs';
 import {afterMarketCommit} from '../../../server/market-fx-notify.mjs';
-import {database} from '../../../server/member-auth';
+import {signalDatabase,recoveryEnabled} from '../../../server/recovery-signals';
 import {board} from '../../../server/market-board.mjs';
 export const maxDuration=60;
 export const dynamic='force-dynamic';
 export async function GET(request:Request){
  const headers={'Cache-Control':'no-store, max-age=0'};
  try{
-  const sql=database();
+  const sql=signalDatabase();
   if(!sql)throw Error();
   const scheduled=new URL(request.url).searchParams.get('scheduled')==='1';
   // Keep news scheduling independent of price updates and cached market scans.
-  if(scheduled){
+  if(scheduled&&!recoveryEnabled()){
    after(async()=>{try{await syncNews(sql,telegram)}catch{console.warn('News sync pending')}});
   }
   const notify=afterMarketCommit(sql,after,telegram);
@@ -27,10 +27,10 @@ export async function GET(request:Request){
   if(feed){
    // A different request may have won the lease. Delivery keys prevent duplicate posts.
    if(scheduled&&!committed&&Number.isFinite(feed.at)&&Math.abs(Date.now()/1000-feed.at)<125)notify(feed);
-   after(async()=>{try{await autoRecap(sql,telegram)}catch{console.warn('Weekly FX recap unavailable')}});
-   await dayBook(sql,after);
+   if(!recoveryEnabled())after(async()=>{try{await autoRecap(sql,telegram)}catch{console.warn('Weekly FX recap unavailable')}});
+   if(!recoveryEnabled())await dayBook(sql,after);
   }
-  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.72_XAU-4.6.46",build:"neon-cache-r19",premiumVersion:"4.6.73"},{headers});}
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.72_XAU-4.6.46",build:recoveryEnabled()?"emergency-r20":"neon-cache-r19",premiumVersion:"4.6.73"},{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{headers,status:503});
 }

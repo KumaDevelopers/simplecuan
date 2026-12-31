@@ -16,7 +16,7 @@ import {day,open,done,pip,decimal,publicActive,activationTime,publicResult,resul
 import type {GoldenSignal} from '../lib/golden-types';
 type Row=GoldenSignal & {market:string;engine:string;pips:number|null;cancelledAt?:number|null;afterTP?:boolean|null};
 import {counters,combineStats,eventDay,inRange,periodRange,movePeriod,marketPeriodRows,marketPeriodGroups,isCancel} from '../lib/market-history.mjs';
-type Feed={targets?:Target[];live23?:Row[];adjusted21?:boolean;adjusted21Pairs?:string[];pending21?:boolean;engines?:Record<string,string|null>;forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;released?:number;target?:number;carry?:number;day?:string;blocked?:string[];
+type Feed={recoveryPending?:boolean;targets?:Target[];live23?:Row[];adjusted21?:boolean;adjusted21Pairs?:string[];pending21?:boolean;engines?:Record<string,string|null>;forexArchive?:{count:number;pairs:number};cutoff?:string;historyVersion?:string|null;rows:Row[];at:number;net?:number;remaining?:number;released?:number;target?:number;carry?:number;day?:string;blocked?:string[];
  backfill?:{start:number;end:number;done:boolean;checked:number;total:number;pairs:Record<string,{ok?:boolean;partial?:boolean;archived?:boolean;error?:string}>};
  gates?:Record<string,{n:number;wr:number|null;days:{date:string;wr:number}[]}>;diagnostics?:Record<string,{reason?:string;error?:string}>};
 const format=(stamp:number)=>new Date(stamp*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'});
@@ -116,12 +116,12 @@ export function PublicFeed(){
    <div className="fs-stage" data-state={error?'error':active.length?'active':'idle'}>
     {!active.length&&!error&&<MarketRadar/>}
     <div className="fs-copy">
-     <div className="fs-status"><b><i/>{error?'Tertunda':!feed?'Memuat':active.length?'Sinyal aktif':closed?'Sesi selesai':'Menunggu sinyal'}</b>{!!feed?.at&&<span>Diperbarui {clock(feed.at)} WIB</span>}</div>
+     <div className="fs-status"><b><i/>{error?'Tertunda':!feed?'Memuat':active.length?'Sinyal aktif':feed.recoveryPending?'Sinkronisasi':closed?'Sesi selesai':'Menunggu sinyal'}</b>{!!feed?.at&&<span>Diperbarui {clock(feed.at)} WIB</span>}</div>
      <div className="fs-pl" aria-live="polite" aria-atomic="true">
       <span>Profit/Loss Hari Ini</span>
-      <strong data-sign={Math.sign(net)}>{feed?signed(net):'—'}{feed&&<small> pip</small>}</strong>
+      <strong data-sign={Math.sign(net)}>{feed&&!feed.recoveryPending?signed(net):'—'}{feed&&!feed.recoveryPending&&<small> pip</small>}</strong>
      </div>
-     {error?<p role="alert">Pembaruan tertunda. Sistem akan mencoba kembali.</p>:active.length?active.map(s=><FreePosition key={s.market+s.id} s={s}/>):<p>{closed?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Sinyal baru muncul setelah dikonfirmasi.':'Mengambil data terbaru…'}</p>}
+     {error?<p role="alert">Pembaruan tertunda. Sistem akan mencoba kembali.</p>:active.length?active.map(s=><FreePosition key={s.market+s.id} s={s}/>):<p>{feed?.recoveryPending?'Pemantauan aktif. Riwayat sinyal hari ini sedang diverifikasi.':closed?'Sinyal gratis dilanjutkan besok mulai 00.00 WIB.':feed?'Sinyal baru muncul setelah dikonfirmasi.':'Mengambil data terbaru…'}</p>}
     </div>
    </div>
   </div>

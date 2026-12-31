@@ -1,3 +1,4 @@
+import {cachedSnapshot,rememberSnapshot,encodeSnapshot} from './snapshot-cache.mjs';
 import {measureDollarTrend} from '../lib/dollar-context.mjs';
 import {forecast} from '../lib/market-outlook.mjs';
 import {firstDay,inSeason,seasonRows,listed} from '../lib/market-december.mjs';
@@ -112,14 +113,23 @@ async function readBoard(sql,kind,worker=false,scheduled=false,onCommitted=undef
   const token=randomUUID();
   const [claim]=await sql`UPDATE sc_market_board SET owner_id=${token},lease_until=now()+interval '55 seconds'
    WHERE id=1 AND refresh_at<=now()
-   AND (${!external||worker} OR refresh_at<=now()-interval '65 seconds') AND (lease_until IS NULL OR lease_until<=now()) RETURNING checkpoint`;
+   AND (${!external||worker} OR refresh_at<=now()-interval '65 seconds') AND (lease_until IS NULL OR lease_until<=now()) RETURNING checkpoint->>'snapshotKey' AS version,checkpoint->>'freeBatch' AS batch`;
   if(claim){
    try{
-    const next=await refresh(sql,claim.checkpoint??{},worker);
+    let previous=await cachedSnapshot('checkpoint',claim.version);
+    if(!previous){
+     const [state]=await sql`SELECT checkpoint FROM sc_market_board WHERE id=1 AND owner_id=${token}`;
+     if(!state)throw Error('Lost market lease');
+     previous=state.checkpoint??{};
+    }
+    // Outbox acknowledgement can happen after the snapshot commit.
+    if(!claim.batch){delete previous.freePending;delete previous.freeBatch}
+    const next=await refresh(sql,previous,worker);
+    next.checkpoint.snapshotKey=token;
     const outcomes=next.public_feed.fxOutcomes;
-    const archivedIds=new Set(claim.checkpoint?.freeArchived??[]);
+    const archivedIds=new Set(previous?.freeArchived??[]);
     const key=s=>JSON.stringify([s.mode,s.market,s.id,s.sharedAt]);
-    const pending=new Map((claim.checkpoint?.freePending??[]).filter(listed).map(s=>[key(s),s]));
+    const pending=new Map((previous?.freePending??[]).filter(listed).map(s=>[key(s),s]));
     for(const s of outcomes)if(!archivedIds.has(key(s)))pending.set(key(s),s);
     next.checkpoint.freeArchived=outcomes.map(key);
     next.checkpoint.freePending=[...pending.values()];
@@ -148,6 +158,11 @@ async function readBoard(sql,kind,worker=false,scheduled=false,onCommitted=undef
        WHERE id=1 AND checkpoint->>'freeBatch'=${batchId} AND owner_id IS NULL`;
      }catch(error){console.warn('Free outcome archive pending',error.name)}
     }
+    if(result.length){
+     await Promise.all(['checkpoint','members','public_feed'].map(async slot=>{
+      try{await rememberSnapshot(slot,token,encodeSnapshot(next[slot]))}catch{ /* durable copy remains in Neon */ }
+     }));
+    }
     if(result.length)return kind==='diagnostic'?{...next.members,inputs:next.checkpoint.fx.diagnostics}:next[kind];
    }catch(error){
     console.warn('Market update failed',error.name);
@@ -159,7 +174,13 @@ async function readBoard(sql,kind,worker=false,scheduled=false,onCommitted=undef
   const [row]=await sql`SELECT members,checkpoint->'fx'->'diagnostics' AS inputs FROM sc_market_board WHERE id=1`;
   return row?.members?{...row.members,inputs:row.inputs}:null;
  }
- const [row]=kind==='public_feed'?await sql`SELECT public_feed FROM sc_market_board WHERE id=1`:await sql`SELECT members FROM sc_market_board WHERE id=1`;
+ const [stamp]=await sql`SELECT checkpoint->>'snapshotKey' AS version FROM sc_market_board WHERE id=1`;
+ const hit=await cachedSnapshot(kind,stamp?.version);
+ if(hit)return kind==='public_feed'?activeFeed(hit):hit;
+ const [row]=kind==='public_feed'?
+  await sql`SELECT public_feed,checkpoint->>'snapshotKey' AS version FROM sc_market_board WHERE id=1`:
+  await sql`SELECT members,checkpoint->>'snapshotKey' AS version FROM sc_market_board WHERE id=1`;
+ if(row?.version&&row[kind])await rememberSnapshot(kind,row.version,encodeSnapshot(row[kind]));
  return kind==='public_feed'?activeFeed(row?.[kind]):row?.[kind];
 }
 
@@ -183,7 +204,12 @@ export function filterDiagnostic(data,scope){
  return data;
 }
 export async function readResults(sql,version){
+ const archiveKey=version+'/'+Math.floor(Date.now()/60000);
+ const cached=await cachedSnapshot('results',archiveKey);
+ if(cached)return cached;
  const batches=await sql`SELECT cutoff::text AS stamp,summary FROM sc_market_results WHERE cutoff<=${version}::date ORDER BY cutoff`;
  if(batches.at(-1)?.stamp!==version)throw Error('Incomplete summary');
- return batches.flatMap(b=>b.summary).filter(s=>s.date>=firstDay&&listed(s));
+ const rows=batches.flatMap(b=>b.summary).filter(s=>s.date>=firstDay&&listed(s));
+ await rememberSnapshot('results',archiveKey,encodeSnapshot(rows));
+ return rows;
 }

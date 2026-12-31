@@ -28,8 +28,8 @@ async function lookup(sql,id){
  await ensure(sql);
  const [row]=await sql`SELECT payload,retry_at>now() AS busy,owner FROM sc_day_recalculation WHERE code=${key(id)}`;
  if(valid(row?.payload,id)){memo.set(id,row.payload);return {rows:row.payload,state:'ready'}}
- const [old]=await sql`SELECT payload FROM sc_day_recalculation WHERE code=${legacy}`;
- if(id==='XAUUSD'&&valid(old?.payload?.[id],id)){memo.set(id,old.payload[id]);return {rows:old.payload[id],state:'ready'}}
+ const [old]=id==='XAUUSD'?await sql`SELECT payload->'XAUUSD' AS rows FROM sc_day_recalculation WHERE code=${legacy}`:[];
+ if(id==='XAUUSD'&&valid(old?.rows,id)){memo.set(id,old.rows);return {rows:old.rows,state:'ready'}}
  return {state:row?.owner&&row.busy?'running':row?.payload?.error?'retry':'pending',error:row?.payload?.error};
 }
 // Runs on a dedicated scheduled request, with a database lease for each independent pair.

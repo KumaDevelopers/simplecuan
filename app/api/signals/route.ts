@@ -13,16 +13,24 @@ export async function GET(request:Request){
  try{
   const sql=database();
   if(!sql)throw Error();
+  const scheduled=new URL(request.url).searchParams.get('scheduled')==='1';
   // Keep news scheduling independent of price updates and cached market scans.
-  if(new URL(request.url).searchParams.get('scheduled')==='1'){
+  if(scheduled){
    after(async()=>{try{await syncNews(sql,telegram)}catch{console.warn('News sync pending')}});
   }
-  const feed=await board(sql,'public_feed',false,true,afterMarketCommit(sql,after,telegram));
+  const notify=afterMarketCommit(sql,after,telegram);
+  let committed=false;
+  const feed=await board(sql,'public_feed',false,true,(snapshot:any)=>{
+   committed=true;
+   notify(snapshot);
+  });
   if(feed){
+   // A different request may have won the lease. Delivery keys prevent duplicate posts.
+   if(scheduled&&!committed&&Number.isFinite(feed.at)&&Math.abs(Date.now()/1000-feed.at)<125)notify(feed);
    after(async()=>{try{await autoRecap(sql,telegram)}catch{console.warn('Weekly FX recap unavailable')}});
    await dayBook(sql,after);
   }
-  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.72_XAU-4.6.46",build:"free-pl-r15",premiumVersion:"4.6.73"},{headers});}
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-4.6.72_XAU-4.6.46",build:"neon-cache-r19",premiumVersion:"4.6.73"},{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{headers,status:503});
 }

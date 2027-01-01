@@ -13,7 +13,8 @@ import { goldenRealizedAmount } from "../lib/golden-result-label.mjs";
 import { SignalResult } from "./sc-shared";
 import { GOLDEN_LABELS, GOLDEN_STATUS, visibleGoldenSignals, isGoldenOutcome, isOpenGoldenSignal, goldenCutLabel } from "../lib/golden-display.mjs";
 import { CRYPTO_COST_MODEL, cryptoRateCosts, looksLikeLegacyCryptoDefault, toCryptoRateModel } from "../lib/golden-crypto-costs.mjs";
-import { GOLDEN_UI_VERSION, goldenStrategyVersion, GOLDEN_FRAMES, summarizeGoldenSignals } from "../lib/golden-engine.mjs";
+import { goldenLiveVersion } from "../lib/golden-live-version.mjs";
+import { GOLDEN_UI_VERSION, GOLDEN_FRAMES, summarizeGoldenSignals } from "../lib/golden-engine.mjs";
 import {reviewDay,currentRows,combinedDaily,statusGroups} from "../lib/golden-combined.mjs";
 import { goldenDailyReport, goldenWibDay } from "../lib/golden-daily.mjs";
 import { predictionScenarios } from "../lib/fundamentals.mjs";
@@ -150,9 +151,9 @@ export function GoldenPanel({ decParts=[], state, replayForDisplay, market, time
   const dollarLabel = dollar?.direction === 1 ? "Menguat · prioritas SELL XAUUSD" :
     dollar?.direction === -1 ? "Melemah · prioritas BUY XAUUSD" : "Netral";
   return <section className="golden-panel">
-    <div className="golden-panel-heading"><div><span className="golden-eyebrow">UI v{GOLDEN_UI_VERSION} · Mesin v{goldenStrategyVersion(market.id)} · Server {state.report?.version?'v'+state.report.version:'menunggu'}</span><h3><Sparkles size={18}/>Azusa Golden</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
+    <div className="golden-panel-heading"><div><span className="golden-eyebrow">UI v{GOLDEN_UI_VERSION} · Mesin v{goldenLiveVersion(market.id)} · Server {state.report?.version?'v'+state.report.version:'menunggu'}</span><h3><Sparkles size={18}/>Azusa Golden</h3></div><button className="icon-btn" onClick={state.refresh} disabled={!enabled || state.refreshing} title="Periksa data terbaru"><RefreshCw size={15} className={state.refreshing ? "golden-spin" : ""}/></button></div>
     <div className="golden-summary"><span>{market.id} · {["ETHUSDT","SOLUSDT","XRPUSDT"].includes(market.id) ? `WR ${wr} · ${perf.wins}/${perf.n} menang · Des 2026 · termasuk simulasi` : market.id === "XAUUSD" ? "M5–W1 · verifikasi limit M1/M5" : market.category === "Crypto" ? "Crypto · regime adaptif M5–W1" : market.category === "Forex" ? "Forex · pullback & range" : "Semua timeframe"}</span><button className={"golden-toggle " + (enabled ? "on" : "")} onClick={onToggle} aria-pressed={enabled}>{enabled ? "Aktif" : "Dijeda"}</button></div>
-    {(market.category==="Crypto"||market.id==="XAUUSD")&&state.report&&state.report.version!==goldenStrategyVersion(market.id)&&<p className="golden-notice">Server masih v{state.report.version}. Menunggu pemindaian v{goldenStrategyVersion(market.id)}. Jika memakai worker eksternal, perbarui dan restart worker.</p>}
+    {(market.category==="Crypto"||market.id==="XAUUSD")&&state.report&&state.report.version!==goldenLiveVersion(market.id)&&<p className="golden-notice">Laporan terakhir {market.id} memakai v{state.report.version}. Menunggu hasil pemindaian v{goldenLiveVersion(market.id)} dengan data pasar terbaru.</p>}
     {!state.supported && <p className="golden-notice">Mesin ini tersedia untuk crypto, logam, dan forex. Data yield / indeks belum digunakan sebagai setup.</p>}
     <div className={"golden-context " + (newsWatch || state.context.blocked ? "waiting" : "ready")}>
       <ShieldCheck size={17}/><div><strong>{!enabled ? "Pemindaian dijeda" : newsWatch ? "NEWS WATCH · Sinyal baru dijeda" : state.loading ? "Memeriksa candle dan kalender" : state.context.blocked ? "Sinyal baru ditahan" : "Konteks siap diperiksa"}</strong>

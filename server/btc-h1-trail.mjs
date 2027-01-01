@@ -1,5 +1,6 @@
 // BTC V2.1. No retrospective entries. All timestamps are seconds.
-export const btcVersion='4.6.74';
+import { btcVersion } from '../lib/golden-live-version.mjs';
+export { btcVersion };
 const method='btc-h1-trail';
 const open=s=>s.status==='active'||s.status==='pending';
 export const legacyOpen=book=>book?.signals?.some(s=>open(s)&&s.method!==method);

@@ -1,4 +1,6 @@
 "use client"
+import './member-impact.css';
+import { impactQueue } from '../lib/impact-queue.mjs';
 import {PublicFeed} from "./sc-golden-page";
 import { isBiquote } from "../lib/feed-presentation";
 import { CalendarImpact } from "./calendar-impact";
@@ -83,7 +85,14 @@ type EventRow = {
 };
 type Agenda = { events: EventRow[]; provider: string; sourceUrl: string; scope: string };
 
-export function Calendar() {
+export function Calendar({member=false}:{member?:boolean}={}) {
+  const [selected,select]=useState('');
+  const [clock,setClock]=useState(()=>Date.now());
+  useEffect(()=>{
+    if(!member)return;
+    const timer=setInterval(()=>setClock(Date.now()),15000);
+    return ()=>clearInterval(timer);
+  },[member]);
   const [mode, pick] = useState(1);
   const [impact, filter] = useState(0);
   const [offset, page] = useState(0);
@@ -105,7 +114,7 @@ export function Calendar() {
     return () => { active = false; clearInterval(timer); };
   }, []);
 
-  const today = wibDay(Date.now());
+  const today = wibDay(member?clock:Date.now());
   const monday = wibWeekStart(today);
   const rows = data?.events.filter(event => {
     const eventDay = wibDay(event.scheduledAt * 1000);
@@ -113,18 +122,36 @@ export function Calendar() {
     return matches && (impact === 0 || calendarImpactLevel(event.importance) >= impact);
   }) ?? [];
   const start = offset >= rows.length ? 0 : offset;
+  const high:EventRow[]=member?impactQueue(rows,clock):[];
+  const index=Math.max(0,high.findIndex(e=>e.id===selected));
+  const focus=high[index];
+  const move=(n:number)=>select(high[(index+n+high.length)%high.length].id);
+  const exact=focus?.timePrecision==='exact';
 
   return <section id="kalender">
     <h2><CalendarDays/>Kalender ekonomi</h2>
     <div className="row filters">
       {["Kemarin","Hari ini","Besok","Minggu ini"].map((label,i) =>
-        <button key={label} aria-pressed={i===mode} onClick={() => { pick(i); page(0); }}>{label}</button>)}
+        <button key={label} aria-pressed={i===mode} onClick={() => { pick(i); select(""); page(0); }}>{label}</button>)}
       <select aria-label="Dampak" value={impact} onChange={event => { filter(+event.target.value); page(0); }}>
         <option value="0">Semua dampak</option><option value="2">Sedang &amp; tinggi</option><option value="3">Tinggi</option>
       </select>
     </div>
+    {member&&data&&<aside className="hi-box" aria-label="Sorotan dampak tinggi">
+      <div className="hi-head"><strong><Activity size={17}/> High impact · {high.length}</strong>
+        {high.length>1&&<div className="hi-nav"><button aria-label="Rilis penting sebelumnya" onClick={()=>move(-1)}><ChevronLeft size={18}/></button>{index+1} / {high.length}<button aria-label="Rilis penting berikutnya" onClick={()=>move(1)}><ChevronRight size={18}/></button></div>}
+      </div>
+      {focus?<div aria-live="polite" className="hi-body" key={focus.id}>
+        <div className="hi-when"><b>{exact?new Date(focus.scheduledAt*1000).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'})+' WIB':'Tentatif'}</b>
+          <span>{new Date(focus.scheduledAt*1000).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'short',day:'numeric',month:'short'})}</span></div>
+        <div className="hi-name"><span>{focus.currency} · {focus.actual!=null?'Dirilis':!exact?'Jam belum pasti':focus.scheduledAt*1000<=clock?'Jadwal terlewati':index===0?'Rilis berikutnya':'Terjadwal'}</span><strong>{focus.title}</strong></div>
+        <div className="hi-values">{['Aktual','Perkiraan','Sebelumnya'].map((label,i)=><div key={label}>{label}<b>{[focus.actual,focus.forecast,focus.previous][i]??'—'}</b></div>)}</div>
+      </div>:<div>Tidak ada agenda berdampak tinggi pada periode ini.</div>}
+      {error&&<small>Data tersimpan · pembaruan tertunda</small>}
+      {focus&&<button className="hi-toggle" aria-pressed={impact===3} onClick={()=>{filter(impact===3?0:3);page(0)}}>{impact===3?'Tampilkan semua dampak':'Hanya dampak tinggi'}</button>}
+    </aside>}
     <div className="panel">
-      {rows.slice(start,start+6).map(row => <div className="event" key={row.id}>
+      {rows.slice(start,start+6).map(row => <div className="event" data-important={member&&calendarImpactLevel(row.importance)===3||undefined} key={row.id}>
         <small>{row.timePrecision === "exact" ? date(row.scheduledAt*1000) + " WIB" : new Date(row.scheduledAt*1000).toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",year:"numeric"}) + " · jam tentatif"}</small>
         <b>{row.currency}</b>
         <div>{row.sourceUrl && !isBiquote(row.sourceUrl) ? <a href={row.sourceUrl} target="_blank" rel="noopener noreferrer"><b>{row.title}</b></a> : <b>{row.title}</b>}
@@ -230,7 +257,7 @@ export function MemberPortal({user,section}:{user:User;section:string}) {
     <div className="sc-dashboard-tickers"><h2>Kripto</h2><div className="ticks">{coins.map((c,i)=><Ticker key={c} i={i}/>)}</div></div>
     <p className="note sc-device-notice">Keamanan akun: sesi, perangkat/browser, waktu aktivitas, dan perkiraan wilayah akses dicatat untuk mencegah penggunaan akun bersama. Lokasi bukan GPS.</p>
   </>}
-  {section==='kalender'&&<Calendar/>}
+  {section==='kalender'&&<Calendar member/>}
   {section==='prediksi'&&<Predictions user={user}/>}
   {section==='market'&&<MarketOutlook/>}
   {section==='sentimen'&&<SentimentPage/>}

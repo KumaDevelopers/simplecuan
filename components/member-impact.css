@@ -1,0 +1,20 @@
+#kalender .hi-box,#kalender .event[data-important]{--hot:#ab303b;--wash:#e94b5510;--line:#d64c5738}
+[data-sc-theme=dark] #kalender .hi-box,[data-sc-theme=dark] #kalender .event[data-important],.dark #kalender .hi-box{--hot:#ffadb1;--wash:#ff707014}
+#kalender .hi-box{display:grid;gap:12px;padding:clamp(14px,2vw,22px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(115deg,var(--wash),transparent),var(--portal-surface,transparent);margin:12px 0 16px;container-type:inline-size;font-variant-numeric:tabular-nums}
+.hi-head,.hi-head strong,.hi-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.hi-head{justify-content:space-between}
+.hi-head strong,.hi-name span{color:var(--hot);font-size:14px;font-weight:700}
+.hi-nav{font-size:13px}
+#kalender .hi-box button{display:inline-flex;align-items:center;justify-content:center;color:inherit;background:var(--portal-surface,transparent);border:1px solid var(--line);border-radius:12px;min-height:42px;min-width:42px;cursor:pointer;padding:0 10px}
+#kalender .hi-box button:hover,#kalender .hi-box button[aria-pressed=true]{background:var(--wash);border-color:var(--hot)}
+#kalender .hi-box button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.hi-body{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(300px,36%);gap:18px;align-items:center;overflow-wrap:anywhere}
+.hi-when,.hi-name,.hi-values>div{display:grid;gap:4px}
+.hi-when{border-inline-end:1px solid var(--line);padding-right:16px;font-size:13px}
+.hi-when b,.hi-name strong{font-size:clamp(16px,2vw,21px);line-height:1.3}
+.hi-values{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:12px;border-top:1px solid var(--line);padding-top:10px}
+.hi-values b{font-size:15px}
+.hi-toggle{justify-self:start;font-size:13px;font-weight:600}
+#kalender .event[data-important=true]{background:var(--wash);box-shadow:inset 4px 0 #db4451;border-radius:10px;padding-inline:14px}
+@container (max-width:740px){.hi-body{grid-template-columns:auto 1fr;gap:12px}.hi-values{grid-column:1/-1}.hi-when{padding-right:10px}.hi-values>div:last-child{text-align:right}.hi-values>div:nth-child(2){text-align:center}}
+@container (max-width:340px){.hi-when{display:flex;gap:8px;align-items:center;border:0}.hi-body{grid-template-columns:1fr}.hi-head strong{font-size:13px}.hi-nav{gap:4px}.hi-values{font-size:11px}}

@@ -22,10 +22,23 @@
     }
   ],
   "crons": [
-    {"path": "/api/signals", "schedule": "0 16 * * 0"},
+    {
+      "path": "/api/signals",
+      "schedule": "0 16 * * 0"
+    },
     {
       "path": "/api/kabar",
       "schedule": "0 23 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "app/api/market-clock/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "market-clock"
+        }
+      ]
+    }
+  }
 }

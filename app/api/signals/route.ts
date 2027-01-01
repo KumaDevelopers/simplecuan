@@ -1,3 +1,6 @@
+import {send} from '@vercel/queue';
+import {nextScan} from '../../../server/market-clock.mjs';
+let armed=0;
 import {autoRecap} from '../../../server/free-report.mjs';
 import {dayBook} from '../../../server/day21-store.mjs';
 import {after} from 'next/server';
@@ -14,6 +17,16 @@ export async function GET(request:Request){
   const sql=signalDatabase();
   if(!sql)throw Error();
   const scheduled=new URL(request.url).searchParams.get('scheduled')==='1';
+  if(process.env.VERCEL_ENV==='production'&&(scheduled||request.headers.get('user-agent')?.startsWith('vercel-cron'))){
+   const {slot,options}=nextScan(Date.now()/1000);
+   try{
+    if(armed!==slot){
+     await send('market-clock',{slot},options);
+     armed=slot;
+    }
+    Object.assign(headers,{'X-Next-Scan':String(slot)});
+   }catch(err){console.error('Clock enqueue failed',err instanceof Error?err.name:'unknown')}
+  }
   // Keep news scheduling independent of price updates and cached market scans.
   if(scheduled&&!recoveryEnabled()){
    after(async()=>{try{await syncNews(sql,telegram)}catch{console.warn('News sync pending')}});

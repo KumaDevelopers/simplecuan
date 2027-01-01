@@ -271,11 +271,13 @@ export default function GoldenPage(){
  const filtered=feed&&{...feed,rows:forex?feed.rows.filter(s=>byId[s.market]?.category==='Forex'):feed.rows};
  const todayRows=(filtered?.rows??[]).filter(s=>!pair||s.market===pair);
  const settled=feed?marketPeriodRows(performanceRows(feed.rows,performanceTrades,feed.at) as unknown as Row[],'resolvedAt',periodRange('day',day(feed.at)),feed.at).filter(s=>(!pair||s.market===pair)&&(!forex||byId[s.market]?.category==='Forex')):[];
+ const cancellations=settled.filter(s=>isCancel(s));
  const stats=combineStats([counters(settled),...archive.history.filter(s=>feed&&s.date>='2027-01-01'&&s.date===day(feed.at)&&s.basis==='resolvedAt'&&(!pair||s.market===pair)&&(!forex||byId[s.market]?.category==='Forex'))]);
  return <section id="golden" className="sm-board">
  <header className="sm-header"><div className="sm-line"><h2><Sparkles size={20}/> Signal Market</h2><div className="sm-line"><BoardDownloads feed={feed}/><button type="button" className="sm-refresh" disabled={refreshing} aria-busy={refreshing} onClick={refresh} aria-label={refreshing?"Memperbarui sinyal":"Perbarui sinyal"}><RefreshCw aria-hidden="true" size={16}/></button></div></div>
  <small role="status" aria-live="polite">{refreshing?'Memperbarui sinyal…':error?'Pembaruan tertunda. Coba lagi.':feed?'Sinyal terkini · Diperbarui '+format(feed.at)+' WIB':'Azusa Golden & Premium'}</small>
  {feed&&<div className="sm-pulse">{[['Aktif',todayRows.filter(s=>s.status==='active').length],['Pending',todayRows.filter(s=>s.status==='pending').length],['Neto Hari Ini',signed(stats.net)+' pip'],['Selesai hari ini',stats.n]].map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>}</header>
+ {!!cancellations.length&&<details className="panel"><summary style={{cursor:'pointer',fontWeight:600}}>Cancel hari ini · {cancellations.length}</summary>{cancellations.map(s=><p key={s.id}>{s.market} · {s.mode==='technical-replay'?'SIM':'LIVE'} · {format(s.cancelledAt??s.resolvedAt??s.createdAt)} WIB</p>)}</details>}
  {feed&&<MarketMonth rows={feed.rows} history={archive.history} ready={archive.ready} at={feed.at}/>}
  <div className="sm-controls">
  <div className="sm-filters"><select aria-label="Pilih pair" value={selection} onChange={e=>set(e.target.value)}><option value="">Semua pair</option><option value="forex">Semua Forex</option>

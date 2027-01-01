@@ -33,7 +33,7 @@ export async function POST(request:NextRequest){
  try {
   const auth=await supportAccess(request,true); if(auth instanceof Response)return auth;
   const {user,sql}=auth;
-  const data=await readInput(request, 720000); if(!data)return fail('Pesan terlalu besar atau tidak valid.',400);
+  const data=await readInput(request, 2_830_000); if(!data)return fail('Pesan terlalu besar atau tidak valid.',400);
   const username=user.role==='admin'?data.username:user.username;
   if(!supportUser(username))return fail('Akun tidak valid.',400);
   if(data.action==='read'){
@@ -45,7 +45,7 @@ export async function POST(request:NextRequest){
   if(typeof data.body!=='string'||data.body.length>SUPPORT_TEXT_LIMIT)return fail('Maksimal 3000 karakter per pesan.',400);
   const body=data.body.trim();
   const image=data.image==null?null:supportImage(data.image);
-  if(data.image!=null&&!image)return fail('Gambar harus JPEG dan maksimal 512 KB.',400);
+  if(data.image!=null&&!image)return fail('Gambar harus JPEG dan maksimal 2 MB.',400);
   if(!body&&!image)return fail('Tulis pesan atau pilih gambar.',400);
   // Lock the account row so parallel requests cannot bypass per-thread sending quotas.
   const [accounts,inserted]=await sql.transaction([

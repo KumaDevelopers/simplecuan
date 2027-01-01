@@ -3,7 +3,7 @@ import { database, identity } from './member-auth';
 import { fail } from './editorial';
 import { sameOrigin } from './admin-auth';
 
-export const SUPPORT_IMAGE_LIMIT = 512 * 1024;
+export const SUPPORT_IMAGE_LIMIT = 2 * 1024 * 1024;
 export const SUPPORT_TEXT_LIMIT = 3000;
 export const supportId = (v: unknown): v is string => typeof v === 'string' && /^[1-9]\d{0,17}$/.test(v);
 export const supportUser = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_.-]{3,32}$/.test(v);

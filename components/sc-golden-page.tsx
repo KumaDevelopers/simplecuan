@@ -291,15 +291,15 @@ export default function GoldenPage(){
 type Quarter={label:string;target:number;low:number;high:number};
 type Target={period?:string;pinned?:number;at:number;delayed?:boolean;history?:{at:number;quarters:Quarter[]}[];id:string;market:string;source:string;direction:'Naik'|'Turun'|'Datar';quote:number;reason:string;quarters?:{label:string;target:number;low:number;high:number}[]};
 export function MarketOutlook(){
- const {feed,error,refresh}=useBoard();
+ const {feed,error}=useBoard();
  const [now,tick]=useState(0);
  useEffect(()=>{const update=()=>tick(Date.now()/1000);update();const timer=setInterval(update,15000);return()=>clearInterval(timer)},[]);
  const stale=feed&&now-feed.at>180;
  const [filter,setFilter]=useState("Semua");
  const targets=(feed?.targets??[]).filter(t=>t.quarters?.length||t.history?.length);
  return <section className="sm-board outlook">
- <header className="sm-header"><div className="sm-line"><h2>Prediksi Market</h2><div className="sm-line"><button disabled={!feed} aria-label="Unduh diagnostik Prediksi Market" onClick={()=>download('Prediksi-Market-diagnostic.json',JSON.stringify({at:feed?.at,targets,blocked:feed?.blocked,stale},null,2),'application/json')}><Download size={17}/></button><button onClick={refresh} aria-label="Perbarui prediksi"><RefreshCw size={17}/></button></div></div>
- <small>Target per kuartal · {feed?format(feed.at)+' WIB':'Harga dan fundamental'}</small></header>
+ <header className="sm-header"><div className="sm-line"><h2>Prediksi Market</h2><div className="sm-line"><button disabled={!feed} aria-label="Unduh diagnostik Prediksi Market" onClick={()=>download('Prediksi-Market-diagnostic.json',JSON.stringify({at:feed?.at,targets,blocked:feed?.blocked,stale},null,2),'application/json')}><Download size={17}/></button></div></div>
+ <small>Target per kuartal · {feed?format(feed.at)+' WIB':'Harga dan fundamental'} · Otomatis diperbarui</small></header>
  {!targets.length?<div className="panel" role="status">{error||stale?'Data tertunda. Menunggu pembaruan market.':!feed?'Memeriksa market…':'Riwayat candle mingguan belum cukup untuk membuat target.'}</div>:
  <>
  <div className="oq-tabs" role="group" aria-label="Filter market">{['Semua','Gold','Kripto','Forex'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>

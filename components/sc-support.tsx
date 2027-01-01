@@ -14,7 +14,8 @@ const merge=(old:Message[],incoming:Message[])=>{const map=new Map(old.map(m=>[m
 
 // Re-encode to JPEG on the device: bounded dimensions and upload size, no original metadata.
 async function compressImage(file:File){
- if(!/^image\/(jpeg|png|webp|gif|bmp|avif)$/i.test(file.type)||file.size>10*1024*1024)throw Error('Pilih JPG, PNG, WebP, GIF, BMP, atau AVIF (maks. 10 MB).');
+ if(file.size>2*1024*1024)throw Error('Ukuran gambar maksimal 2 MB. Pilih gambar yang lebih kecil.');
+ if(!/^image\/(jpeg|png|webp|gif|bmp|avif)$/i.test(file.type))throw Error('Pilih JPG, PNG, WebP, GIF, BMP, atau AVIF.');
  const url=URL.createObjectURL(file);
  try{
   const image=new Image();image.src=url;await image.decode();
@@ -27,7 +28,7 @@ async function compressImage(file:File){
    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
    for(const quality of [.84,.65,.45]){
     const data=canvas.toDataURL('image/jpeg',quality);
-    if(data.startsWith('data:image/jpeg;base64,')&&data.split(',')[1].length<=Math.floor(512*1024/3)*4)return data;
+    if(data.startsWith('data:image/jpeg;base64,')&&data.split(',')[1].length*3/4-(data.endsWith('==')?2:data.endsWith('=')?1:0)<=2*1024*1024)return data;
    }
   }
   throw Error('Gambar terlalu besar setelah dikompres.');
@@ -107,7 +108,7 @@ function Conversation({user,username,onBack,onRead}:{user:User;username:string;o
     <textarea ref={textarea} aria-label="Pesan" placeholder={preparing?'Menyiapkan gambar…':'Tulis pesan…'} rows={2} maxLength={3000} value={draft} disabled={sending} onChange={e=>setDraft(e.target.value)} onPaste={paste} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send();}}}/>
     <button type="submit" className="solid sc-chat-send" disabled={sending||preparing||(!draft.trim()&&!image)} aria-label="Kirim pesan" title="Kirim pesan"><Send size={19}/></button>
    </div>
-   <small>Enter untuk kirim · Shift+Enter untuk baris baru · Bisa paste gambar.</small>
+   <small>Enter untuk kirim · Shift+Enter untuk baris baru · Bisa paste gambar · Maks. 2 MB per gambar.</small>
   </form>
  </div>;
 }

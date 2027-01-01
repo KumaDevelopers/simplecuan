@@ -30,7 +30,7 @@ export async function GET(request:Request){
    if(!recoveryEnabled())after(async()=>{try{await autoRecap(sql,telegram)}catch{console.warn('Weekly FX recap unavailable')}});
    if(!recoveryEnabled())await dayBook(sql,after);
   }
-  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-"+(feed.engines?.BTCUSDT??"4.6.72")+"_XAU-4.6.46",build:recoveryEnabled()?"emergency-r20":"neon-cache-r19",premiumVersion:"4.6.73"},{headers});}
+  if(feed){const {fxOutcomes,...visible}=feed;return Response.json({...visible,version:"BTC-"+(feed.engines?.BTCUSDT??"4.6.72")+"_XAU-"+(feed.engines?.XAUUSD??"4.6.46"),build:recoveryEnabled()?"emergency-r20":"neon-cache-r19",premiumVersion:"4.6.73"},{headers});}
  }catch{}
  return Response.json({error:'Sinyal belum tersedia.'},{headers,status:503});
 }

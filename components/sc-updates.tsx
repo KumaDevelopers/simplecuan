@@ -2,6 +2,10 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'gold-entry-475',date:'1 Januari 2027',title:'Azusa Golden XAUUSD v4.6.75',changes:[
+  {Icon:ChartNoAxesCombined,title:'Konfirmasi zona masuk Gold',body:'M15 ke atas memerlukan skor minimal 92. Mulai H1, struktur harga pada timeframe lebih tinggi juga harus mendukung arah transaksi. Sinyal dilewati bila kedua tren pada timeframe lebih tinggi berlawanan dengan arah masuk.'},
+  {Icon:Settings2,title:'Saat arah harga belum jelas',body:'Jika pergerakan di timeframe lebih tinggi kurang terarah, sistem menunggu konfirmasi candle yang lebih kuat. Jumlah sinyal dapat berkurang. Aturan baru hanya berlaku untuk kandidat baru, riwayat tetap tersimpan.'}
+ ]},
  {id:'premium-six-20270101',date:'1 Januari 2027',title:'Azusa Premium kini memantau enam pair Forex',changes:[
   {Icon:Settings2,title:'NZDUSD dinonaktifkan',body:'NZDUSD tidak lagi dipindai untuk sinyal baru atau ditampilkan dalam rekap Azusa Premium. Riwayat lama tetap diarsipkan.'},
   {Icon:ChartNoAxesCombined,title:'Pair yang tetap aktif',body:'EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD dan USDCHF.'}

@@ -1,3 +1,4 @@
+import {stepBTC,legacyOpen,btcVersion} from './btc-h1-trail.mjs';
 import {belowTarget} from '../lib/market-selection.mjs';
 import {goldenRealizedAmount} from '../lib/golden-result-label.mjs';
 import {decemberBooks} from './pair-december.mjs';
@@ -18,7 +19,7 @@ import {GOLDEN_FRAMES,evaluateGoldenSignals,defaultForexTargetProfile,candleLimi
 import {initialGoldenCosts} from '../lib/golden-display.mjs';
 import {backfill,replayGoldWindows} from './gold-replay.mjs';
 import {goldenStrategyVersion} from '../lib/golden-engine.mjs';
-import {rememberGoldenNews} from '../lib/golden-news-protection.mjs';
+import {goldNewsWindows,rememberGoldenNews} from '../lib/golden-news-protection.mjs';
 import {buildMacroContext} from '../lib/fundamentals.mjs';
 import {applyDollarTrend,measureDollarTrend} from '../lib/dollar-context.mjs';
 import {reconcileDirection,closedQuote} from '../lib/golden-dominance.mjs';
@@ -66,7 +67,7 @@ export async function scanMarket(symbol,prior){
      frames[tf]=restore ? await backfill(tf,rows,target,history) : rows;
    })
  ]);
- if(symbol==='BTCUSDT'&&!canResumeBtc(prior,Date.now()/1000))await Promise.all(Object.keys(btcDepth).map(async tf=>{
+ if(symbol==='BTCUSDT'&&!prior?.btcTrailSince&&!canResumeBtc(prior,Date.now()/1000))await Promise.all(Object.keys(btcDepth).map(async tf=>{
    frames[tf]=await extendBtcHistory(tf,frames[tf],history);
  }));
  const now=Date.now()/1000;
@@ -144,6 +145,24 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf,{useDecembe
  const input={market,frames:bars,asOf,costs,frameAvailability,options};
  const cutoff=midnight(detailStart(asOf));
  const keep=s=>inSeason(s)&&keepDetail(s,cutoff);
+ const btc=symbol==='BTCUSDT';
+ const updateBook=(book,signals)=>({...book,signals,metrics:summarizeGoldenSignals(signals,book.mode),
+    daily:goldenDailyReport(signals,asOf,summarizeGoldenSignals,book.mode,GOLDEN_FRAMES,book.coverage)});
+ if(btc&&prior?.report&&prior?.replayReport&&!legacyOpen(prior.report)&&!legacyOpen(prior.replayReport)){
+   const windows=goldNewsWindows(newsSchedule,asOf);
+   const signals=stepBTC(prior.report.signals.filter(keep),bars['1h'],bars['5m'],asOf,windows,
+     context.fresh&&context.allowNewSignals&&!context.blocked);
+   const coverage=Object.fromEntries(Object.entries(bars).map(([tf,series])=>[tf,{
+     ...prior.report.coverage?.[tf],lastClosedAt:series.findLast(b=>b.closed)?.end,
+     status:frameAvailability[tf].available?'ready':'stale'}]));
+   const report=updateBook({...prior.report,version:btcVersion,evaluatedAt:asOf,coverage,
+     candidates:[],rejections:[],newsWatch:null,warnings:['BTC V2.1 • Impuls H1, proteksi M5.'],fundamental:context,
+     methods:['btc-h1-trail'],diagnostics:{},config:{btcH1Trail:true}},signals);
+   const replayReport=updateBook({...prior.replayReport,candidates:[],rejections:[]},prior.replayReport.signals.filter(keep));
+   return {...prior,btcTrailSince:prior.btcTrailSince??asOf,btcMemo:undefined,market,source,frames,report,
+     replayReport,snapshot,observations,dollarObservations,context,newsSchedule,forexTargetProfile,
+     costKey:JSON.stringify(costs),updatedAt:asOf};
+ }
  const priorRows=prior?.report&&prior?.replayReport?combinedRows({...prior,signals:prior.report.signals}).map(s=>({...s,pips:goldenRealizedAmount(s,market)?.value})):[];
  const strict=belowTarget(priorRows,asOf);
  const report=evaluateGoldenSignals({...input,mode:'live',options:{...options,selectiveFrom:strict?selectiveFrom:Infinity},macroAt,previousSignals:(prior?.report.signals??[]).filter(keep)});
@@ -253,6 +272,15 @@ export function calculate(symbol,prior,historyBars,snapshot,dxy,asOf,{useDecembe
    replayReport={...replayReport,signals:[...structuredClone(historical),...later].sort((a,b)=>a.createdAt-b.createdAt)};
    replayReport.metrics=summarizeGoldenSignals(replayReport.signals,replayReport.mode);
    replayReport.daily=goldenDailyReport(replayReport.signals,replayReport.evaluatedAt,summarizeGoldenSignals,replayReport.mode,GOLDEN_FRAMES,replayReport.coverage);
+ }
+ // Drain legacy positions without opening new legacy signals or rewriting settled history.
+ if(btc){
+   for(const [current,previous] of [[report,prior?.report],[replayReport,prior?.replayReport]]){
+     const latest=new Map(current.signals.map(s=>[s.id,s]));
+     const rows=previous?previous.signals.filter(keep).map(s=>['active','pending'].includes(s.status)?latest.get(s.id)??s:s)
+       :current.signals.filter(s=>!['active','pending'].includes(s.status));
+     Object.assign(current,updateBook(current,rows),{candidates:[]});
+   }
  }
  const archive=upgrade?{version:prior.replayReport.version,asOf:prior.replayReport.evaluatedAt,signals:prior.replayReport.signals}:prior?.previousGoldSim;
  // Preserve historical books separately from active strategy and its metrics.

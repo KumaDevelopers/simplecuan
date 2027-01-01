@@ -2,6 +2,11 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'btc-h1-trail-474',date:'1 Januari 2027',title:'Azusa Golden BTCUSDT v4.6.74 · H1 Trail V2.1',changes:[
+  {Icon:ChartNoAxesCombined,title:'Konfirmasi H1 sebelum masuk',body:'BTC menunggu candle H1 selesai dengan gerakan lebih besar dari ATR, volume minimal 1,2 kali rata-rata dan ATR minimal 0,5% dari harga. Saat pasar tenang, sinyal bisa lebih jarang.'},
+  {Icon:Settings2,title:'Proteksi keuntungan di M5',body:'Target awal dua kali risiko setelah estimasi biaya. Setelah candle M5 ditutup dengan keuntungan minimal setengah risiko, trailing stop mengunci setengah keuntungan saat itu. Harga eksekusi bisa berbeda saat terjadi lonjakan.'},
+  {Icon:BellRing,title:'Khusus posisi BTC baru',body:'Posisi lama mengikuti aturan semula sampai selesai. Riwayat tetap tersimpan. Hasil uji historis tidak menjamin keuntungan.'}
+ ]},
  {id:'free-week-r14',date:'30 Desember 2026',title:'Sinyal gratis dan rekap mingguan',changes:[
  {Icon:ChartNoAxesCombined,title:'Maksimal dua sinyal per hari',body:'Target dasar 40 pip neto. Jika target belum terpenuhi, selisihnya dibawa ke hari berikutnya. Target harian tidak menjamin keuntungan.'},
  {Icon:BellRing,title:'Rekap nonmember',body:'Buka Rekap bulanan untuk melihat hasil per minggu. SimpleCuan FX dijadwalkan mengirim ringkasan Senin–Minggu setiap Minggu pukul 23.00 WIB.'}

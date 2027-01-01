@@ -2,6 +2,10 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'premium-six-20270101',date:'1 Januari 2027',title:'Azusa Premium kini memantau enam pair Forex',changes:[
+  {Icon:Settings2,title:'NZDUSD dinonaktifkan',body:'NZDUSD tidak lagi dipindai untuk sinyal baru atau ditampilkan dalam rekap Azusa Premium. Riwayat lama tetap diarsipkan.'},
+  {Icon:ChartNoAxesCombined,title:'Pair yang tetap aktif',body:'EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD dan USDCHF.'}
+ ]},
  {id:'btc-h1-trail-474',date:'1 Januari 2027',title:'Azusa Golden BTCUSDT v4.6.74 · H1 Trail V2.1',changes:[
   {Icon:ChartNoAxesCombined,title:'Konfirmasi H1 sebelum masuk',body:'BTC menunggu candle H1 selesai dengan gerakan lebih besar dari ATR, volume minimal 1,2 kali rata-rata dan ATR minimal 0,5% dari harga. Saat pasar tenang, sinyal bisa lebih jarang.'},
   {Icon:Settings2,title:'Proteksi keuntungan di M5',body:'Target awal dua kali risiko setelah estimasi biaya. Setelah candle M5 ditutup dengan keuntungan minimal setengah risiko, trailing stop mengunci setengah keuntungan saat itu. Harga eksekusi bisa berbeda saat terjadi lonjakan.'},

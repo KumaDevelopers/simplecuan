@@ -92,7 +92,8 @@ export async function refresh(sql,old={},worker=false){
  }
  const engines=Object.fromEntries(verifiedGoldenMarkets.map(id=>[id,golden[id]?.engineVersion??null]));
  const replay23=cutoff<='2026-12-23'?await step23(old.replay23,now,now*1000+43000):null;
- const retiredPremium=old.retiredPremium??(old.fx?.rows??[]).filter(s=>["EURJPY","GBPJPY"].includes(s.market));
+ const retiredPremium=[...new Map([...(old.retiredPremium??[]),
+   ...(old.fx?.rows??[]).filter(s=>!listed(s))].map(s=>[s.id,s])).values()];
  return {batch,checkpoint:{retiredPremium,replay23,fx:recentFx,golden,free:free.rows,freeQuota:quota,cutoff,historyVersion},members:{targets,replay23:member23(replay23),liveReviews:{...golden.BTCUSDT?.liveReviews,...golden.XAUUSD?.liveReviews},at,engines,rows,gates,blocked,cutoff,historyVersion,
   backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,engines,...free,fxOutcomes:free.rows.filter(publicResult)})};
 }

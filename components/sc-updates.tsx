@@ -2,6 +2,7 @@
 import {useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,BellRing,ChartNoAxesCombined,Settings2} from 'lucide-react';
 export const updates=[
+ {id:'quarter-history-20270101',date:'1 Januari 2027',title:'Prediksi Market dan riwayat target',changes:[{Icon:ChartNoAxesCombined,title:'Target kuartal berjalan',body:'Target Q1 2027 kembali dari arsip Desember dan tetap hingga 31 Maret WIB. Buka Riwayat target di setiap market untuk melihat proyeksi lama beserta rentangnya.'},{Icon:Settings2,title:'Harga tersimpan',body:'Saat harga terlambat, kartu tetap tampil dengan waktu pencatatan terakhir. Gunakan filter Gold, Kripto atau Forex.'}]},
  {id:'gold-entry-475',date:'1 Januari 2027',title:'Azusa Golden XAUUSD v4.6.75',changes:[
   {Icon:ChartNoAxesCombined,title:'Konfirmasi zona masuk Gold',body:'M15 ke atas memerlukan skor minimal 92. Mulai H1, struktur harga pada timeframe lebih tinggi juga harus mendukung arah transaksi. Sinyal dilewati bila kedua tren pada timeframe lebih tinggi berlawanan dengan arah masuk.'},
   {Icon:Settings2,title:'Saat arah harga belum jelas',body:'Jika pergerakan di timeframe lebih tinggi kurang terarah, sistem menunggu konfirmasi candle yang lebih kuat. Jumlah sinyal dapat berkurang. Aturan baru hanya berlaku untuk kandidat baru, riwayat tetap tersimpan.'}

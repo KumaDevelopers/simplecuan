@@ -1,3 +1,4 @@
+import {outlookBook} from './outlook-book.mjs';
 import {cachedSnapshot,rememberSnapshot,encodeSnapshot} from './snapshot-cache.mjs';
 import {measureDollarTrend} from '../lib/dollar-context.mjs';
 import {forecast} from '../lib/market-outlook.mjs';
@@ -69,7 +70,7 @@ export async function refresh(sql,old={},worker=false){
   gates[id]=v.gate;
   if(v.error)blocked.push(id);
  }
- const targets=[];
+ const forecasts=[];
  for(const id of [...verifiedGoldenMarkets,...Object.keys(fx.diagnostics)]){
   if(blocked.includes(id))continue;
   const g=golden[id],info=fx.diagnostics[id];
@@ -77,8 +78,9 @@ export async function refresh(sql,old={},worker=false){
   const daily=g?.daily??fx.cache?.[id]?.['1d']?.bars??[];
   const macro=buildMacroContext(snapshot,at,byId[id]);
   const target=forecast(id,daily,g?.weekly,g?.quote??info?.quote,macro,dollar,at);
-  if(target)targets.push(target);
+  if(target)forecasts.push(target);
  }
+ const targets=outlookBook(old.outlook,forecasts,at);
  // A cold start can reconstruct historical entries. Never broadcast them as new.
  const published=new Set((old.free??[]).map(s=>s.id));
  const eligible=old.recoverySince?rows.filter(s=>published.has(s.id)||
@@ -94,7 +96,7 @@ export async function refresh(sql,old={},worker=false){
  const replay23=cutoff<='2026-12-23'?await step23(old.replay23,now,now*1000+43000):null;
  const retiredPremium=[...new Map([...(old.retiredPremium??[]),
    ...(old.fx?.rows??[]).filter(s=>!listed(s))].map(s=>[s.id,s])).values()];
- return {batch,checkpoint:{retiredPremium,replay23,fx:recentFx,golden,free:free.rows,freeQuota:quota,cutoff,historyVersion},members:{targets,replay23:member23(replay23),liveReviews:{...golden.BTCUSDT?.liveReviews,...golden.XAUUSD?.liveReviews},at,engines,rows,gates,blocked,cutoff,historyVersion,
+ return {batch,checkpoint:{outlook:targets,retiredPremium,replay23,fx:recentFx,golden,free:free.rows,freeQuota:quota,cutoff,historyVersion},members:{targets,replay23:member23(replay23),liveReviews:{...golden.BTCUSDT?.liveReviews,...golden.XAUUSD?.liveReviews},at,engines,rows,gates,blocked,cutoff,historyVersion,
   backfill:historyProgress(fx.backfill),diagnostics:Object.fromEntries(Object.entries(fx.diagnostics).map(([k,{inputs,...info}])=>[k,info]))},public_feed:activeFeed({at,engines,...free,fxOutcomes:free.rows.filter(publicResult)})};
 }
 /** @param {((feed:any)=>void)|undefined} [onCommitted] */

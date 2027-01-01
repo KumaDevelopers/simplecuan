@@ -1,4 +1,5 @@
 "use client";
+import './outlook-book.css';
 import {removedMarkets} from '../lib/market-december.mjs';
 import {performanceTrades,winrate} from './dec-results';
 import {performanceRows} from '../lib/monthly-performance.mjs';
@@ -8,7 +9,7 @@ import {BoardDownloads} from "./market-downloads";
 import "./free-signals.css";
 import "./signal-refresh.css";
 import {useEffect,useState,useMemo,useRef} from 'react';
-import {TrendingUp,TrendingDown,Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
+import {TrendingUp,Download,Sparkles,RefreshCw,ShieldCheck,Clock3} from 'lucide-react';
 import {SignalCard} from './golden-panels';
 import {startBoardPolling} from '../lib/market-polling.mjs';
 import {markets,byId} from '../lib/instruments.mjs';
@@ -287,25 +288,36 @@ export default function GoldenPage(){
  </section>
 }
 
-type Target={id:string;market:string;source:string;direction:'Naik'|'Turun'|'Datar';quote:number;reason:string;quarters?:{label:string;target:number;low:number;high:number}[]};
+type Quarter={label:string;target:number;low:number;high:number};
+type Target={period?:string;pinned?:number;at:number;delayed?:boolean;history?:{at:number;quarters:Quarter[]}[];id:string;market:string;source:string;direction:'Naik'|'Turun'|'Datar';quote:number;reason:string;quarters?:{label:string;target:number;low:number;high:number}[]};
 export function MarketOutlook(){
  const {feed,error,refresh}=useBoard();
  const [now,tick]=useState(0);
  useEffect(()=>{const update=()=>tick(Date.now()/1000);update();const timer=setInterval(update,15000);return()=>clearInterval(timer)},[]);
  const stale=feed&&now-feed.at>180;
- const targets=stale?[]:(feed?.targets??[]).filter(t=>t.quarters?.length);
+ const [filter,setFilter]=useState("Semua");
+ const targets=(feed?.targets??[]).filter(t=>t.quarters?.length||t.history?.length);
  return <section className="sm-board outlook">
  <header className="sm-header"><div className="sm-line"><h2>Prediksi Market</h2><div className="sm-line"><button disabled={!feed} aria-label="Unduh diagnostik Prediksi Market" onClick={()=>download('Prediksi-Market-diagnostic.json',JSON.stringify({at:feed?.at,targets,blocked:feed?.blocked,stale},null,2),'application/json')}><Download size={17}/></button><button onClick={refresh} aria-label="Perbarui prediksi"><RefreshCw size={17}/></button></div></div>
- <small>Target swing per kuartal · {feed?format(feed.at)+' WIB':'Harga dan fundamental'}</small></header>
+ <small>Target per kuartal · {feed?format(feed.at)+' WIB':'Harga dan fundamental'}</small></header>
  {!targets.length?<div className="panel" role="status">{error||stale?'Data tertunda. Menunggu pembaruan market.':!feed?'Memeriksa market…':'Riwayat candle mingguan belum cukup untuk membuat target.'}</div>:
- <div className="outlook-grid">{targets.map(t=>{
+ <>
+ <div className="oq-tabs" role="group" aria-label="Filter market">{['Semua','Gold','Kripto','Forex'].map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div>
+ <div className="oq-grid">{targets.filter(t=>filter==='Semua'||filter===(t.market==='XAUUSD'?'Gold':t.market.endsWith('USDT')?'Kripto':'Forex')).map(t=>{
  const price=(n:number)=>n.toLocaleString('en-US',{minimumFractionDigits:byId[t.market].precision,maximumFractionDigits:byId[t.market].precision});
- return <article className="panel" key={t.id}>
- <div className="sm-line"><strong>{t.market}</strong><b data-trend={t.direction}>{t.direction==='Turun'?<TrendingDown size={19}/>:<TrendingUp size={19}/>} {t.direction}</b></div>
- <div className="outlook-quarters">{t.quarters!.map(q=><div key={q.label}><small>{q.label}</small><strong>{price(q.target)}</strong><small>{price(q.low)} – {price(q.high)}</small></div>)}</div>
- <p>Harga terakhir {price(t.quote)}</p><details><summary>Dasar prediksi</summary><p>Momentum 13 dan 25 minggu diredam, pengaruhnya mengecil untuk kuartal yang jauh, lalu diproyeksikan ke akhir tiap kuartal. Rentang berasal dari volatilitas mingguan, dengan asumsi statistik sekitar 50% peluang harga berada di dalamnya.</p>{t.reason&&<p>{t.reason}</p>}<small>{t.source}</small></details>
- <a href={'/chart?signals&symbol='+t.market+'&tf=1w'}>Buka chart ↗</a></article>
- })}</div>}
- <small>Proyeksi statistik, bukan jaminan harga akan sampai. Target diperbarui tiap candle mingguan dan tidak membuka posisi.</small>
+ const current=t.quarters?.find(q=>q.label===t.period);
+ const list=(rows:Quarter[])=>rows.map(q=><div key={q.label} className="oq-row"><span>{q.label}</span><div><strong>{price(q.target)}</strong><small>{price(q.low)} – {price(q.high)}</small></div></div>);
+ return <article className="panel oq-card" key={t.market}>
+ <div className="oq-top"><strong>{t.market}</strong><a href={'/chart?signals&symbol='+t.market+'&tf=1w'}>Buka chart ↗</a></div>
+ <div className="oq-main"><b>{t.period} · Kuartal berjalan</b>
+ {current?<><strong>{price(current.target)}</strong><span>{price(current.low)} – {price(current.high)}</span>
+ <small>Target tersimpan · {format(t.pinned??t.at)} WIB</small></>:<span>Menunggu data</span>}</div>
+ <p>{stale||t.delayed?'Harga tersimpan':'Harga terakhir'} <strong>{price(t.quote)}</strong><small>{format(t.at)} WIB</small></p>
+ <details><summary>Kuartal berikutnya</summary>{list((t.quarters??[]).filter(q=>q!==current))}</details>
+ <details><summary>Riwayat target</summary><small>Arsip proyeksi akhir kuartal sebelumnya</small>{t.history?.length?t.history.map(h=><div key={h.at} className="oq-edition"><b>{format(h.at)} WIB</b>{list(h.quarters)}</div>):<p>Belum ada arsip.</p>}</details>
+ <details><summary>Dasar prediksi</summary><p>Tren mingguan · {t.direction}. Proyeksi memakai momentum 13 dan 25 minggu serta volatilitas mingguan. Pengaruh tren berkurang untuk kuartal yang lebih jauh.</p><small>{t.source}</small></details>
+ </article>
+ })}</div></>}
+ <small>Target kuartal berjalan tetap hingga akhir kuartal WIB. Proyeksi berikutnya dapat berubah tiap minggu. Rentang harga bersifat statistik dan tidak menjamin hasil.</small>
  </section>
 }
